@@ -1,0 +1,565 @@
+// The simulation: all game rules live here. No rendering, no DOM.
+// Actions go in, state comes out. The same code will run on a co-op host
+// or a dedicated server later.
+
+import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
+import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, wheelDef } from './rig';
+import { Physics, bodyYaw, initPhysics } from './physics';
+import type { Action, GameState, Hint, Place, Vehicle } from './types';
+import { generateWorld } from './world/generate';
+
+export const RULES = {
+  walkSpeed: 3.4, // m/s
+  runSpeed: 6.2,
+  accel: 14, // how fast you reach full speed
+  turnRate: 12, // how fast the body turns to face where you walk
+  playerRadius: 0.35,
+  /** One in-game hour per real minute. */
+  gameHoursPerSecond: 1 / 60,
+  startHour: 8,
+  /** Sim steps are always this long (seconds). */
+  dt: 1 / 60,
+  /** How close you must be to a vehicle's side to get in (m). */
+  reachVehicle: 1.3,
+  /** You can't get out above this speed (m/s). */
+  exitSpeed: 1.5,
+  /** Steering wheel turn speed and return speed (per second). */
+  steerRate: 3.2,
+  steerReturn: 5,
+  /** Fuel cans used per second with your foot down: about one can per 15 minutes. */
+  fuelPerSecond: 1 / (15 * 60),
+  /** Slowing down when you let off the throttle (m/s²). */
+  coastDecel: 0.9,
+
+  // Towing (0.1: a tow rope behind the van, slow and twitchy).
+  /** Rope length, metres. The two tow eyes must be this close to hook up. */
+  ropeLength: 4.5,
+  /** How close you must stand to a tow eye to hook up or unhook. */
+  towReach: 2.4,
+  /** Speed limit while towing, m/s (about 27 mph). */
+  towTopSpeed: 12,
+  /** Towing doubles fuel use. */
+  towFuelFactor: 2,
+  /** How quickly the towed car's wheels follow the rope (lower = more wobble). */
+  towedSteerRate: 1.8,
+  /** Sideways sway on the towed car, grows with speed. */
+  towedSway: 0.3,
+};
+
+interface DriveInput {
+  throttle: number;
+  steer: number;
+  handbrake: boolean;
+}
+
+export class Sim {
+  readonly state: GameState;
+  private statics: Box[];
+  private physics: Physics;
+  private velX = 0;
+  private velZ = 0;
+  private wantX = 0;
+  private wantZ = 0;
+  private wantRun = false;
+  private drive: DriveInput = { throttle: 0, steer: 0, handbrake: false };
+  private wantInteract = false;
+  private wantTow = false;
+  /** Rope span last step, to tell if the towed car is catching up. */
+  private lastRopeSpan?: number;
+  /** Seconds since the game started; drives the towed car's sway. */
+  private time = 0;
+
+  /** Make a new game from a seed. Async because the physics engine has to load. */
+  static async create(seed: number): Promise<Sim> {
+    await initPhysics();
+    return new Sim(seed);
+  }
+
+  private constructor(seed: number) {
+    const world = generateWorld(seed);
+    this.state = {
+      world,
+      player: { x: world.spawn.x, z: world.spawn.z, rot: world.spawn.rot, speed: 0 },
+      clock: RULES.startHour,
+    };
+    this.statics = buildStaticColliders(world);
+    this.physics = new Physics(world, this.statics, RULES.dt);
+  }
+
+  /** Queue an action from a player. */
+  send(action: Action) {
+    switch (action.type) {
+      case 'move': {
+        const len = Math.hypot(action.dirX, action.dirZ);
+        const k = len > 1 ? 1 / len : 1;
+        this.wantX = action.dirX * k;
+        this.wantZ = action.dirZ * k;
+        this.wantRun = action.run;
+        break;
+      }
+      case 'drive':
+        this.drive = {
+          throttle: clamp(action.throttle, -1, 1),
+          steer: clamp(action.steer, -1, 1),
+          handbrake: action.handbrake,
+        };
+        break;
+      case 'interact':
+        this.wantInteract = true;
+        break;
+      case 'tow':
+        this.wantTow = true;
+        break;
+    }
+  }
+
+  /** Advance the world by one fixed step (RULES.dt seconds). */
+  step() {
+    const dt = RULES.dt;
+    const s = this.state;
+
+    s.clock += dt * RULES.gameHoursPerSecond;
+
+    this.time += dt;
+
+    if (this.wantInteract) {
+      this.wantInteract = false;
+      this.interact();
+    }
+    if (this.wantTow) {
+      this.wantTow = false;
+      this.toggleTow();
+    }
+
+    // Vehicles: controls in, physics step, positions out.
+    for (const v of s.world.vehicles) {
+      if (v.wreck) continue;
+      if (s.tow?.towed === v.id) this.controlTowed(v, dt);
+      else this.controlVehicle(v, v.id === s.player.inVehicle ? this.drive : undefined, dt);
+    }
+    this.physics.step();
+    if (s.tow) {
+      const a = this.towEye(this.vehicle(s.tow.towing)!, 'rear');
+      const b = this.towEye(this.vehicle(s.tow.towed)!, 'front');
+      const stretch = Math.hypot(a.x - b.x, a.z - b.z) - (s.tow.length - 0.6);
+      s.tow.tension = clamp(stretch / 0.6, 0, 1);
+    }
+    for (const v of s.world.vehicles) {
+      const body = this.physics.bodies.get(v.id);
+      if (!body || v.wreck) continue;
+      const t = body.translation();
+      v.x = t.x;
+      v.z = t.z;
+      v.rot = bodyYaw(body);
+    }
+
+    if (s.player.inVehicle) {
+      const v = this.vehicle(s.player.inVehicle)!;
+      s.player.x = v.x;
+      s.player.z = v.z;
+      s.player.rot = v.rot;
+      s.player.speed = Math.abs(v.speed ?? 0);
+    } else {
+      this.walk(dt);
+    }
+  }
+
+  // ── Walking ───────────────────────────────────────────────
+  private walk(dt: number) {
+    const s = this.state;
+    const p = s.player;
+
+    // Ease velocity towards the wanted velocity.
+    const top = this.wantRun ? RULES.runSpeed : RULES.walkSpeed;
+    const a = Math.min(1, RULES.accel * dt);
+    this.velX += (this.wantX * top - this.velX) * a;
+    this.velZ += (this.wantZ * top - this.velZ) * a;
+
+    let nx = p.x + this.velX * dt;
+    let nz = p.z + this.velZ * dt;
+    const fixed = resolveCircle(nx, nz, RULES.playerRadius, this.obstacles());
+    nx = fixed.x;
+    nz = fixed.z;
+
+    const b = s.world.bounds;
+    nx = clamp(nx, b.minX, b.maxX);
+    nz = clamp(nz, b.minZ, b.maxZ);
+
+    p.speed = Math.hypot(nx - p.x, nz - p.z) / dt;
+    p.x = nx;
+    p.z = nz;
+
+    // Turn the body to face the way you're walking.
+    if (Math.hypot(this.wantX, this.wantZ) > 0.1) {
+      const target = Math.atan2(this.wantX, this.wantZ);
+      const diff = Math.atan2(Math.sin(target - p.rot), Math.cos(target - p.rot));
+      p.rot += diff * Math.min(1, RULES.turnRate * dt);
+    }
+  }
+
+  /** Everything you can bump into on foot, including vehicles where they are now. */
+  private obstacles(): Box[] {
+    return this.statics.concat(this.state.world.vehicles.map(vehicleBox));
+  }
+
+  // ── Driving ───────────────────────────────────────────────
+  /**
+   * Arcade handling, keyboard-friendly: throttle pushes along the vehicle's nose,
+   * the tyres kill most sideways slide, and steering turns like a bicycle model
+   * (tighter at low speed, gentler at high speed). Parked vehicles sit on the handbrake.
+   */
+  private controlVehicle(v: Vehicle, input: DriveInput | undefined, dt: number) {
+    const body = this.physics.bodies.get(v.id);
+    if (!body) return;
+    const m = rigStats(v);
+
+    const rot = bodyYaw(body);
+    const fx = Math.sin(rot);
+    const fz = Math.cos(rot);
+    const rx = -fz; // right-hand side of the vehicle
+    const rz = fx;
+    const lv = body.linvel();
+    let vF = lv.x * fx + lv.z * fz; // forward speed
+    let vR = lv.x * rx + lv.z * rz; // sideways slide
+
+    const throttleIn = input ? input.throttle : 0;
+    const handbrake = input ? input.handbrake : true;
+    // A dead rig won't fire, and one with a missing wheel or seized brakes won't budge.
+    const hasFuel = canDrive(v);
+    // Pulling another vehicle: heavier, slower, thirstier, and the rope tugs the back about.
+    const load = this.towLoad(v);
+    const accel = m.accel * load.accel;
+    const brake = m.brake * load.brake;
+    const top = load.towing ? Math.min(m.topSpeed, RULES.towTopSpeed) : m.topSpeed;
+
+    // Steering wheel eases towards the input, and back to centre when you let go.
+    const steerIn = input ? input.steer : 0;
+    const cur = v.steer ?? 0;
+    const rate = Math.abs(steerIn) > Math.abs(cur) || Math.sign(steerIn) !== Math.sign(cur) ? RULES.steerRate : RULES.steerReturn;
+    v.steer = cur + clamp(steerIn - cur, -rate * dt, rate * dt);
+
+    if (!input || !canRoll(v)) {
+      // Parked: handbrake on, let bumps shove it a little.
+      vF *= 0.85;
+      vR *= 0.85;
+    } else {
+      let a = 0;
+      let braking = false;
+      if (handbrake) {
+        a = -Math.sign(vF) * brake * 1.1;
+        braking = true;
+      } else if (throttleIn > 0.01) {
+        if (vF < -0.3) {
+          a = brake * throttleIn; // pressing forward while rolling back = brake
+          braking = true;
+        } else if (hasFuel) {
+          a = accel * throttleIn * Math.max(0, 1 - vF / top);
+        }
+      } else if (throttleIn < -0.01) {
+        if (vF > 0.3) {
+          a = brake * throttleIn; // brake
+          braking = true;
+        } else if (hasFuel) {
+          a = accel * 0.6 * throttleIn * Math.max(0, 1 + vF / m.reverseSpeed); // reverse
+        }
+      } else {
+        a = -Math.sign(vF) * RULES.coastDecel;
+        braking = true;
+      }
+      const nextF = vF + a * dt;
+      // Brakes stop you; they never push you backwards.
+      vF = braking && Math.sign(nextF) !== Math.sign(vF) ? 0 : nextF;
+
+      // Tyre grip: kill most of the sideways slide each step (less on the handbrake).
+      vR *= 1 - (handbrake ? m.grip * 0.35 : m.grip);
+
+      // Fuel: about one can per 15 minutes with your foot down.
+      if (hasFuel && Math.abs(throttleIn) > 0.01 && !handbrake) {
+        v.fuel = Math.max(0, (v.fuel ?? 0) - RULES.fuelPerSecond * m.thirst * load.fuel * Math.abs(throttleIn) * dt);
+      }
+    }
+
+    // Bicycle-model turning. Less lock at speed so it stays steady on the A-road.
+    const lock = v.steer * m.maxSteer / (1 + Math.abs(vF) / 9);
+    const yawRate = (-vF * Math.tan(lock)) / m.wheelbase;
+    const av = body.angvel().y;
+    body.setAngvel({ x: 0, y: av + (yawRate - av) * load.steerHold, z: 0 }, true);
+    body.setLinvel({ x: fx * vF + rx * vR, y: 0, z: fz * vF + rz * vR }, true);
+    v.speed = vF;
+  }
+
+  // ── Interacting ───────────────────────────────────────────
+  private interact() {
+    const p = this.state.player;
+    if (p.inVehicle) {
+      const v = this.vehicle(p.inVehicle)!;
+      if (Math.abs(v.speed ?? 0) > RULES.exitSpeed) return;
+      const spot = this.exitSpot(v);
+      if (!spot) return;
+      p.inVehicle = undefined;
+      p.x = spot.x;
+      p.z = spot.z;
+      this.velX = 0;
+      this.velZ = 0;
+      this.drive = { throttle: 0, steer: 0, handbrake: false };
+      return;
+    }
+    const v = this.nearestDrivable();
+    if (v) {
+      p.inVehicle = v.id;
+      this.drive = { throttle: 0, steer: 0, handbrake: false };
+    }
+  }
+
+  /** Where you step out: the driver's door (right-hand drive), else the other side, else behind. */
+  private exitSpot(v: Vehicle) {
+    const m = rigStats(v);
+    const fx = Math.sin(v.rot);
+    const fz = Math.cos(v.rot);
+    const rx = -fz;
+    const rz = fx;
+    const side = m.width / 2 + 0.6;
+    const ends = m.length / 2 + 0.6;
+    const tries = [
+      { x: v.x + rx * side + fx * 0.6, z: v.z + rz * side + fz * 0.6 },
+      { x: v.x - rx * side + fx * 0.6, z: v.z - rz * side + fz * 0.6 },
+      { x: v.x - fx * ends, z: v.z - fz * ends },
+      { x: v.x + fx * ends, z: v.z + fz * ends },
+    ];
+    const obstacles = this.obstacles();
+    for (const t of tries) {
+      const r = resolveCircle(t.x, t.z, RULES.playerRadius, obstacles);
+      if (Math.hypot(r.x - t.x, r.z - t.z) < 0.05) return t;
+    }
+    return undefined;
+  }
+
+  private nearestDrivable(): Vehicle | undefined {
+    const p = this.state.player;
+    let best: Vehicle | undefined;
+    let bestD = RULES.reachVehicle;
+    for (const v of this.state.world.vehicles) {
+      if (v.owner !== 'player' || v.wreck) continue;
+      const d = distanceToBox(p.x, p.z, vehicleBox(v));
+      if (d < bestD) {
+        best = v;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  vehicle(id: string): Vehicle | undefined {
+    return this.state.world.vehicles.find((v) => v.id === id);
+  }
+
+  /** What each key would do right now (for the HUD prompts). */
+  hints(): Hint[] {
+    const out: Hint[] = [];
+    const p = this.state.player;
+    if (p.inVehicle) {
+      const v = this.vehicle(p.inVehicle)!;
+      if (Math.abs(v.speed ?? 0) > RULES.exitSpeed) out.push({ control: 'interact', text: 'Stop to get out' });
+      else out.push({ control: 'interact', text: this.exitSpot(v) ? 'Get out' : 'No room to get out' });
+      return out;
+    }
+    const v = this.nearestDrivable();
+    if (v) out.push({ control: 'interact', text: `Get in ${called(v)}` });
+    const tow = this.towOption();
+    if (tow) out.push({ control: 'tow', text: tow.text });
+    return out;
+  }
+
+  // ── Towing ────────────────────────────────────────────────
+  /** World position of a vehicle's front or rear tow eye. */
+  towEye(v: Vehicle, end: 'front' | 'rear') {
+    const half = rigStats(v).length / 2 + 0.05;
+    const s = end === 'front' ? half : -half;
+    return { x: v.x + Math.sin(v.rot) * s, z: v.z + Math.cos(v.rot) * s };
+  }
+
+  /** How towing changes a vehicle's handling. */
+  private towLoad(v: Vehicle) {
+    const tow = this.state.tow;
+    if (!tow || tow.towing !== v.id) return { towing: false, accel: 1, brake: 1, fuel: 1, steerHold: 0.6 };
+    // The physics engine already makes the rope drag on the van (a heavy lorry cab
+    // pulls back much harder than a Kestrel), so engine and brakes stay as they are.
+    return {
+      towing: true,
+      accel: 1,
+      brake: 1,
+      fuel: RULES.towFuelFactor,
+      // Hold on to more of whatever the rope does to the van's back end: that's the twitch.
+      steerHold: 0.3,
+    };
+  }
+
+  /**
+   * The towed car has nobody driving it hard: its front wheels follow the rope (a step behind,
+   * so it wanders), it sways a little at speed, and its driver brakes when the rope goes slack
+   * so it doesn't roll into the van.
+   */
+  private controlTowed(v: Vehicle, dt: number) {
+    const tow = this.state.tow!;
+    const body = this.physics.bodies.get(v.id);
+    if (!body) return;
+    const m = rigStats(v);
+    const rot = bodyYaw(body);
+    const fx = Math.sin(rot);
+    const fz = Math.cos(rot);
+    const rx = -fz;
+    const rz = fx;
+    const lv = body.linvel();
+    let vF = lv.x * fx + lv.z * fz;
+    let vR = lv.x * rx + lv.z * rz;
+
+    const front = this.towEye(v, 'front');
+    const eye = this.towEye(this.vehicle(tow.towing)!, 'rear');
+    const dx = eye.x - front.x;
+    const dz = eye.z - front.z;
+    const dist = Math.hypot(dx, dz);
+
+    // Steer the front wheels towards the rope, with a wobble that grows with speed.
+    const err = Math.atan2(Math.sin(Math.atan2(dx, dz) - rot), Math.cos(Math.atan2(dx, dz) - rot));
+    const sway = RULES.towedSway * Math.sin(this.time * 2.3) * Math.min(1, Math.abs(vF) / 8);
+    const want = clamp(-err / m.maxSteer + sway, -1, 1);
+    const cur = v.steer ?? 0;
+    v.steer = cur + clamp(want - cur, -RULES.towedSteerRate * dt, RULES.towedSteerRate * dt);
+
+    // No engine: it rolls, and its driver brakes as soon as the gap starts closing
+    // (the van is slowing), harder the closer it gets.
+    const closing = this.lastRopeSpan !== undefined && dist < this.lastRopeSpan - 0.002;
+    this.lastRopeSpan = dist;
+    const room = clamp((dist - 1.2) / (tow.length - 1.2), 0, 1); // 1 = rope tight, 0 = nearly touching
+    // Locked wheels (seized brakes, a missing wheel) skid instead of rolling.
+    let decel = canRoll(v) ? 0.3 : 7;
+    if (vF > 0.2 && (closing || room < 0.8)) decel = m.brake * (0.5 + 0.5 * (1 - room)) + 2;
+    const nextF = vF - Math.sign(vF) * decel * dt;
+    vF = Math.sign(nextF) !== Math.sign(vF) ? 0 : nextF;
+    vR *= 1 - m.grip * 0.75;
+
+    const lock = v.steer * m.maxSteer / (1 + Math.abs(vF) / 9);
+    const yawRate = (-vF * Math.tan(lock)) / m.wheelbase;
+    const av = body.angvel().y;
+    body.setAngvel({ x: 0, y: av + (yawRate - av) * 0.5, z: 0 }, true);
+    body.setLinvel({ x: fx * vF + rx * vR, y: 0, z: fz * vF + rz * vR }, true);
+    v.speed = vF;
+  }
+
+  /** What the tow key would do where you're standing, if anything. */
+  private towOption():
+    | { kind: 'hook'; text: string; towing: Vehicle; towed: Vehicle }
+    | { kind: 'unhook'; text: string }
+    | { kind: 'tooFar'; text: string }
+    | undefined {
+    const p = this.state.player;
+    if (p.inVehicle) return undefined;
+    const near = (pt: { x: number; z: number }) => Math.hypot(pt.x - p.x, pt.z - p.z) <= RULES.towReach;
+    const tow = this.state.tow;
+    if (tow) {
+      const a = this.towEye(this.vehicle(tow.towing)!, 'rear');
+      const b = this.towEye(this.vehicle(tow.towed)!, 'front');
+      return near(a) || near(b) ? { kind: 'unhook', text: 'Unhook the tow rope' } : undefined;
+    }
+    // Any drivable vehicle's back end, and any other working vehicle's front end, near you.
+    let best: { towing: Vehicle; towed: Vehicle; gap: number } | undefined;
+    for (const t of this.state.world.vehicles) {
+      if (t.owner !== 'player' || t.wreck) continue;
+      const rear = this.towEye(t, 'rear');
+      for (const c of this.state.world.vehicles) {
+        if (c === t || c.wreck) continue;
+        const front = this.towEye(c, 'front');
+        if (!near(rear) && !near(front)) continue;
+        const gap = Math.hypot(rear.x - front.x, rear.z - front.z);
+        if (gap > RULES.ropeLength * 2.5) continue;
+        if (!best || gap < best.gap) best = { towing: t, towed: c, gap };
+      }
+    }
+    if (!best) return undefined;
+    if (best.gap > RULES.ropeLength) {
+      return { kind: 'tooFar', text: `Back the van closer to tow (${best.gap.toFixed(1)} m, rope is ${RULES.ropeLength} m)` };
+    }
+    return { kind: 'hook', text: `Hook up the tow rope to ${called(best.towed)}`, towing: best.towing, towed: best.towed };
+  }
+
+  private toggleTow() {
+    const opt = this.towOption();
+    if (!opt) return;
+    if (opt.kind === 'unhook') {
+      this.physics.removeRope();
+      this.state.tow = undefined;
+      return;
+    }
+    if (opt.kind !== 'hook') return;
+    const lt = rigStats(opt.towing).length / 2 + 0.05;
+    const lc = rigStats(opt.towed).length / 2 + 0.05;
+    this.physics.addRope(opt.towing.id, { x: 0, z: -lt }, opt.towed.id, { x: 0, z: lc }, RULES.ropeLength);
+    this.state.tow = { towing: opt.towing.id, towed: opt.towed.id, length: RULES.ropeLength, tension: 0 };
+  }
+
+  /** Will this rig start, and can it move? For the dashboard. */
+  rigCheck(id: string) {
+    const v = this.vehicle(id);
+    return {
+      starts: !!v && canStart(v),
+      rolls: !!v && canRoll(v),
+      problems: v ? rigProblems(v) : [],
+      stats: v ? rigStats(v) : undefined,
+    };
+  }
+
+  /**
+   * Testing shortcut only (until the hands-on repair exists): make a rig roadworthy.
+   * Fits matching wheels, a charged battery, fresh brakes and exhaust, half a tank.
+   */
+  debugRepair(id: string) {
+    const v = this.vehicle(id);
+    if (!v) return;
+    const wheel = v.wheels.find((w) => w && wheelDef(w).boltPattern === frameDef(v.frame).boltPattern);
+    v.wheels = v.wheels.map((w) =>
+      w && wheelDef(w).boltPattern === frameDef(v.frame).boltPattern ? w : { ...(wheel ?? { def: 'brennanSteel15', condition: 0.8 }) },
+    ) as Vehicle['wheels'];
+    v.parts.battery = { def: 'carBattery', condition: 0.8, charge: 1 };
+    v.parts.brakePads = { def: 'brakePadSet', condition: 0.8 };
+    v.parts.caliper = { def: 'brakeCaliper', condition: 0.8 };
+    v.parts.exhaust = { def: 'exhaustSection', condition: 0.8 };
+    v.fuel = Math.max(v.fuel, rigStats(v).fuelCapacity / 2);
+    v.rev++;
+  }
+
+  /** The most specific named place the player is standing in, if any. */
+  placeAtPlayer(): Place | undefined {
+    const { x, z } = this.state.player;
+    return placeAt(this.state.world.places, x, z);
+  }
+}
+
+/** How a prompt names a rig: "your box-van rig", "Tomasz's lorry cab", "the Halden Estate wreck". */
+function called(v: Vehicle): string {
+  if (v.name.startsWith('Your ')) return 'your ' + v.name.slice(5);
+  if (/^[A-Z][a-z]+'s /.test(v.name)) return v.name;
+  return 'the ' + v.name;
+}
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+export function placeAt(places: Place[], x: number, z: number): Place | undefined {
+  let best: Place | undefined;
+  for (const pl of places) {
+    if (Math.abs(x - pl.x) <= pl.w / 2 && Math.abs(z - pl.z) <= pl.d / 2) {
+      if (!best || pl.w * pl.d < best.w * best.d) best = pl;
+    }
+  }
+  return best;
+}
+
+/** Day number (from 1) and clock text like "08:05" for a game clock value. */
+export function clockParts(clock: number) {
+  const day = Math.floor(clock / 24) + 1;
+  const hourOfDay = clock - (day - 1) * 24;
+  const hh = Math.floor(hourOfDay);
+  const mm = Math.floor((hourOfDay - hh) * 60);
+  return { day, hourOfDay, text: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` };
+}

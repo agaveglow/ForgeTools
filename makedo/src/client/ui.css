@@ -1,0 +1,215 @@
+:root {
+  --sand: #ebd9b4;
+  --terracotta: #d9744a;
+  --sage: #a9c4a2;
+  --teal: #3f8c8c;
+  --sky: #dceff0;
+  --ink: #1e1e24;
+  --gritstone: #d8cdb8;
+  --slate: #6e7681;
+  --line: 1.5px solid var(--ink);
+  /* Text size setting multiplies this. */
+  --text-scale: 1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  font-family: 'Karla', system-ui, sans-serif;
+  font-size: calc(15px * var(--text-scale));
+  color: var(--ink);
+}
+
+#app,
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel {
+  background: var(--sand);
+  border: var(--line);
+  padding: 6px 12px;
+}
+
+h1,
+h2,
+.heading {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.clock {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.clock .time {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  font-size: 1.4em;
+}
+.clock .mood {
+  color: var(--slate);
+}
+
+.place {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  font-size: 1.15em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: opacity 0.4s;
+}
+
+.help {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  font-size: 0.9em;
+  max-width: 420px;
+}
+.help kbd {
+  display: inline-block;
+  border: var(--line);
+  background: var(--sky);
+  padding: 0 5px;
+  margin: 0 1px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.click-to-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: 18px 26px;
+}
+.click-to-play h1 {
+  margin: 0 0 4px;
+  font-size: 2em;
+}
+.click-to-play p {
+  margin: 4px 0;
+}
+
+.label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.label .name {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+}
+.label .role {
+  font-size: 0.85em;
+  color: var(--slate);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.prompt {
+  position: absolute;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 600;
+}
+.prompt kbd,
+.help kbd {
+  display: inline-block;
+  border: var(--line);
+  background: var(--sky);
+  padding: 0 5px;
+  margin: 0 1px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.dash {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  min-width: 190px;
+}
+.dash .speed {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.dash .mph {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  font-size: 2.2em;
+  line-height: 1.1;
+}
+.dash .unit {
+  color: var(--slate);
+}
+.dash .fuel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9em;
+}
+.fuel-bar {
+  flex: 1;
+  height: 10px;
+  border: var(--line);
+  background: var(--gritstone);
+}
+.fuel-fill {
+  height: 100%;
+  background: var(--teal);
+}
+.fuel-fill.low {
+  background: var(--terracotta);
+}
+
+.prompt div + div {
+  margin-top: 4px;
+}
+.dash .towing {
+  margin-top: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--terracotta);
+}
+.dash .warn {
+  margin-top: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--terracotta);
+  max-width: 16em;
+}

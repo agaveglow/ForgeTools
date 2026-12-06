@@ -1,0 +1,236 @@
+// Shared data shapes for the simulation. No rendering code here.
+
+import type { ModId, ModSlot, ModuleId, PartId, PartSlot } from './data/modules';
+// Units: metres. The ground is the X/Z plane; Y is up.
+// Heading (yaw) is in radians: 0 faces +Z, positive turns towards +X.
+
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+
+/** Colour keys from the Clear Line palette. The client decides the exact colour. */
+export type PaletteKey =
+  | 'sand'
+  | 'terracotta'
+  | 'sage'
+  | 'teal'
+  | 'sky'
+  | 'ink'
+  | 'gritstone'
+  | 'slate'
+  | 'tarmac'
+  | 'grass'
+  | 'moor'
+  | 'rust'
+  | 'cream';
+
+/** A solid block: walls, buildings, wrecks, furniture. Also used for collision. */
+export interface Block {
+  id: string;
+  /** Centre on the ground (x, z), bottom at y. */
+  x: number;
+  z: number;
+  y?: number;
+  /** Size along X, Y (height), Z. */
+  w: number;
+  h: number;
+  d: number;
+  /** Rotation around Y, radians. Collision treats rotated blocks by their rotated box. */
+  rot?: number;
+  color: PaletteKey;
+  /** If false the player can walk through it (e.g. a roof edge, a road marking). */
+  solid?: boolean;
+  /** Roof shape on top of the block. */
+  roof?: 'gable' | 'flat' | 'none';
+  roofColor?: PaletteKey;
+  /** 'hill' draws as a low-poly mound (moors, tree tops). Default 'box'. */
+  shape?: 'box' | 'hill';
+  /** Tilt around the block's own X axis, radians (sloped roofs). */
+  pitch?: number;
+  /** Place id: hide this block while the player is inside that place (e.g. a roof). */
+  hideWhenInside?: string;
+}
+
+/** A flat ground area: roads, pavements, yards, fields. Never solid. */
+export interface Ground {
+  id: string;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  rot?: number;
+  color: PaletteKey;
+  /** Small lift to stop flat areas flickering against each other. */
+  layer: number;
+}
+
+/** A named place: shown as a sign in the world and on the HUD when you are inside it. */
+export interface Place {
+  id: string;
+  name: string;
+  /** Area that counts as "being at" the place. */
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  /** Optional sign board in the world. */
+  sign?: { x: number; y: number; z: number; rot: number; w: number };
+}
+
+/** A work station placed on a plot (workbench, trolley jack, generator; later the lift and the rest). */
+export type StationKind = 'workbench' | 'trolleyJack' | 'generator' | 'lift' | 'toolWall' | 'partsShelf';
+export interface Station {
+  id: string;
+  kind: StationKind;
+  plotId: string;
+  x: number;
+  z: number;
+  rot: number;
+}
+
+/** A plot of land. Owned outright: by the player or an AI settlement. */
+export interface Plot {
+  id: string;
+  owner: 'player' | 'npc';
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}
+
+/** One module bolted to a rig: which kind, how worn, and its paint (panels rarely match). */
+export interface ModuleRef {
+  def: ModuleId;
+  /** 0 (scrap) to 1 (like new). */
+  condition: number;
+  paint?: PaletteKey;
+}
+
+/** A small part (battery, exhaust, brakes). */
+export interface PartRef {
+  def: PartId;
+  /** 0 (scrap) to 1 (like new). For brake pads this is how much pad is left. */
+  condition: number;
+  /** Batteries only: 0 (flat) to 1 (full). */
+  charge?: number;
+  /** Calipers only: stuck solid until cleaned at the workbench. */
+  seized?: boolean;
+  /** Exhausts only: blowing through a hole. */
+  holed?: boolean;
+}
+
+/**
+ * Every vehicle is a DIY rig assembled from modules, so parts can be stripped,
+ * swapped and mixed. Wheel order: front-left, front-right, rear-left, rear-right.
+ */
+export interface Vehicle {
+  id: string;
+  /** What people call it ("your box-van rig", "Tomasz's lorry cab"). */
+  name: string;
+  owner: 'player' | 'npc' | 'nobody';
+  x: number;
+  z: number;
+  rot: number;
+  /** Wrecks never move: they're there to be stripped. */
+  wreck?: boolean;
+  frame: ModuleRef;
+  engine: ModuleRef | null;
+  drivetrain: ModuleRef | null;
+  body: ModuleRef | null;
+  wheels: [ModuleRef | null, ModuleRef | null, ModuleRef | null, ModuleRef | null];
+  parts: Partial<Record<PartSlot, PartRef | null>>;
+  mods: Partial<Record<ModSlot, ModId>>;
+  /** Fuel in the tank, in cans. */
+  fuel: number;
+  /** Goes up whenever a module or part changes, so the client knows to redraw it. */
+  rev: number;
+  /** Live values the sim updates while it moves (for drawing). */
+  speed?: number;
+  steer?: number;
+}
+
+export interface Npc {
+  id: string;
+  name: string;
+  role: string;
+  x: number;
+  z: number;
+  rot: number;
+  color: PaletteKey;
+}
+
+export interface World {
+  seed: number;
+  name: string;
+  /** Walkable bounds. */
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  ground: Ground[];
+  blocks: Block[];
+  places: Place[];
+  plots: Plot[];
+  stations: Station[];
+  vehicles: Vehicle[];
+  npcs: Npc[];
+  /** Where the player starts. */
+  spawn: { x: number; z: number; rot: number };
+}
+
+export interface PlayerState {
+  x: number;
+  z: number;
+  /** Heading the character body faces. */
+  rot: number;
+  /** Current speed in m/s, for animation. */
+  speed: number;
+  /** Id of the vehicle you're driving, if any. */
+  inVehicle?: string;
+}
+
+export interface GameState {
+  world: World;
+  player: PlayerState;
+  /** Game clock in in-game hours since the start of day 1 (8.0 = 08:00 on day 1). */
+  clock: number;
+  /** The tow rope, when one vehicle is towing another. */
+  tow?: TowLink;
+}
+
+export interface TowLink {
+  /** The vehicle doing the pulling (rear tow eye). */
+  towing: string;
+  /** The vehicle being pulled (front tow eye). */
+  towed: string;
+  /** Rope length, metres. */
+  length: number;
+  /** How taut the rope is right now, 0 (slack) to 1 (tight). For drawing. */
+  tension: number;
+}
+
+/** Things the client can ask the sim to do. */
+export type Action =
+  | {
+      type: 'move';
+      /** Desired direction on the ground in world space, length 0..1. */
+      dirX: number;
+      dirZ: number;
+      run: boolean;
+    }
+  | {
+      type: 'drive';
+      /** -1 (brake / reverse) to 1 (full throttle). */
+      throttle: number;
+      /** -1 (left) to 1 (right). */
+      steer: number;
+      handbrake: boolean;
+    }
+  /** Use whatever is in reach: get in or out of a vehicle (more later). */
+  | { type: 'interact' }
+  /** Hook up or unhook the tow rope. */
+  | { type: 'tow' };
+
+/** What a key would do right now, for the HUD prompts. */
+export interface Hint {
+  control: 'interact' | 'tow';
+  text: string;
+}

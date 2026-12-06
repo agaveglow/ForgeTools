@@ -1,0 +1,36 @@
+# Make Do (prototype 0.1: "Get it running")
+
+You start in an empty yard on the edge of Graft with a dead box-van rig and a wreck field behind it.
+For now you can walk around, sit in the van (it won't start: the dash tells you why) and explore Graft.
+Scavenging, building stations and the hands-on repair come in the next steps.
+
+## Run it
+
+You need Node.js (already installed). In this folder:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Then open http://localhost:5173 in your browser and click the page to start.
+
+- **W A S D** walk, **Shift** run, **mouse** or **← →** look, **Esc** frees the mouse.
+- **E** next to your van gets you in (and out). Driving: **W** accelerate, **S** brake then reverse, **A D** steer, **Space** handbrake.
+- Towing: back the van up to the front of a stranded rig (within 4.5 m), get out, stand by the van's back or the rig's front and press **R** to hook up the rope. **R** again unhooks it. Towing caps you at 27 mph and doubles fuel use.
+- `npm run check` checks the code for type errors.
+
+## Testing shortcut
+
+Until the repair is built, you can fix the van from the browser console (F12) to try driving:
+`__makedo.sim.debugRepair('van')`
+
+## Where things are
+
+- `src/sim/`: the game rules (no drawing). `world/garageStreet.ts` is the hand-built map, `world/rigs.ts` the starting van and wrecks, `rig.ts` works out how a rig drives from its parts, `data/modules.ts` lists frames, engines, bodies, wheels, parts and mods.
+- `src/client/`: the 3D view, controls and HUD. `rigView.ts` draws a rig from its parts; `palette.ts` holds the Clear Line colours and time of day.
+
+For testing in the browser console: `__makedo.sim.state` shows the game state, `__makedo.look(yaw, pitch)` turns the camera.
