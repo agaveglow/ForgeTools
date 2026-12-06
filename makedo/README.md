@@ -5,6 +5,24 @@ For now you can walk around, check your bag, inspect the van to find out what's 
 sit in the van (it won't start: the dash tells you why) and explore the hollow, the beck, Hob Tor and the old moor road.
 Scavenging, building stations and the hands-on repair come in the next steps.
 
+## Play it on a phone
+
+Until it's online, run it on your PC and open it on your phone over the same Wi-Fi:
+
+```powershell
+npm run dev -- --host
+```
+
+It prints a **Network** address (like `http://192.168.1.20:5173`). Type that into your phone's browser and tap to start.
+
+- **Left thumb:** put your thumb anywhere on the lower-left of the screen and a stick appears: push to walk (or drive).
+- **Right thumb:** **Use** (hold it, like holding E), **Look** (inspect a rig), **Tow**, **Run** (tap to switch on and off), and **Brake** while driving.
+- **Tools:** tap Salvage, Grab, Weld or Bolt on the tool bar. **Bag** and **Notes** are top right.
+- **Look around:** drag a finger anywhere else on the scene.
+- **Inspect mode:** flick the stick left/right to move round the rig, up/down to pick a check, **Check** to do it, **Look** to finish.
+
+To try the phone controls on a PC, add `?touch` to the address (e.g. http://localhost:5173/?touch).
+
 ## Run it
 
 You need Node.js (already installed). In this folder:

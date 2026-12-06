@@ -440,3 +440,236 @@ h2,
 .work .fuel-bar {
   margin-top: 4px;
 }
+
+/* ── Touch screens ─────────────────────────────────────────────
+   On-screen controls (touch.ts). Tap targets are at least 44 px. */
+html,
+body {
+  touch-action: none; /* no page scrolling or pinch-zoom while playing */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.stick-zone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 45%;
+  height: 55%;
+  pointer-events: auto;
+}
+.stick-base {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border: var(--line);
+  border-radius: 50%;
+  background: rgba(235, 217, 180, 0.35);
+}
+.stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--sand);
+  transform: translate(-50%, -50%);
+}
+.tbtn {
+  pointer-events: auto;
+  min-width: 56px;
+  min-height: 56px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--sand);
+  color: var(--ink);
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  font-size: 0.95em;
+  padding: 0;
+  touch-action: none;
+}
+.tbtn.held,
+.tbtn.on {
+  background: var(--teal);
+  color: var(--sand);
+}
+.tbtn.big {
+  width: 84px;
+  height: 84px;
+  font-size: 1.2em;
+}
+.touch-actions {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-auto-flow: dense;
+  gap: 10px;
+  align-items: end;
+  justify-items: center;
+  direction: rtl; /* fill from the right, so Use sits under the thumb */
+}
+.touch-actions .big {
+  grid-row: span 2;
+  align-self: end;
+}
+.touch-top {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+}
+.touch-top .tbtn {
+  border-radius: 0;
+  min-width: 64px;
+  min-height: 44px;
+}
+
+/* With touch controls: no keyboard help, tools down the left side, prompts above the thumbs. */
+body.touch .help {
+  display: none;
+}
+body.touch .toolbar {
+  bottom: auto;
+  right: auto;
+  left: max(10px, env(safe-area-inset-left));
+  top: 64px;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: none;
+}
+body.touch .toolbar .slot {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body.touch .toolbar .slot.on {
+  transform: translateX(4px);
+}
+body.touch .prompt {
+  bottom: 190px;
+  max-width: 60%;
+  text-align: center;
+}
+body.touch .work {
+  bottom: 250px;
+  max-width: 70%;
+}
+body.touch .bag,
+body.touch .notebook {
+  top: 64px;
+}
+/* The tool bar slots can be clicked with a mouse too. */
+.toolbar .slot {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* ── Small screens (phones), portrait or landscape ─────────── */
+@media (max-width: 760px), (max-height: 520px) {
+  body {
+    font-size: 14px;
+  }
+  .clock {
+    top: 8px;
+    left: 8px;
+    padding: 4px 8px;
+  }
+  .place {
+    top: 8px;
+    font-size: 0.95em;
+    padding: 4px 8px;
+  }
+  .bag,
+  .notebook,
+  .inspect {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+    max-height: calc(100% - 140px);
+    overflow-y: auto;
+    z-index: 2;
+  }
+  .click-to-play {
+    width: min(90%, 360px);
+  }
+  body.touch .toolbar {
+    top: 52px;
+  }
+  body.touch .toolbar .slot {
+    padding: 2px 8px;
+    font-size: 0.9em;
+  }
+}
+/* Phone held upright: the place name goes below the clock so they don't overlap. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .place {
+    top: 48px;
+    left: 8px;
+    transform: none;
+  }
+  body.touch .toolbar {
+    top: 92px;
+  }
+  .bag,
+  .notebook,
+  .inspect {
+    top: 92px;
+  }
+  body.touch .prompt {
+    bottom: 200px;
+    max-width: 90%;
+  }
+}
+/* Landscape phone: little height, so open panels sit lower and stay short. */
+@media (max-height: 520px) {
+  .bag,
+  .notebook,
+  .inspect {
+    top: 60px;
+    max-height: calc(100% - 70px);
+  }
+  body.touch .bag,
+  body.touch .notebook,
+  body.touch .inspect {
+    left: 140px;
+    right: 120px;
+  }
+  body.touch .prompt {
+    bottom: 12px;
+  }
+  body.touch .work {
+    bottom: 70px;
+  }
+}
+/* Landscape phone: tools in a row along the top, clear of the thumb-stick. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.touch .toolbar {
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+  }
+  body.touch .toolbar .slot.on {
+    transform: translateY(3px);
+  }
+  body.touch .place {
+    top: 60px;
+  }
+}

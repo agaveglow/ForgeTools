@@ -7,6 +7,7 @@ import type { CarriedItem } from '../sim/types';
 import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
+import { TouchControls } from './touch';
 import { InspectView, notebookHtml } from './inspectView';
 import { ThingsView } from './thingsView';
 import { TOOLS, TOOL_ORDER } from '../sim/data/tools';
@@ -76,7 +77,8 @@ async function start() {
 
   // ── Renderer, scene, camera ───────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Phones draw at a lower resolution so they keep a steady frame rate (a full quality setting comes later).
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   app.appendChild(renderer.domElement);
 
@@ -104,6 +106,7 @@ async function start() {
 
   // ── HUD ───────────────────────────────────────────────────
   const input = new Input(renderer.domElement);
+  document.body.classList.toggle('touch', input.touch);
   const k = (c: Parameters<Input['label']>[0]) => `<kbd>${input.label(c)}</kbd>`;
   const hud = document.createElement('div');
   hud.className = 'hud';
@@ -133,7 +136,7 @@ async function start() {
     <div class="click-to-play panel">
       <h1>Make Do</h1>
       <p>Get it running &middot; a junkland in a hollow on the moor &middot; prototype 0.1</p>
-      <p><b>Click to start</b></p>
+      <p><b class="start-text">Click to start</b></p>
     </div>
   `;
   document.body.appendChild(hud);
@@ -143,6 +146,32 @@ async function start() {
   const elMood = q('.mood');
   const elPlace = q('.place');
   const elClick = q('.click-to-play');
+  const touchControls = new TouchControls(input, hud);
+  // On a phone the first tap starts the game (and goes full screen where the browser allows it).
+  const startTouch = () => {
+    if (!input.touch || input.started) return;
+    input.started = true;
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') input.touch = true;
+    startTouch();
+  });
+  // Tap a tool on the tool bar to take it out (or click it with the mouse).
+  elToolbarClick();
+  function elToolbarClick() {
+    const bar = hud.querySelector('.toolbar') as HTMLElement;
+    bar.addEventListener('pointerdown', (e) => {
+      const slot = (e.target as HTMLElement).closest('[data-tool]') as HTMLElement | null;
+      if (!slot) return;
+      e.preventDefault();
+      e.stopPropagation();
+      startTouch();
+      const c = `tool${slot.dataset.tool}` as 'tool1';
+      input.buttonDown(c);
+      input.buttonUp(c);
+    });
+  }
   const elWalkHelp = q('.walk-help');
   const elDriveHelp = q('.drive-help');
   const elPrompt = q('.prompt');
@@ -208,8 +237,7 @@ async function start() {
     if (input.held('turnRight')) camYaw -= 2.2 * dt;
 
     // Controls: walking moves relative to the camera; driving uses the pedals and wheel.
-    const ax = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
-    const az = (input.held('forward') ? 1 : 0) - (input.held('back') ? 1 : 0);
+    const { x: ax, z: az } = input.axis();
     if (input.pressed('inspect')) {
       if (inspect.active) inspect.close();
       else if (!driving) inspect.open(camera);
@@ -345,7 +373,9 @@ async function start() {
       elPlace.textContent = placeName;
       lastPlace = placeName;
     }
-    elClick.classList.toggle('hidden', input.locked);
+    elClick.classList.toggle('hidden', input.active);
+    elClick.querySelector('.start-text')!.textContent = input.touch ? 'Tap to start' : 'Click to start';
+    touchControls.update({ driving: inCab, inspecting });
     elWalkHelp.classList.toggle('hidden', inCab || inspecting);
     elDriveHelp.classList.toggle('hidden', !inCab);
 
@@ -361,7 +391,7 @@ async function start() {
     things.update(playerObj);
     const pl = sim.state.player;
     const handsName = pl.hands ? carryDef(pl.hands.def).name : '';
-    const barHtml = TOOL_ORDER.map((t, i) => `<div class="slot${pl.tool === t ? ' on' : ''}"><kbd>${input.label(`tool${i + 1}` as 'tool1')}</kbd> ${TOOLS[t].name}</div>`).join('')
+    const barHtml = TOOL_ORDER.map((t, i) => `<div class="slot${pl.tool === t ? ' on' : ''}" data-tool="${i + 1}"><kbd>${input.label(`tool${i + 1}` as 'tool1')}</kbd> ${TOOLS[t].name}</div>`).join('')
       + (handsName ? `<div class="hands">In your hands: <b>${handsName}</b></div>` : '');
     if (barHtml !== lastToolbar) {
       elToolbar.innerHTML = barHtml;
