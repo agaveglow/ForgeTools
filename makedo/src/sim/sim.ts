@@ -421,7 +421,7 @@ export class Sim {
       out.push({ control: 'interact', hold: job.seconds > 0, text: job.blocked ? `${job.text}: ${job.blocked}` : job.text });
     }
     const v = this.nearestDrivable();
-    if (v && !job) out.push({ control: 'interact', text: `Get in ${called(v)}` });
+    if (v && !this.state.player.tool) out.push({ control: 'interact', text: `Get in ${called(v)}` });
     const tow = this.towOption();
     if (tow) out.push({ control: 'tow', text: tow.text });
     const look = this.inspectTarget();
@@ -650,7 +650,9 @@ export class Sim {
     if (!target) {
       this.job = undefined;
       p.work = undefined;
-      if (pressed) this.interact();
+      // With a tool out, E only ever works the tool (so it never drops you into the van by
+      // surprise). Getting out of a vehicle always works.
+      if (pressed && (!p.tool || p.inVehicle)) this.interact();
       return;
     }
     if (!this.useHeld || this.needRelease || target.blocked) {

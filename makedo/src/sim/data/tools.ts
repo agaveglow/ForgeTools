@@ -39,6 +39,16 @@ export const SALVAGE_JOBS: Record<SalvageSlot, SalvageJob> = {
   body: { needs: 'socketSet', seconds: 6 },
 };
 
+/** Fitting is the same work as taking off, in reverse (later: plus a torque moment). */
+export type BoltSlot = Exclude<SalvageSlot, 'body'>;
+export const BOLT_JOBS: Record<BoltSlot, SalvageJob> = {
+  wheel: { needs: 'wheelBrace', seconds: 3 },
+  battery: { needs: 'socketSet', seconds: 2 },
+  exhaust: { needs: 'socketSet', seconds: 4 },
+  brakePads: { needs: 'socketSet', seconds: 2 },
+  caliper: { needs: 'socketSet', seconds: 3 },
+};
+
 /** Scrap bundles you get from breaking up a body shell. */
 export const BODY_SCRAP = 3;
 

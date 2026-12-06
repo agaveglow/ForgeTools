@@ -3,11 +3,12 @@
 // The sim calls findToolTarget() every step; holding E works the target.
 
 import { ITEMS, carryDef, type CarryId } from './data/items';
-import { BAG_ITEM_LIMIT, BODY_SCRAP, HEAPS, SALVAGE_JOBS, type SalvageSlot } from './data/tools';
+import { MODULES, PARTS, type ModuleId, type WheelDef } from './data/modules';
+import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, HEAPS, SALVAGE_JOBS, type BoltSlot, type SalvageSlot } from './data/tools';
 import { areaView, type InspectArea } from './inspect';
-import { rigStats } from './rig';
+import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
-import type { Vehicle } from './types';
+import type { CarriedItem, PartRef, Vehicle } from './types';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -39,8 +40,10 @@ export function findToolTarget(sim: Sim): ToolTarget | undefined {
       return salvageTarget(sim);
     case 'grab':
       return grabTarget(sim);
+    case 'bolt':
+      return boltTarget(sim);
     default:
-      return undefined; // weld and bolt come next
+      return undefined; // weld comes next
   }
 }
 
@@ -60,6 +63,37 @@ export function thingName(id: CarryId, article?: 'a'): string {
 interface Candidate extends ToolTarget {
   x: number;
   z: number;
+  /** When several jobs are at the same spot, the lower one comes first (pads before caliper before wheel). */
+  order?: number;
+}
+
+/**
+ * Where you reach a part from, on the rig's outline: the battery from the front, the exhaust
+ * from the middle of whichever side you're on, brakes and wheels at their corner.
+ */
+function partSpot(sim: Sim, v: Vehicle, slot: 'battery' | 'exhaust') {
+  const s = rigStats(v);
+  if (slot === 'battery') return sim.rigPoint(v, { x: 0, z: s.length / 2 - 0.2 });
+  const p = sim.state.player;
+  // Which side of the rig you're on: the rig's +X is its left.
+  const side = Math.sign((p.x - v.x) * Math.cos(v.rot) - (p.z - v.z) * Math.sin(v.rot)) || 1;
+  return sim.rigPoint(v, { x: side * (s.width / 2), z: -0.4 });
+}
+
+/** The job you mean: the nearest one you can do, putting jobs at the same spot in working order. */
+function choose(cands: Candidate[], p: { x: number; z: number }): Candidate | undefined {
+  let best: Candidate | undefined;
+  let bestScore = Infinity;
+  for (const c of cands) {
+    const d = Math.hypot(c.x - p.x, c.z - p.z);
+    if (d > REACH) continue;
+    const score = d + (c.blocked ? 1.5 : 0) + (c.order ?? 0) * 0.4;
+    if (score < bestScore) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 function needs(sim: Sim, slot: SalvageSlot): string | undefined {
@@ -85,7 +119,7 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
   });
   const bat = v.parts.battery;
   if (bat) {
-    const pos = at('engineBay');
+    const pos = partSpot(sim, v, 'battery');
     job('battery', 'battery', 'Unbolt the battery', pos, () => {
       v.parts.battery = null;
       sim.dropNear({ ...bat }, pos);
@@ -94,7 +128,7 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
   }
   const ex = v.parts.exhaust;
   if (ex) {
-    const pos = at('underside');
+    const pos = partSpot(sim, v, 'exhaust');
     job('exhaust', 'exhaust', 'Unbolt the exhaust section', pos, () => {
       v.parts.exhaust = null;
       sim.dropNear({ ...ex }, pos);
@@ -156,16 +190,121 @@ function salvageTarget(sim: Sim): ToolTarget | undefined {
       },
     });
   }
-  let best: Candidate | undefined;
-  let bestD = REACH;
-  for (const c of all) {
-    const d = Math.hypot(c.x - p.x, c.z - p.z);
-    if (d < bestD) {
-      best = c;
-      bestD = d;
+  return choose(all, p);
+}
+
+// ── Bolt ────────────────────────────────────────────────────
+
+/** Where a thing would bolt on: a wheel to a hub, a part to its slot. */
+function slotOf(t: CarriedItem): BoltSlot | undefined {
+  if (t.def in MODULES) return MODULES[t.def as ModuleId].slot === 'wheel' ? 'wheel' : undefined;
+  if (t.def in PARTS) return PARTS[t.def as keyof typeof PARTS].slot;
+  return undefined;
+}
+
+/**
+ * Fit what you're holding (or a part from your bag) onto a rig next to you. Every part knows
+ * what has to come off first: the old one, and for brakes, the front wheel. Pads go in before
+ * the caliper. Wheels must match the hub's stud pattern.
+ */
+function boltTarget(sim: Sim): ToolTarget | undefined {
+  const p = sim.state.player;
+  // What you could fit: your hands first, then anything bolt-on in your bag.
+  const sources: { thing: CarriedItem; from: 'hands' | 'bag' }[] = [];
+  if (p.hands && slotOf(p.hands)) sources.push({ thing: p.hands, from: 'hands' });
+  for (const t of p.bag) if (slotOf(t)) sources.push({ thing: t, from: 'bag' });
+  if (!sources.length) return undefined;
+
+  const all: Candidate[] = [];
+  let nearRig: Vehicle | undefined;
+  for (const v of sim.state.world.vehicles) {
+    if (!v.wreck && v.owner !== 'player') continue;
+    if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
+    nearRig = v;
+    for (const src of sources) all.push(...fitCandidates(sim, v, src.thing, src.from));
+  }
+  const best = choose(all, p);
+  if (best) return best;
+  if (nearRig && p.hands && slotOf(p.hands)) {
+    const name = thingName(p.hands.def);
+    return { key: 'nowhere', seconds: 0, text: `Fit the ${name}`, blocked: 'nowhere free for it here (take the old one off first)', run: () => {} };
+  }
+  return undefined;
+}
+
+function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' | 'bag'): Candidate[] {
+  const p = sim.state.player;
+  const out: Candidate[] = [];
+  const slot = slotOf(thing)!;
+  const at = (area: InspectArea) => sim.rigPoint(v, areaView(v, area).at);
+  const tool = BOLT_JOBS[slot].needs;
+  const missing = sim.carrying(tool) ? undefined : `needs a ${ITEMS[tool].name.toLowerCase()}`;
+  const name = thingName(thing.def);
+  const fromText = from === 'bag' ? ' (from your bag)' : '';
+  /** Take it out of your hands or bag. */
+  const takeIt = () => {
+    if (from === 'hands') p.hands = undefined;
+    else p.bag.splice(p.bag.indexOf(thing), 1);
+  };
+  const part = (): PartRef => ({ def: thing.def as PartRef['def'], condition: thing.condition, charge: thing.charge, seized: thing.seized, holed: thing.holed });
+  // Fitting order at a front corner: pads, then caliper, then the wheel over them.
+  const order = { brakePads: 0, caliper: 1, wheel: 2, battery: 0, exhaust: 0 }[slot];
+  const add = (key: string, text: string, pos: { x: number; z: number }, run: () => void, blocked = missing) =>
+    out.push({ key: `${v.id}:fit:${key}`, text: text + fromText, seconds: BOLT_JOBS[slot].seconds, blocked, run, order, ...pos });
+
+  switch (slot) {
+    case 'wheel': {
+      const hub = frameDef(v.frame).boltPattern;
+      const wheel = MODULES[thing.def as ModuleId] as WheelDef;
+      const studs = (pattern: string) => `${pattern.split('x')[0]}-stud`;
+      v.wheels.forEach((w, i) => {
+        if (w) return;
+        const fits = wheel.boltPattern === hub;
+        add(`wheel${i}`, `Bolt the ${name} on the ${CORNER_NAMES[i]} hub`, at(CORNERS[i]), () => {
+          v.wheels[i] = { def: thing.def as ModuleId, condition: thing.condition, paint: thing.paint };
+          takeIt();
+          v.rev++;
+        }, fits ? missing : `it's ${studs(wheel.boltPattern)}, the hub is ${studs(hub)}`);
+      });
+      break;
+    }
+    case 'battery':
+      if (!v.parts.battery) add('battery', `Bolt the ${name} in`, partSpot(sim, v, 'battery'), () => {
+        v.parts.battery = part();
+        takeIt();
+        v.rev++;
+      });
+      break;
+    case 'exhaust':
+      if (!v.parts.exhaust) add('exhaust', `Bolt the ${name} on`, partSpot(sim, v, 'exhaust'), () => {
+        v.parts.exhaust = part();
+        takeIt();
+        v.rev++;
+      });
+      break;
+    case 'brakePads':
+    case 'caliper': {
+      // Brakes sit behind a front wheel. Pads go in first, then the caliper over them.
+      const open = [0, 1].find((i) => !v.wheels[i]);
+      if (open === undefined) break;
+      if (slot === 'brakePads' && !v.parts.brakePads && !v.parts.caliper) {
+        add('pads', `Fit the ${name}`, at(CORNERS[open]), () => {
+          v.parts.brakePads = part();
+          takeIt();
+          v.rev++;
+        });
+      }
+      if (slot === 'caliper' && !v.parts.caliper) {
+        add('caliper', `Bolt the ${name} on`, at(CORNERS[open]), () => {
+          v.parts.caliper = part();
+          takeIt();
+          v.rev++;
+        }, v.parts.brakePads ? missing : 'fit brake pads first');
+      }
+      break;
     }
   }
-  return best;
+  return out;
 }
 
 // ── Grab ────────────────────────────────────────────────────
