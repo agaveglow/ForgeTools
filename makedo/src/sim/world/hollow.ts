@@ -190,6 +190,8 @@ export function buildHollow(seed: number): World {
   fence(-23, -15.5, -23, -2);
   fence(-23, 10, -23, 16);
   add({ x: -14.5, z: -12.6, w: 1.6, h: 0.5, d: 1.2, color: 'teal' }); // old tool chest
+  // An old buzz-box welder left by the tool chest: grab it to use the weld tool.
+  pieces.push({ id: 'welder', thing: { def: 'buzzWelder', condition: 0.6 }, x: -16.4, z: -11.4, rot: 0.3 });
   plots.push({ id: 'player-plot', owner: 'player', x: -12, z: -1, w: 24, d: 30 });
   places.push({ id: 'patch', name: 'Your patch', x: -12, z: -1, w: 24, d: 30 });
   vehicles.push(deadBoxVan({ id: 'van', x: -9, z: 1, rot: 0 }));

@@ -29,6 +29,10 @@ export const ITEMS = {
   wheelBrace: { kind: 'tool', name: 'Wheel brace', weight: 1.5, value: 6, note: 'Undoes wheel nuts.' },
   socketSet: { kind: 'tool', name: 'Socket set', weight: 3, value: 12, note: 'Undoes most bolts.' },
   multimeter: { kind: 'tool', name: 'Multimeter', weight: 0.5, value: 10, note: 'Measures battery voltage.' },
+
+  // ── Tools found in the hollow ──────────────────────────
+  // Power: for now it runs off its own salvaged cells; once the generator exists, it needs that.
+  buzzWelder: { kind: 'tool', name: 'Buzz-box welder', weight: 7, value: 30, note: 'Welds patches and plate. Burns scrap as filler.' },
 } satisfies Record<string, ItemDef>;
 
 export type ItemId = keyof typeof ITEMS;

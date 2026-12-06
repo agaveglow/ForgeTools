@@ -49,6 +49,13 @@ export const BOLT_JOBS: Record<BoltSlot, SalvageJob> = {
   caliper: { needs: 'socketSet', seconds: 3 },
 };
 
+/** Welding jobs: how much scrap each burns and how long it takes. */
+export type WeldJob = 'patchExhaust' | 'sidePlate';
+export const WELD_JOBS: Record<WeldJob, { scrap: number; seconds: number }> = {
+  patchExhaust: { scrap: 1, seconds: 5 },
+  sidePlate: { scrap: 2, seconds: 8 },
+};
+
 /** Scrap bundles you get from breaking up a body shell. */
 export const BODY_SCRAP = 3;
 

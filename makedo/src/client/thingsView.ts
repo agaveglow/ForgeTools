@@ -76,6 +76,11 @@ export function thingObject(t: CarriedItem): THREE.Object3D {
     case 'foodCrate':
       add(box(0.45, 0.3, 0.35, 'sage'));
       break;
+    case 'buzzWelder':
+      add(box(0.45, 0.35, 0.3, 'terracotta'));
+      add(box(0.3, 0.06, 0.06, 'ink'), 0, 0.38, 0); // carry handle
+      add(box(0.06, 0.04, 0.5, 'ink'), 0.18, 0.02, 0.35); // lead and clamp
+      break;
     default:
       add(box(0.3, 0.1, 0.15, 'slate'));
   }

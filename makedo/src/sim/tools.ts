@@ -4,7 +4,7 @@
 
 import { ITEMS, carryDef, type CarryId } from './data/items';
 import { MODULES, PARTS, type ModuleId, type WheelDef } from './data/modules';
-import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, HEAPS, SALVAGE_JOBS, type BoltSlot, type SalvageSlot } from './data/tools';
+import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, HEAPS, SALVAGE_JOBS, WELD_JOBS, type BoltSlot, type SalvageSlot, type WeldJob } from './data/tools';
 import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
@@ -42,8 +42,10 @@ export function findToolTarget(sim: Sim): ToolTarget | undefined {
       return grabTarget(sim);
     case 'bolt':
       return boltTarget(sim);
+    case 'weld':
+      return weldTarget(sim);
     default:
-      return undefined; // weld comes next
+      return undefined;
   }
 }
 
@@ -305,6 +307,74 @@ function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' |
     }
   }
   return out;
+}
+
+// ── Weld ────────────────────────────────────────────────────
+
+/** How near scrap on the ground must be to weld with it (m): drop a pile by the rig and work. */
+const SCRAP_PILE_REACH = 3;
+
+/** Scrap bundles lying on the ground within reach. */
+function scrapOnGround(sim: Sim) {
+  const p = sim.state.player;
+  return sim.state.world.pieces.filter((pc) => pc.thing.def === 'scrapBundle' && Math.hypot(pc.x - p.x, pc.z - p.z) <= SCRAP_PILE_REACH);
+}
+
+/** Scrap bundles you have to hand: in your hands, your bag, and on the ground beside you. */
+function scrapToHand(sim: Sim): number {
+  const p = sim.state.player;
+  return (p.hands?.def === 'scrapBundle' ? 1 : 0) + p.bag.filter((t) => t.def === 'scrapBundle').length + scrapOnGround(sim).length;
+}
+
+/** Burn some scrap: from your hands first, then the ground beside you, then your bag. */
+function useScrap(sim: Sim, n: number) {
+  const p = sim.state.player;
+  for (let k = 0; k < n; k++) {
+    if (p.hands?.def === 'scrapBundle') {
+      p.hands = undefined;
+      continue;
+    }
+    const pile = scrapOnGround(sim)[0];
+    if (pile) sim.state.world.pieces = sim.state.world.pieces.filter((pc) => pc !== pile);
+    else p.bag.splice(p.bag.findIndex((t) => t.def === 'scrapBundle'), 1);
+  }
+}
+
+/** Weld on your own rig: patch a holed exhaust, or weld scrap plate onto its side. */
+function weldTarget(sim: Sim): ToolTarget | undefined {
+  const p = sim.state.player;
+  const all: Candidate[] = [];
+  const job = (v: Vehicle, kind: WeldJob, text: string, pos: { x: number; z: number }, order: number, run: () => void) => {
+    const { scrap, seconds } = WELD_JOBS[kind];
+    const blocked = !sim.carrying('buzzWelder')
+      ? 'needs a welder (there was an old one by the lean-to)'
+      : scrapToHand(sim) < scrap
+        ? `needs ${scrap} scrap bundle${scrap > 1 ? 's' : ''}`
+        : undefined;
+    all.push({ key: `${v.id}:weld:${kind}`, text, seconds, blocked, order, ...pos, run: () => {
+      useScrap(sim, scrap);
+      run();
+      v.rev++;
+    } });
+  };
+  for (const v of sim.state.world.vehicles) {
+    if (v.owner !== 'player') continue;
+    if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
+    const ex = v.parts.exhaust;
+    if (ex?.holed) {
+      job(v, 'patchExhaust', 'Weld a patch over the hole in the exhaust', partSpot(sim, v, 'exhaust'), 0, () => {
+        ex.holed = false;
+        ex.condition = Math.max(ex.condition, 0.5);
+      });
+    }
+    if (!v.mods.body) {
+      const side = partSpot(sim, v, 'exhaust');
+      job(v, 'sidePlate', 'Weld a scrap plate onto the side', side, 1, () => {
+        v.mods.body = 'sidePlate';
+      });
+    }
+  }
+  return choose(all, p);
 }
 
 // ── Grab ────────────────────────────────────────────────────
