@@ -10,7 +10,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 
 ## Do these next, in order
 
-1. **Check the scene against the new direction.** The world must feel barren, natural and lonely: rolling moor, never flat, few buildings, only Mags and Tomasz. Remove anything that clutters it.
+1. [x] **Check the scene against the new direction.** (Done 6 Dec: 16 small scattered junk bits swapped for three big landmarks (a half-sunk shipping container, a toppled pylon, a turbine blade); drystone walls now have tumbled-down stretches; two fence lines removed. Still to look at in play: whether the field walls need more gaps.) The world must feel barren, natural and lonely: rolling moor, never flat, few buildings, only Mags and Tomasz. Remove anything that clutters it.
 2. **Check the foundations against the new rules in CLAUDE.md** (DIY building, modding, multiplayer-ready, platform). Fix what's quick now and list the rest:
    - every action goes to the sim as a message, keyed by a player ID;
    - input goes through one input layer;
@@ -24,6 +24,12 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 8. **Mags:** a simple trade screen with a balance meter (no money: goods and favours; 1 fuel can = 10 V). She mentions Tomasz.
 9. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, get paid in goods plus a small favour in the favour ledger.
 10. **Saving:** autosave and one manual slot.
+
+**Found while checking (add to the list):**
+- No touch controls yet, so the game can't be played on a phone. Needs the one input layer and a virtual stick (part of step 2).
+- Actions don't carry a player ID yet; the sim has one `player`, not a list of players (step 2).
+- Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).
+- No saving at all yet, so no profile/world split (steps 2 and 10).
 
 0.1 is done when the van runs, at least three things have been built with the DIY tools, and Tomasz's job is complete. Then move on to 0.2 (see CLAUDE.md).
 

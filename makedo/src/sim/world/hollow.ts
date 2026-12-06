@@ -130,8 +130,11 @@ export function buildHollow(seed: number): World {
   const nearTrack = (x: number, z: number, gap: number) =>
     nearestOnLine(TRACK, x, z).d < gap || nearestOnLine(ROAD, x, z).d < gap;
 
-  /** A drystone wall following the ground, in short lengths, with gaps for the track and the beck. */
-  const drystone = (path: Pt[]) => {
+  /**
+   * A drystone wall following the ground, in short lengths, with gaps for the track and the beck.
+   * `ruin` (0 to 1) is how much of it has tumbled down: fallen stretches leave a low line of rubble.
+   */
+  const drystone = (path: Pt[], ruin = 0.25) => {
     for (let i = 0; i < path.length - 1; i++) {
       const a = path[i];
       const b = path[i + 1];
@@ -145,6 +148,8 @@ export function buildHollow(seed: number): World {
         const mx = (x1 + x2) / 2;
         const mz = (z1 + z2) / 2;
         if (nearTrack(mx, mz, 7) || nearestOnLine(BECK, mx, mz).d < 4) continue;
+        // Fallen stretches come in runs, not every other stone.
+        const fallen = noise(mx / 16 + 40, mz / 16, 2) < 0.1 - ruin * 1.2;
         // Tilt each length to follow the slope, sunk a little into the ground.
         const y1 = groundY(x1, z1);
         const y2 = groundY(x2, z2);
@@ -153,6 +158,10 @@ export function buildHollow(seed: number): World {
         const rot = Math.atan2(x2 - x1, z2 - z1);
         const pitch = -Math.atan2(y2 - y1, run);
         const y = (y1 + y2) / 2 - 0.2;
+        if (fallen) {
+          if (s % 2 === 0) blocks.push({ id: id('rubble'), x: mx, z: mz, y, w: 0.9, h: 0.45, d: seg * 0.9, rot: rot + 0.15, pitch, color: 'gritstone', solid: false, roof: 'none' });
+          continue;
+        }
         blocks.push({ id: id('wall'), x: mx, z: mz, y, w: 0.6, h: 1.3, d: seg, rot, pitch, color: 'gritstone', solid: true, roof: 'none' });
         blocks.push({ id: id('coping'), x: mx, z: mz, y: y + 1.3 * Math.cos(pitch), w: 0.7, h: 0.16, d: seg, rot, pitch, color: 'slate', solid: false, roof: 'none' });
       }
@@ -187,8 +196,7 @@ export function buildHollow(seed: number): World {
   });
   places.push({ id: 'lean-to', name: 'Lean-to', x: (LT.x0 + LT.x1) / 2, z: (LT.zBack + LT.zFront) / 2, w: LT.x1 - LT.x0, d: LT.zFront - LT.zBack });
   fence(-23, -15.5, -11, -15.5); // the back wall of the lean-to
-  fence(-23, -15.5, -23, -2);
-  fence(-23, 10, -23, 16);
+  fence(-23, -15.5, -23, -10); // and one side
   add({ x: -14.5, z: -12.6, w: 1.6, h: 0.5, d: 1.2, color: 'teal' }); // old tool chest
   // An old buzz-box welder left by the tool chest: grab it to use the weld tool.
   pieces.push({ id: 'welder', thing: { def: 'buzzWelder', condition: 0.6 }, x: -16.4, z: -11.4, rot: 0.3 });
@@ -211,14 +219,40 @@ export function buildHollow(seed: number): World {
   heap('scrap', 27, -7, -0.3);
   heap('pallets', -17.5, -13, 0.1); // under the lean-to
   heap('seats', 9, -26, 0.9);
-  // Junk lying about: drums, old tyres, a fridge, odd panels.
-  for (let i = 0; i < 16; i++) {
-    const x = rng.range(-38, 34);
-    const z = rng.range(-30, 30);
-    if (nearTrack(x, z, 4) || Math.hypot(x + 10, z - 1) < 6 || x < -22 && x > -26) continue;
-    const s = rng.range(0.5, 1.1);
-    add({ x, z, w: s, h: s * 0.6, d: s * 1.2, rot: rng.range(0, Math.PI), color: rng.pick(['rust', 'slate', 'ink', 'terracotta'] as PaletteKey[]), solid: s > 0.9, lift: -0.05 });
+  // The war's big junk, few and far between, half sunk in the moor: a shipping container,
+  // a toppled pylon and a wind-turbine blade. Landmarks to steer by, not clutter.
+  add({ id: 'container', x: 36, z: -24, w: 2.4, h: 2.6, d: 12, rot: 0.45, pitch: 0.1, color: 'teal', lift: -0.9 });
+  for (const t of [-4.5, -1.5, 1.5, 4.5]) {
+    // Corrugation ribs down each side.
+    for (const side of [-1, 1]) {
+      const ox = Math.cos(0.45) * side * 1.22 + Math.sin(0.45) * t;
+      const oz = -Math.sin(0.45) * side * 1.22 + Math.cos(0.45) * t;
+      deco({ x: 36 + ox, z: -24 + oz, w: 0.08, h: 1.6, d: 0.2, rot: 0.45, color: 'ink', lift: -0.2 });
+    }
   }
+  // The pylon lies where it fell, on the slope north of the patch: two legs and cross braces.
+  const PY = { x: -12, z: -40, rot: 1.35, len: 20 };
+  const along = (t: number, side: number) => ({
+    x: PY.x + Math.sin(PY.rot) * t + Math.cos(PY.rot) * side,
+    z: PY.z + Math.cos(PY.rot) * t - Math.sin(PY.rot) * side,
+  });
+  for (const side of [-1.6, 1.6]) {
+    const c = along(0, side * (1 - 0.0));
+    deco({ x: c.x, z: c.z, w: 0.3, h: 0.3, d: PY.len, rot: PY.rot, color: 'slate', lift: 0.1 });
+  }
+  for (let t = -PY.len / 2 + 1.5; t < PY.len / 2; t += 3) {
+    const c = along(t, 0);
+    deco({ x: c.x, z: c.z, w: 3.4, h: 0.16, d: 0.16, rot: PY.rot, color: 'slate', lift: 0.18 });
+    const k = along(t + 1.5, 0);
+    deco({ x: k.x, z: k.z, w: 3.6, h: 0.12, d: 0.12, rot: PY.rot + 0.75, color: 'slate', lift: 0.18 });
+  }
+  const top = along(PY.len / 2 + 1.2, 0); // the crossarm that hit the ground first
+  deco({ x: top.x, z: top.z, w: 7, h: 0.25, d: 0.25, rot: PY.rot, color: 'slate', lift: 0.05 });
+  // A turbine blade, long and pale, sticking out of the heather on the south side.
+  const BL = { x: -22, z: 34, rot: 1.15 };
+  [[0, 2.2, 7], [6.2, 1.6, 6], [11.4, 1.0, 5]].forEach(([t, w, d], i) => {
+    deco({ x: BL.x + Math.sin(BL.rot) * t, z: BL.z + Math.cos(BL.rot) * t, w, h: 0.35, d, rot: BL.rot, pitch: -0.08, color: 'cream', lift: 0.1 + i * 0.45 });
+  });
 
   // ── Mags's caravan, on the west side of the hollow ────
   const MC = { x: -36, z: 14 };
@@ -254,7 +288,7 @@ export function buildHollow(seed: number): World {
   // ── Drystone walls on the moor: a ring along the rim and a few old field walls ────
   const ring: Pt[] = [];
   for (let a = 3.5; a <= 6.1; a += 0.12) ring.push({ x: Math.cos(a) * 112, z: Math.sin(a) * 96 });
-  drystone(ring);
+  drystone(ring, 0.4); // the rim wall is the oldest and most tumbled
   drystone([{ x: 118, z: -200 }, { x: 132, z: -110 }, { x: 128, z: -40 }]);
   drystone([{ x: 132, z: 30 }, { x: 150, z: 120 }, { x: 186, z: 150 }]);
   drystone([{ x: -150, z: -30 }, { x: -118, z: -70 }, { x: -110, z: -150 }]);
