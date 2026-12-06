@@ -7,6 +7,7 @@ import type { CarriedItem } from '../sim/types';
 import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
+import { InspectView, notebookHtml } from './inspectView';
 import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
@@ -108,8 +109,10 @@ async function start() {
     <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span></div>
     <div class="place panel"></div>
     <div class="bag panel hidden"></div>
+    <div class="inspect panel hidden"></div>
+    <div class="notebook panel hidden"></div>
     <div class="help panel walk-help">
-      ${k('forward')}${k('left')}${k('back')}${k('right')} walk &nbsp; ${k('run')} run &nbsp; ${k('inventory')} bag &nbsp;
+      ${k('forward')}${k('left')}${k('back')}${k('right')} walk &nbsp; ${k('run')} run &nbsp; ${k('inventory')} bag &nbsp; ${k('notebook')} notebook &nbsp;
       mouse or <kbd>←</kbd><kbd>→</kbd> look &nbsp; <kbd>Esc</kbd> free the mouse
     </div>
     <div class="help panel drive-help hidden">
@@ -148,6 +151,10 @@ async function start() {
   const elBag = q('.bag');
   let bagOpen = false;
   let lastBag = '';
+  const elNotebook = q('.notebook');
+  let notebookOpen = false;
+  let lastNotebook = '';
+  const inspect = new InspectView(sim, scene, q('.inspect'), (c) => input.label(c));
   const rope = new RopeView(scene);
 
   // Name labels over people, shown when you're close.
@@ -193,7 +200,19 @@ async function start() {
     // Controls: walking moves relative to the camera; driving uses the pedals and wheel.
     const ax = (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0);
     const az = (input.held('forward') ? 1 : 0) - (input.held('back') ? 1 : 0);
-    if (driving) {
+    if (input.pressed('inspect')) {
+      if (inspect.active) inspect.close();
+      else if (!driving) inspect.open(camera);
+    }
+    if (inspect.active) {
+      // Stand still while you look; the movement keys step through areas and checks.
+      sim.send({ type: 'move', dirX: 0, dirZ: 0, run: false });
+      inspect.control({
+        area: (input.pressed('right') ? 1 : 0) - (input.pressed('left') ? 1 : 0),
+        check: (input.pressed('back') ? 1 : 0) - (input.pressed('forward') ? 1 : 0),
+        use: input.pressed('interact'),
+      });
+    } else if (driving) {
       sim.send({ type: 'move', dirX: 0, dirZ: 0, run: false });
       sim.send({ type: 'drive', throttle: az, steer: ax, handbrake: input.held('handbrake') });
     } else {
@@ -206,8 +225,9 @@ async function start() {
         run: input.held('run'),
       });
     }
-    if (input.pressed('interact')) sim.send({ type: 'interact' });
-    if (input.pressed('tow')) sim.send({ type: 'tow' });
+    if (!inspect.active && input.pressed('interact')) sim.send({ type: 'interact' });
+    if (!inspect.active && input.pressed('tow')) sim.send({ type: 'tow' });
+    if (input.pressed('notebook')) notebookOpen = !notebookOpen;
     if (input.pressed('inventory')) bagOpen = !bagOpen;
     input.endFrame();
 
@@ -263,6 +283,9 @@ async function start() {
     camera.position.copy(target).addScaledVector(wanted, camDist);
     camera.position.y = Math.max(0.3, camera.position.y);
     camera.lookAt(target);
+    // Inspect mode takes the camera in close to one area of the rig.
+    const inspecting = inspect.active && inspect.update(camera, dt);
+    if (inspecting) playerObj.visible = false; // you'd only be in the way of the close-up
 
     // Roofs vanish while you're inside.
     for (const h of view.hideables) {
@@ -292,15 +315,24 @@ async function start() {
       lastPlace = placeName;
     }
     elClick.classList.toggle('hidden', input.locked);
-    elWalkHelp.classList.toggle('hidden', inCab);
+    elWalkHelp.classList.toggle('hidden', inCab || inspecting);
     elDriveHelp.classList.toggle('hidden', !inCab);
 
-    const hints = sim.hints();
+    const hints = inspecting ? [] : sim.hints();
     const promptHtml = hints.map((h) => `<div><kbd>${input.label(h.control)}</kbd> ${h.text}</div>`).join('');
     if (promptHtml !== lastPrompt) {
       elPrompt.innerHTML = promptHtml;
       elPrompt.classList.toggle('hidden', hints.length === 0);
       lastPrompt = promptHtml;
+    }
+
+    elNotebook.classList.toggle('hidden', !notebookOpen);
+    if (notebookOpen) {
+      const html = notebookHtml(sim, sim.state.notebook);
+      if (html !== lastNotebook) {
+        elNotebook.innerHTML = html;
+        lastNotebook = html;
+      }
     }
 
     elBag.classList.toggle('hidden', !bagOpen);

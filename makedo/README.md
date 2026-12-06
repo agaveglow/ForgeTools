@@ -1,7 +1,8 @@
 # Make Do (prototype 0.1: "Get it running")
 
 You start in an empty yard on the edge of Graft with a dead box-van rig and a wreck field behind it.
-For now you can walk around, sit in the van (it won't start: the dash tells you why) and explore Graft.
+For now you can walk around, check your bag, inspect the van to find out what's wrong (it all goes in your job notebook),
+sit in the van (it won't start: the dash tells you why) and explore Graft.
 Scavenging, building stations and the hands-on repair come in the next steps.
 
 ## Run it
@@ -19,6 +20,8 @@ npm run dev
 Then open http://localhost:5173 in your browser and click the page to start.
 
 - **W A S D** walk, **Shift** run, **mouse** or **← →** look, **Esc** frees the mouse.
+- **I** opens your bag (your starting kit, and how much weight you're carrying). **Tab** opens the job notebook.
+- **F** next to any rig (your van, a wreck, a stranded lorry) starts inspect mode. **A D** move round the rig (each wheel, engine bay, underneath, dashboard), **W S** choose a check, **E** does it, **F** again to finish. Whatever you find goes in the notebook.
 - **E** next to your van gets you in (and out). Driving: **W** accelerate, **S** brake then reverse, **A D** steer, **Space** handbrake.
 - Towing: back the van up to the front of a stranded rig (within 4.5 m), get out, stand by the van's back or the rig's front and press **R** to hook up the rope. **R** again unhooks it. Towing caps you at 27 mph and doubles fuel use.
 - `npm run check` checks the code for type errors.

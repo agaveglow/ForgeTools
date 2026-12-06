@@ -4,7 +4,8 @@
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, wheelDef } from './rig';
-import { carryDef } from './data/items';
+import { carryDef, type ItemId } from './data/items';
+import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
 import type { Action, CarriedItem, GameState, Hint, Place, Vehicle } from './types';
 import { generateWorld } from './world/generate';
@@ -31,6 +32,9 @@ export const RULES = {
   fuelPerSecond: 1 / (15 * 60),
   /** Slowing down when you let off the throttle (m/s²). */
   coastDecel: 0.9,
+
+  /** How close you must be to a vehicle to inspect it (m). */
+  reachInspect: 2.2,
 
   /** How much your bag holds, kg (a first guess; the barrow and the van carry more). */
   bagCapacity: 30,
@@ -85,6 +89,7 @@ export class Sim {
       world,
       player: { x: world.spawn.x, z: world.spawn.z, rot: world.spawn.rot, speed: 0, bag: startingKit() },
       clock: RULES.startHour,
+      notebook: [],
     };
     this.statics = buildStaticColliders(world);
     this.physics = new Physics(world, this.statics, RULES.dt);
@@ -113,6 +118,9 @@ export class Sim {
         break;
       case 'tow':
         this.wantTow = true;
+        break;
+      case 'inspect':
+        this.inspect(action.vehicle, action.area, action.check);
         break;
     }
   }
@@ -371,7 +379,57 @@ export class Sim {
     if (v) out.push({ control: 'interact', text: `Get in ${called(v)}` });
     const tow = this.towOption();
     if (tow) out.push({ control: 'tow', text: tow.text });
+    const look = this.inspectTarget();
+    if (look) out.push({ control: 'inspect', text: `Inspect ${called(look)}` });
     return out;
+  }
+
+  // ── Inspecting ────────────────────────────────────────────
+  /** The vehicle you'd inspect from where you stand: the nearest one in reach, wrecks included. */
+  inspectTarget(): Vehicle | undefined {
+    const p = this.state.player;
+    if (p.inVehicle) return undefined;
+    let best: Vehicle | undefined;
+    let bestD = RULES.reachInspect;
+    for (const v of this.state.world.vehicles) {
+      const d = distanceToBox(p.x, p.z, vehicleBox(v));
+      if (d < bestD) {
+        best = v;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** Is this item in your bag? */
+  carrying(id: ItemId): boolean {
+    return this.state.player.bag.some((it) => it.def === id);
+  }
+
+  /**
+   * Do one check and write what you find in the notebook. Returns the finding, or why
+   * you couldn't (too far away, missing a tool).
+   */
+  inspect(vehicleId: string, area: InspectArea, check: CheckId): { text: string; problem: boolean; done: boolean } {
+    const v = this.vehicle(vehicleId);
+    const p = this.state.player;
+    if (!v || p.inVehicle || distanceToBox(p.x, p.z, vehicleBox(v)) > RULES.reachInspect + 0.3) {
+      return { text: 'Too far away.', problem: false, done: false };
+    }
+    const tool = missingTool(check, (id) => this.carrying(id));
+    if (tool) return { text: `You need a ${tool.toLowerCase()} for that.`, problem: false, done: false };
+    const found = runCheck(v, area, check);
+    const nb = this.state.notebook;
+    const old = nb.findIndex((e) => e.vehicle === v.id && e.area === area && e.check === check);
+    const entry = { vehicle: v.id, area, check, ...found, clock: this.state.clock };
+    if (old >= 0) nb[old] = entry;
+    else nb.push(entry);
+    return { ...found, done: true };
+  }
+
+  /** A notebook line's heading, e.g. "Front-left wheel: look at the brake". */
+  static noteLabel(area: InspectArea, check: CheckId) {
+    return `${AREA_NAMES[area]}: ${CHECKS[check].label.toLowerCase()}`;
   }
 
   // ── Towing ────────────────────────────────────────────────
@@ -555,7 +613,7 @@ function startingKit(): CarriedItem[] {
 }
 
 /** How a prompt names a rig: "your box-van rig", "Tomasz's lorry cab", "the Halden Estate wreck". */
-function called(v: Vehicle): string {
+export function called(v: Vehicle): string {
   if (v.name.startsWith('Your ')) return 'your ' + v.name.slice(5);
   if (/^[A-Z][a-z]+'s /.test(v.name)) return v.name;
   return 'the ' + v.name;

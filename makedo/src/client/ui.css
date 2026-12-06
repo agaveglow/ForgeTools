@@ -264,3 +264,126 @@ h2,
   font-size: 0.85em;
   color: var(--slate);
 }
+
+.inspect {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  width: 330px;
+  padding: 10px 14px 12px;
+}
+.inspect .title {
+  font-size: 0.85em;
+  color: var(--slate);
+}
+.inspect h2 {
+  margin: 2px 0 8px;
+  font-size: 1.2em;
+}
+.inspect .arrow {
+  font-size: 0.7em;
+  color: var(--teal);
+}
+.inspect ul,
+.notebook ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.inspect li {
+  border-top: var(--line);
+  padding: 5px 4px;
+}
+.inspect li.sel {
+  background: var(--sky);
+  font-weight: 600;
+}
+.inspect li.off {
+  color: var(--slate);
+}
+.inspect .row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.inspect .pick {
+  width: 0.9em;
+  color: var(--teal);
+}
+.mark {
+  display: inline-block;
+  width: 1.1em;
+  font-weight: 700;
+}
+.mark.bad {
+  color: var(--terracotta);
+}
+.mark.ok {
+  color: var(--teal);
+}
+.inspect .found,
+.notebook .found {
+  font-size: 0.88em;
+  font-weight: 400;
+  margin-left: 2.1em;
+}
+.notebook .found {
+  margin-left: 0;
+}
+.inspect .msg {
+  margin-top: 6px;
+  font-weight: 600;
+  color: var(--terracotta);
+}
+.inspect .keys {
+  margin-top: 8px;
+  font-size: 0.85em;
+}
+.inspect kbd {
+  display: inline-block;
+  border: var(--line);
+  background: var(--sky);
+  padding: 0 5px;
+  margin: 0 1px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.notebook {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 420px;
+  max-height: calc(100% - 180px);
+  overflow-y: auto;
+  padding: 10px 16px 12px;
+}
+.notebook h2 {
+  margin: 0 0 6px;
+  font-size: 1.25em;
+}
+.notebook h3 {
+  margin: 10px 0 0;
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 1.05em;
+}
+.notebook .count {
+  font-size: 0.85em;
+  color: var(--slate);
+  margin-bottom: 4px;
+}
+.notebook li {
+  display: flex;
+  gap: 6px;
+  border-top: var(--line);
+  padding: 5px 0;
+}
+.notebook .what {
+  font-weight: 600;
+  font-size: 0.9em;
+}
+.notebook .note {
+  color: var(--slate);
+}

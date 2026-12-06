@@ -1,6 +1,7 @@
 // Shared data shapes for the simulation. No rendering code here.
 
 import type { CarryId } from './data/items';
+import type { CheckId, InspectArea } from './inspect';
 import type { ModId, ModSlot, ModuleId, PartId, PartSlot } from './data/modules';
 // Units: metres. The ground is the X/Z plane; Y is up.
 // Heading (yaw) is in radians: 0 faces +Z, positive turns towards +X.
@@ -206,6 +207,21 @@ export interface GameState {
   clock: number;
   /** The tow rope, when one vehicle is towing another. */
   tow?: TowLink;
+  /** The job notebook: everything you've found by inspecting. */
+  notebook: NoteEntry[];
+}
+
+/** One line in the job notebook. Checking the same thing again updates it. */
+export interface NoteEntry {
+  vehicle: string;
+  area: InspectArea;
+  check: CheckId;
+  text: string;
+  problem: boolean;
+  /** Which fault it's a clue to (see inspect.ts), so clues about one fault count once. */
+  fault?: string;
+  /** Game clock when it was written. */
+  clock: number;
 }
 
 export interface TowLink {
@@ -239,10 +255,12 @@ export type Action =
   /** Use whatever is in reach: get in or out of a vehicle (more later). */
   | { type: 'interact' }
   /** Hook up or unhook the tow rope. */
-  | { type: 'tow' };
+  | { type: 'tow' }
+  /** Do one inspect check on a vehicle you're standing next to. */
+  | { type: 'inspect'; vehicle: string; area: InspectArea; check: CheckId };
 
 /** What a key would do right now, for the HUD prompts. */
 export interface Hint {
-  control: 'interact' | 'tow';
+  control: 'interact' | 'tow' | 'inspect';
   text: string;
 }
