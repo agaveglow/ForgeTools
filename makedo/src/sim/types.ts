@@ -1,5 +1,6 @@
 // Shared data shapes for the simulation. No rendering code here.
 
+import type { CarryId } from './data/items';
 import type { ModId, ModSlot, ModuleId, PartId, PartSlot } from './data/modules';
 // Units: metres. The ground is the X/Z plane; Y is up.
 // Heading (yaw) is in radians: 0 faces +Z, positive turns towards +X.
@@ -176,6 +177,15 @@ export interface World {
   spawn: { x: number; z: number; rot: number };
 }
 
+/** One thing in your bag (or later, a barrow or the van). Each fuel can etc. is its own entry. */
+export interface CarriedItem {
+  def: CarryId;
+  /** 0 (scrap) to 1 (like new). */
+  condition: number;
+  /** Batteries only: 0 (flat) to 1 (full). */
+  charge?: number;
+}
+
 export interface PlayerState {
   x: number;
   z: number;
@@ -185,6 +195,8 @@ export interface PlayerState {
   speed: number;
   /** Id of the vehicle you're driving, if any. */
   inVehicle?: string;
+  /** What you're carrying. Weight is limited (RULES.bagCapacity). */
+  bag: CarriedItem[];
 }
 
 export interface GameState {

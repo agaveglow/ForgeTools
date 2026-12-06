@@ -4,8 +4,9 @@
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, wheelDef } from './rig';
+import { carryDef } from './data/items';
 import { Physics, bodyYaw, initPhysics } from './physics';
-import type { Action, GameState, Hint, Place, Vehicle } from './types';
+import type { Action, CarriedItem, GameState, Hint, Place, Vehicle } from './types';
 import { generateWorld } from './world/generate';
 
 export const RULES = {
@@ -30,6 +31,9 @@ export const RULES = {
   fuelPerSecond: 1 / (15 * 60),
   /** Slowing down when you let off the throttle (m/s²). */
   coastDecel: 0.9,
+
+  /** How much your bag holds, kg (a first guess; the barrow and the van carry more). */
+  bagCapacity: 30,
 
   // Towing (0.1: a tow rope behind the van, slow and twitchy).
   /** Rope length, metres. The two tow eyes must be this close to hook up. */
@@ -79,7 +83,7 @@ export class Sim {
     const world = generateWorld(seed);
     this.state = {
       world,
-      player: { x: world.spawn.x, z: world.spawn.z, rot: world.spawn.rot, speed: 0 },
+      player: { x: world.spawn.x, z: world.spawn.z, rot: world.spawn.rot, speed: 0, bag: startingKit() },
       clock: RULES.startHour,
     };
     this.statics = buildStaticColliders(world);
@@ -527,11 +531,27 @@ export class Sim {
     v.rev++;
   }
 
+  /** Total weight in your bag, kg. */
+  bagWeight(): number {
+    return this.state.player.bag.reduce((sum, it) => sum + carryDef(it.def).weight, 0);
+  }
+
   /** The most specific named place the player is standing in, if any. */
   placeAtPlayer(): Place | undefined {
     const { x, z } = this.state.player;
     return placeAt(this.state.world.places, x, z);
   }
+}
+
+/** What you arrive with: a bag, 1 fuel can, 1 food crate and basic hand tools. */
+function startingKit(): CarriedItem[] {
+  return [
+    { def: 'fuelCan', condition: 1 },
+    { def: 'foodCrate', condition: 1 },
+    { def: 'wheelBrace', condition: 0.8 },
+    { def: 'socketSet', condition: 0.7 },
+    { def: 'multimeter', condition: 0.9 },
+  ];
 }
 
 /** How a prompt names a rig: "your box-van rig", "Tomasz's lorry cab", "the Halden Estate wreck". */

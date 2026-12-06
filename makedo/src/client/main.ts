@@ -1,7 +1,9 @@
 // The 3D client: draws the sim's state and sends it actions. No game rules here.
 
 import * as THREE from 'three';
+import { carryDef } from '../sim/data/items';
 import { rigStats, type RigProblem } from '../sim/rig';
+import type { CarriedItem } from '../sim/types';
 import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
@@ -27,6 +29,33 @@ const PROBLEM_TEXT: Record<RigProblem, string> = {
   exhaustHoled: 'the exhaust is blowing',
   exhaustMissing: 'no exhaust',
 };
+
+/** Condition in words: the bag never shows numbers. */
+function conditionWord(c: number) {
+  return c >= 0.85 ? 'good' : c >= 0.6 ? 'used' : c >= 0.3 ? 'worn' : 'scrap';
+}
+
+/** The bag panel: like items grouped, heaviest first, with the weight you're carrying. */
+function bagHtml(bag: CarriedItem[], weight: number, capacity: number) {
+  const groups = new Map<string, CarriedItem[]>();
+  for (const it of bag) groups.set(it.def, [...(groups.get(it.def) ?? []), it]);
+  const rows = [...groups.values()]
+    .sort((a, b) => carryDef(b[0].def).weight * b.length - carryDef(a[0].def).weight * a.length)
+    .map((items) => {
+      const d = carryDef(items[0].def);
+      const count = items.length > 1 ? ` &times;${items.length}` : '';
+      const kg = d.weight * items.length;
+      const cond = d.kind === 'tool' || d.kind === 'part' ? `<span class="cond">${conditionWord(items[0].condition)}</span>` : '';
+      return `<li><div class="row"><span class="name">${d.name}${count}</span>${cond}<span class="kg">${Number.isInteger(kg) ? kg : kg.toFixed(1)} kg</span></div>`
+        + (d.note ? `<div class="note">${d.note}</div>` : '') + '</li>';
+    })
+    .join('');
+  const full = Math.min(1, weight / capacity);
+  return `<h2>Bag</h2>
+    <div class="weight"><div class="fuel-bar"><div class="fuel-fill${full > 0.9 ? ' low' : ''}" style="width:${full * 100}%"></div></div>
+    <span>${weight.toFixed(1)} / ${capacity} kg</span></div>
+    <ul>${rows || '<li class="note">Empty</li>'}</ul>`;
+}
 
 async function start() {
   // Make sure the sign font is ready before signs are painted.
@@ -78,8 +107,9 @@ async function start() {
   hud.innerHTML = `
     <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span></div>
     <div class="place panel"></div>
+    <div class="bag panel hidden"></div>
     <div class="help panel walk-help">
-      ${k('forward')}${k('left')}${k('back')}${k('right')} walk &nbsp; ${k('run')} run &nbsp;
+      ${k('forward')}${k('left')}${k('back')}${k('right')} walk &nbsp; ${k('run')} run &nbsp; ${k('inventory')} bag &nbsp;
       mouse or <kbd>←</kbd><kbd>→</kbd> look &nbsp; <kbd>Esc</kbd> free the mouse
     </div>
     <div class="help panel drive-help hidden">
@@ -115,6 +145,9 @@ async function start() {
   const elFuelText = q('.fuel-text');
   const elTowing = q('.towing');
   const elWarn = q('.warn');
+  const elBag = q('.bag');
+  let bagOpen = false;
+  let lastBag = '';
   const rope = new RopeView(scene);
 
   // Name labels over people, shown when you're close.
@@ -175,6 +208,7 @@ async function start() {
     }
     if (input.pressed('interact')) sim.send({ type: 'interact' });
     if (input.pressed('tow')) sim.send({ type: 'tow' });
+    if (input.pressed('inventory')) bagOpen = !bagOpen;
     input.endFrame();
 
     // Run the sim in fixed steps so it behaves the same on any machine.
@@ -267,6 +301,15 @@ async function start() {
       elPrompt.innerHTML = promptHtml;
       elPrompt.classList.toggle('hidden', hints.length === 0);
       lastPrompt = promptHtml;
+    }
+
+    elBag.classList.toggle('hidden', !bagOpen);
+    if (bagOpen) {
+      const html = bagHtml(p.bag, sim.bagWeight(), RULES.bagCapacity);
+      if (html !== lastBag) {
+        elBag.innerHTML = html;
+        lastBag = html;
+      }
     }
 
     elDash.classList.toggle('hidden', !driving);

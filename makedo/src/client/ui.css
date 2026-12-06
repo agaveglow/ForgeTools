@@ -213,3 +213,54 @@ h2,
   color: var(--terracotta);
   max-width: 16em;
 }
+
+.bag {
+  position: absolute;
+  top: 64px;
+  right: 14px;
+  width: 290px;
+  padding: 10px 14px 12px;
+}
+.bag h2 {
+  margin: 0 0 6px;
+  font-size: 1.2em;
+}
+.bag .weight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9em;
+  margin-bottom: 8px;
+}
+.bag ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bag li {
+  border-top: var(--line);
+  padding: 5px 0;
+}
+.bag .row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.bag .name {
+  flex: 1;
+  font-weight: 600;
+}
+.bag .cond {
+  font-size: 0.8em;
+  border: var(--line);
+  padding: 0 4px;
+  background: var(--gritstone);
+}
+.bag .kg {
+  color: var(--slate);
+  font-size: 0.9em;
+}
+.bag .note {
+  font-size: 0.85em;
+  color: var(--slate);
+}
