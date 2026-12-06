@@ -1,8 +1,8 @@
 # Make Do (prototype 0.1: "Get it running")
 
-You start in an empty yard on the edge of Graft with a dead box-van rig and a wreck field behind it.
+You start in a junkland in a hollow on the Yorkshire moors, with a dead box-van rig, wrecks to strip and Mags in her caravan.
 For now you can walk around, check your bag, inspect the van to find out what's wrong (it all goes in your job notebook),
-sit in the van (it won't start: the dash tells you why) and explore Graft.
+sit in the van (it won't start: the dash tells you why) and explore the hollow, the beck, Hob Tor and the old moor road.
 Scavenging, building stations and the hands-on repair come in the next steps.
 
 ## Run it
@@ -33,7 +33,7 @@ Until the repair is built, you can fix the van from the browser console (F12) to
 
 ## Where things are
 
-- `src/sim/`: the game rules (no drawing). `world/garageStreet.ts` is the hand-built map, `world/rigs.ts` the starting van and wrecks, `rig.ts` works out how a rig drives from its parts, `data/modules.ts` lists frames, engines, bodies, wheels, parts and mods.
+- `src/sim/`: the game rules (no drawing). `world/hollow.ts` is the hand-made hollow (built on the heightmap in `world/terrain.ts`), `world/rigs.ts` the starting van and wrecks, `rig.ts` works out how a rig drives from its parts, `data/modules.ts` lists frames, engines, bodies, wheels, parts and mods.
 - `src/client/`: the 3D view, controls and HUD. `rigView.ts` draws a rig from its parts; `palette.ts` holds the Clear Line colours and time of day.
 
 For testing in the browser console: `__makedo.sim.state` shows the game state, `__makedo.look(yaw, pitch)` turns the camera.

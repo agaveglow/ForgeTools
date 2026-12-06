@@ -1,5 +1,5 @@
-// The hand-placed rigs of 0.1: your dead box-van, the wrecks to strip, and a few
-// working rigs around Graft. Each one is assembled from modules (see data/modules.ts).
+// The hand-placed rigs of 0.1: your dead box-van, the wrecks to strip, and
+// Tomasz's lorry cab. Each one is assembled from modules (see data/modules.ts).
 
 import type { ModuleId, PartId } from '../data/modules';
 import type { ModuleRef, PaletteKey, PartRef, Vehicle } from '../types';
@@ -139,29 +139,6 @@ export function tomaszCab(at: Placement): Vehicle {
     },
     mods: { front: 'cableTiedLights', body: 'sidePlate' },
     fuel: 4,
-    rev: 0,
-  };
-}
-
-/** A working rig belonging to someone in town, parked up. */
-export function townRig(at: Placement, name: string, kind: 'pickup' | 'mule', paint: PaletteKey): Vehicle {
-  return {
-    ...at,
-    name,
-    owner: 'npc',
-    frame: m('brennanPickupFrame', 0.8, 'ink'),
-    engine: m('brennan24Diesel', 0.8),
-    drivetrain: m('brennanRwd5', 0.8),
-    body: m(kind === 'mule' ? 'muleFlatbed' : 'pickupCabBody', 0.75, paint),
-    wheels: [m('brennanSteel15', 0.8), m('brennanSteel15', 0.8), m('brennanSteel15', 0.7), m('haldenAlloy15', 0.7)],
-    parts: {
-      battery: p('carBattery', 0.8, { charge: 0.9 }),
-      exhaust: p('exhaustSection', 0.8),
-      brakePads: p('brakePadSet', 0.7),
-      caliper: p('brakeCaliper', 0.8),
-    },
-    mods: kind === 'mule' ? { front: 'bullBar' } : { roof: 'scaffoldRack' },
-    fuel: 2,
     rev: 0,
   };
 }

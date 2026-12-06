@@ -94,7 +94,7 @@ async function start() {
   // Sign boards are plain textured planes; collect their materials to tint at night.
   const signMats: THREE.MeshBasicMaterial[] = [];
   view.root.traverse((o) => {
-    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial) signMats.push(o.material);
+    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial && o.material !== view.mist) signMats.push(o.material);
   });
 
   const playerObj = personObject('terracotta');
@@ -128,7 +128,7 @@ async function start() {
     </div>
     <div class="click-to-play panel">
       <h1>Make Do</h1>
-      <p>Get it running &middot; an empty yard on the edge of Graft &middot; prototype 0.1</p>
+      <p>Get it running &middot; a junkland in a hollow on the moor &middot; prototype 0.1</p>
       <p><b>Click to start</b></p>
     </div>
   `;
@@ -247,8 +247,21 @@ async function start() {
         Object.assign(vv, buildRig(v));
         view.root.add(vv.object);
       }
-      vv.object.position.set(v.x, 0, v.z);
+      // Sit on the ground, tilted to the slope under the wheels.
+      const st = rigStats(v);
+      const fx = Math.sin(v.rot) * st.length * 0.4;
+      const fz = Math.cos(v.rot) * st.length * 0.4;
+      const lx = Math.cos(v.rot) * st.width * 0.45;
+      const lz = -Math.sin(v.rot) * st.width * 0.45;
+      const hF = sim.groundY(v.x + fx, v.z + fz);
+      const hR = sim.groundY(v.x - fx, v.z - fz);
+      const hL = sim.groundY(v.x + lx, v.z + lz);
+      const hRt = sim.groundY(v.x - lx, v.z - lz);
+      vv.object.position.set(v.x, Math.min((hF + hR) / 2, (hL + hRt) / 2) + 0.02, v.z);
+      vv.object.rotation.order = 'YXZ';
       vv.object.rotation.y = v.rot;
+      vv.object.rotation.x = -Math.atan2(hF - hR, st.length * 0.8);
+      vv.object.rotation.z = Math.atan2(hL - hRt, st.width * 0.9);
       const lock = -(v.steer ?? 0) * rigStats(v).maxSteer;
       for (const w of vv.frontWheels) w.rotation.y = lock;
     }
@@ -257,7 +270,8 @@ async function start() {
     // Player figure, with a little walking bob. Hidden while driving.
     const inCab = !!p.inVehicle;
     playerObj.visible = !inCab;
-    playerObj.position.set(p.x, Math.abs(Math.sin(now / 140)) * Math.min(1, p.speed / 4) * 0.06, p.z);
+    const groundHere = sim.groundY(p.x, p.z);
+    playerObj.position.set(p.x, groundHere + Math.abs(Math.sin(now / 140)) * Math.min(1, p.speed / 4) * 0.06, p.z);
     playerObj.rotation.y = p.rot;
 
     // Camera. Driving: further back, and swings in behind the vehicle
@@ -269,7 +283,7 @@ async function start() {
       camYaw += diff * Math.min(1, 2.2 * dt);
       camPitch += (0.3 - camPitch) * Math.min(1, 1.5 * dt);
     }
-    target.set(p.x, inCab ? 2.0 : 1.55, p.z);
+    target.set(p.x, groundHere + (inCab ? 2.0 : 1.55), p.z);
     wanted.set(
       -Math.sin(camYaw) * Math.cos(camPitch),
       Math.sin(camPitch),
@@ -281,7 +295,8 @@ async function start() {
     const want = hit ? Math.max(1.0, hit.distance - 0.3) : camMax;
     camDist += (want - camDist) * Math.min(1, (want < camDist ? 20 : 4) * dt);
     camera.position.copy(target).addScaledVector(wanted, camDist);
-    camera.position.y = Math.max(0.3, camera.position.y);
+    // Never let the camera dip under the hillside.
+    camera.position.y = Math.max(sim.groundY(camera.position.x, camera.position.z) + 0.4, camera.position.y);
     camera.lookAt(target);
     // Inspect mode takes the camera in close to one area of the rig.
     const inspecting = inspect.active && inspect.update(camera, dt);
@@ -304,12 +319,13 @@ async function start() {
     (scene.fog as THREE.Fog).color.copy(light.sky);
     renderer.setClearColor(light.sky);
     for (const sm of signMats) sm.color.copy(light.tint);
+    view.mist.color.set('#F4F6F2').multiply(light.tint);
 
     // HUD.
     elDay.textContent = `Day ${clock.day}`;
     elTime.textContent = clock.text;
     elMood.textContent = light.name;
-    const placeName = sim.placeAtPlayer()?.name ?? 'Outskirts of Graft';
+    const placeName = sim.placeAtPlayer()?.name ?? 'The moor';
     if (placeName !== lastPlace) {
       elPlace.textContent = placeName;
       lastPlace = placeName;

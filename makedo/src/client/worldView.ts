@@ -2,8 +2,9 @@
 
 import * as THREE from 'three';
 import { buildRig, type RigObject } from './rigView';
-import type { Block, Npc, PaletteKey, Place, Station, Vehicle, World } from '../sim/types';
-import { box, gableRoof, groundPatch, hill, outlined } from './clearLine';
+import type { Block, MistBank, Npc, PaletteKey, Place, Station, Terrain, Vehicle, World } from '../sim/types';
+import { heightAt } from '../sim/world/terrain';
+import { box, flat, gableRoof, groundPatch, hill, outlined } from './clearLine';
 import { PALETTE } from './palette';
 
 export interface WorldView {
@@ -15,6 +16,8 @@ export interface WorldView {
   npcs: { npc: Npc; object: THREE.Object3D }[];
   /** Vehicles move, so the client updates these from the sim every frame. */
   vehicles: ({ vehicle: Vehicle } & RigObject)[];
+  /** The mist's material, so it can dim at night. */
+  mist: THREE.MeshBasicMaterial;
 }
 
 export function buildWorldView(world: World): WorldView {
@@ -24,11 +27,14 @@ export function buildWorldView(world: World): WorldView {
   const npcs: WorldView['npcs'] = [];
   const vehicles: WorldView['vehicles'] = [];
 
-  // Ground patches.
+  const terrain = terrainObject(world.terrain);
+  root.add(terrain);
+  occluders.push(terrain);
+
+  // Small flat patches laid on the terrain.
   for (const g of world.ground) {
-    const big = g.w * g.d > 20000;
-    const m = groundPatch(g.w, g.d, g.color, !big && g.d > 0.5);
-    m.position.set(g.x, g.layer * 0.015, g.z);
+    const m = groundPatch(g.w, g.d, g.color, g.d > 0.5);
+    m.position.set(g.x, heightAt(world.terrain, g.x, g.z) + 0.03 + g.layer * 0.015, g.z);
     m.rotation.y = g.rot ?? 0;
     root.add(m);
   }
@@ -40,7 +46,11 @@ export function buildWorldView(world: World): WorldView {
     else if (b.solid !== false && b.shape !== 'hill' && b.h > 1.6) occluders.push(obj);
   }
 
-  for (const s of world.stations) root.add(stationObject(s));
+  for (const s of world.stations) {
+    const so = stationObject(s);
+    so.position.y = heightAt(world.terrain, s.x, s.z);
+    root.add(so);
+  }
   for (const v of world.vehicles) {
     const vo = buildRig(v);
     root.add(vo.object);
@@ -49,13 +59,63 @@ export function buildWorldView(world: World): WorldView {
   for (const p of world.places) if (p.sign) root.add(signObject(p));
   for (const n of world.npcs) {
     const obj = personObject(n.color);
-    obj.position.set(n.x, 0, n.z);
+    obj.position.set(n.x, heightAt(world.terrain, n.x, n.z), n.z);
     obj.rotation.y = n.rot;
     root.add(obj);
     npcs.push({ npc: n, object: obj });
   }
 
-  return { root, occluders, hideables, npcs, vehicles };
+  const mist = new THREE.MeshBasicMaterial({ color: '#F4F6F2', transparent: true, opacity: 0.32, depthWrite: false, fog: true });
+  for (const m of world.mist) root.add(mistObject(m, mist));
+
+  return { root, occluders, hideables, npcs, vehicles, mist };
+}
+
+/**
+ * The heightmap as low-poly ground: two flat triangles per cell, grouped by colour so each
+ * colour is one mesh. Faces that turn from the sun fall into the one shadow tone.
+ */
+function terrainObject(t: Terrain): THREE.Group {
+  const g = new THREE.Group();
+  const byColor = new Map<PaletteKey, number[]>();
+  const n = t.res + 1;
+  const h = (i: number, j: number) => t.heights[j * n + i];
+  for (let j = 0; j < t.res; j++) {
+    for (let i = 0; i < t.res; i++) {
+      const c = t.colors[j * t.res + i];
+      let list = byColor.get(c);
+      if (!list) byColor.set(c, (list = []));
+      const x0 = t.x0 + i * t.cell;
+      const z0 = t.z0 + j * t.cell;
+      const x1 = x0 + t.cell;
+      const z1 = z0 + t.cell;
+      const a = [x0, h(i, j), z0];
+      const b = [x1, h(i + 1, j), z0];
+      const cc = [x0, h(i, j + 1), z1];
+      const d = [x1, h(i + 1, j + 1), z1];
+      // Alternate the diagonal so the facets don't all line up.
+      if ((i + j) % 2 === 0) list.push(...a, ...cc, ...b, ...b, ...cc, ...d);
+      else list.push(...a, ...cc, ...d, ...a, ...d, ...b);
+    }
+  }
+  for (const [color, pos] of byColor) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals(); // not indexed, so every facet stays flat
+    g.add(new THREE.Mesh(geo, flat(color)));
+  }
+  return g;
+}
+
+/** A soft, flattened dome of mist. */
+function mistObject(m: MistBank, mat: THREE.MeshBasicMaterial): THREE.Mesh {
+  const geo = new THREE.SphereGeometry(1, 14, 6);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(m.r, m.h, m.r);
+  mesh.position.set(m.x, m.y, m.z);
+  mesh.raycast = () => {};
+  mesh.renderOrder = 5;
+  return mesh;
 }
 
 function blockObject(b: Block): THREE.Object3D {

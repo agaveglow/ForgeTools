@@ -9,6 +9,7 @@ import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectAr
 import { Physics, bodyYaw, initPhysics } from './physics';
 import type { Action, CarriedItem, GameState, Hint, Place, Vehicle } from './types';
 import { generateWorld } from './world/generate';
+import { heightAt } from './world/terrain';
 
 export const RULES = {
   walkSpeed: 3.4, // m/s
@@ -30,6 +31,8 @@ export const RULES = {
   steerReturn: 5,
   /** Fuel cans used per second with your foot down: about one can per 15 minutes. */
   fuelPerSecond: 1 / (15 * 60),
+  /** Gravity, for rolling down slopes (m/s²). */
+  gravity: 9.8,
   /** Slowing down when you let off the throttle (m/s²). */
   coastDecel: 0.9,
 
@@ -234,6 +237,8 @@ export class Sim {
     let vF = lv.x * fx + lv.z * fz; // forward speed
     let vR = lv.x * rx + lv.z * rz; // sideways slide
 
+    // Hills: gravity pulls you back going up and on going down.
+    const slopeAcc = this.slopeAccel(v, rot);
     const throttleIn = input ? input.throttle : 0;
     const handbrake = input ? input.handbrake : true;
     // A dead rig won't fire, and one with a missing wheel or seized brakes won't budge.
@@ -278,6 +283,7 @@ export class Sim {
         a = -Math.sign(vF) * RULES.coastDecel;
         braking = true;
       }
+      a += slopeAcc;
       const nextF = vF + a * dt;
       // Brakes stop you; they never push you backwards.
       vF = braking && Math.sign(nextF) !== Math.sign(vF) ? 0 : nextF;
@@ -298,6 +304,20 @@ export class Sim {
     body.setAngvel({ x: 0, y: av + (yawRate - av) * load.steerHold, z: 0 }, true);
     body.setLinvel({ x: fx * vF + rx * vR, y: 0, z: fz * vF + rz * vR }, true);
     v.speed = vF;
+  }
+
+  /** Ground height at a point. */
+  groundY(x: number, z: number): number {
+    return heightAt(this.state.world.terrain, x, z);
+  }
+
+  /** Pull of gravity along a vehicle's length on a slope (m/s², + is forwards). */
+  private slopeAccel(v: Vehicle, rot: number): number {
+    const half = rigStats(v).length / 2;
+    const fx = Math.sin(rot) * half;
+    const fz = Math.cos(rot) * half;
+    const rise = this.groundY(v.x + fx, v.z + fz) - this.groundY(v.x - fx, v.z - fz);
+    return -RULES.gravity * (rise / Math.hypot(half * 2, rise));
   }
 
   // ── Interacting ───────────────────────────────────────────
@@ -498,6 +518,8 @@ export class Sim {
     if (vF > 0.2 && (closing || room < 0.8)) decel = m.brake * (0.5 + 0.5 * (1 - room)) + 2;
     const nextF = vF - Math.sign(vF) * decel * dt;
     vF = Math.sign(nextF) !== Math.sign(vF) ? 0 : nextF;
+    // Downhill it runs on; uphill the rope has to drag it.
+    if (canRoll(v)) vF += this.slopeAccel(v, rot) * dt;
     vR *= 1 - m.grip * 0.75;
 
     const lock = v.steer * m.maxSteer / (1 + Math.abs(vF) / 9);

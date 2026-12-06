@@ -18,6 +18,9 @@ export const PALETTE: Record<PaletteKey, string> = {
   moor: '#A89C7E',
   rust: '#B0603E',
   cream: '#F4EBD6',
+  // Moorland: heather and dead bracken.
+  heather: '#A88BA2',
+  bracken: '#C4925F',
 };
 
 export const INK = PALETTE.ink;

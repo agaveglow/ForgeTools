@@ -14,11 +14,11 @@ interface Local {
   z: number;
 }
 
-/** A point on a rig (its own space) to the world. */
-function toWorld(v: Vehicle, p: Local, out: THREE.Vector3) {
+/** A point on a rig (its own space) to the world, standing on the ground at height base. */
+function toWorld(v: Vehicle, p: Local, out: THREE.Vector3, base = 0) {
   const c = Math.cos(v.rot);
   const s = Math.sin(v.rot);
-  return out.set(v.x + p.x * c + p.z * s, p.y, v.z - p.x * s + p.z * c);
+  return out.set(v.x + p.x * c + p.z * s, base + p.y, v.z - p.x * s + p.z * c);
 }
 
 export class InspectView {
@@ -119,8 +119,9 @@ export class InspectView {
     }
     const area = AREA_ORDER[this.areaIdx];
     const view = areaView(v, area);
-    const at = toWorld(v, view.at, new THREE.Vector3());
-    const from = toWorld(v, view.from, new THREE.Vector3());
+    const base = this.sim.groundY(v.x, v.z);
+    const at = toWorld(v, view.at, new THREE.Vector3(), base);
+    const from = toWorld(v, view.from, new THREE.Vector3(), base);
     const k = Math.min(1, 5 * dt);
     this.camPos.lerp(from, k);
     this.camAt.lerp(at, k);

@@ -10,8 +10,9 @@ export const shared = {
   uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.5).normalize() },
   uShadow: { value: 0.72 },
   uFogColor: { value: new THREE.Color(PALETTE.sky) },
-  uFogNear: { value: 90 },
-  uFogFar: { value: 260 },
+  // Moorland mist: things fade out sooner than in town.
+  uFogNear: { value: 45 },
+  uFogFar: { value: 210 },
 };
 
 const vertex = /* glsl */ `

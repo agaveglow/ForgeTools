@@ -25,7 +25,9 @@ export type PaletteKey =
   | 'grass'
   | 'moor'
   | 'rust'
-  | 'cream';
+  | 'cream'
+  | 'heather'
+  | 'bracken';
 
 /** A solid block: walls, buildings, wrecks, furniture. Also used for collision. */
 export interface Block {
@@ -162,11 +164,35 @@ export interface Npc {
   color: PaletteKey;
 }
 
+/**
+ * The ground as a heightmap: (res + 1) x (res + 1) heights on a square grid starting at
+ * (x0, z0), cell metres apart, and one colour per cell. Read heights with heightAt().
+ */
+export interface Terrain {
+  x0: number;
+  z0: number;
+  cell: number;
+  res: number;
+  heights: number[];
+  colors: PaletteKey[];
+}
+
+/** A low bank of mist (looks only): a flattened dome of radius r, h tall, its middle at height y. */
+export interface MistBank {
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+  y: number;
+}
+
 export interface World {
   seed: number;
   name: string;
   /** Walkable bounds. */
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  terrain: Terrain;
+  /** Small flat patches laid on the terrain. */
   ground: Ground[];
   blocks: Block[];
   places: Place[];
@@ -174,6 +200,7 @@ export interface World {
   stations: Station[];
   vehicles: Vehicle[];
   npcs: Npc[];
+  mist: MistBank[];
   /** Where the player starts. */
   spawn: { x: number; z: number; rot: number };
 }
