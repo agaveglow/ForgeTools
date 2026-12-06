@@ -27,7 +27,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 
 **Found while checking (add to the list):**
 - [x] Touch controls and phone layout (done 6 Dec, ahead of the rest of step 2 because mobile is the priority): one input layer for keys, mouse and touch; a thumb-stick; Use/Look/Tow/Run/Brake buttons; tap the tool bar; drag to look; layouts for portrait and landscape; lower resolution on phones.
-- Waiting on the director: publish the game to a web link (GitHub Pages) so it can be played on a phone anywhere. A ready-made workflow can do it on every push, but it replaces the old ForgeTools page at that address.
+- [x] Published to a web link, rebuilt on every push to main: https://agaveglow.github.io/forgetools/ (`.github/workflows/makedo-pages.yml`).
 - Still to do for mobile: pinch to zoom and drag to orbit in inspect mode; a graphics quality setting (props, view distance, frame cap); a pause/menu button on touch.
 - Actions don't carry a player ID yet; the sim has one `player`, not a list of players (step 2).
 - Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).

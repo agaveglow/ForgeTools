@@ -7,7 +7,9 @@ Scavenging, building stations and the hands-on repair come in the next steps.
 
 ## Play it on a phone
 
-Until it's online, run it on your PC and open it on your phone over the same Wi-Fi:
+Open **https://agaveglow.github.io/forgetools/** and tap to start. It's rebuilt a couple of minutes after every push to main.
+
+Or run it on your PC and open it on your phone over the same Wi-Fi:
 
 ```powershell
 npm run dev -- --host
