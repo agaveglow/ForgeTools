@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+      <rect x="0" y="0" width="1280" height="720" fill="#EBD9B4"></rect>
+      <rect x="0" y="560" width="1280" height="160" fill="#C9BBA6"></rect>
+      <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+        <path d="M0 560 H1280" fill="none" opacity="0.4"></path>
+        <path d="M-20 120 q0 -20 20 -20 h1000 q40 0 60 30 l40 60 v20 h-1120 z" fill="#D9744A" opacity="0.9"></path>
+        <circle cx="560" cy="380" r="236" fill="#3D3A33" opacity="0.15" style="stroke:none"></circle>
+        <circle cx="560" cy="380" r="226" fill="#B8C3C2"></circle>
+        <circle cx="560" cy="380" r="200" fill="none" opacity="0.4"></circle>
+        <circle cx="560" cy="380" r="104" fill="#9AA7A6"></circle>
+        <circle cx="560" cy="380" r="40" fill="#8E9998"></circle>
+        <circle cx="560" cy="380" r="14" fill="#5E7F86"></circle>
+        <circle cx="560" cy="324" r="9" fill="#DCD6CC"></circle>
+        <circle cx="616" cy="380" r="9" fill="#DCD6CC"></circle>
+        <circle cx="560" cy="436" r="9" fill="#DCD6CC"></circle>
+        <circle cx="504" cy="380" r="9" fill="#DCD6CC"></circle>
+        <g transform="rotate(38 724 236)">
+          <rect x="624" y="186" width="200" height="100" rx="20" fill="#D9744A"></rect>
+          <path d="M640 236 H808" fill="none" opacity="0.5"></path>
+          <rect x="640" y="296" width="168" height="26" rx="4" fill="#5E7F86"></rect>
+          <rect x="640" y="296" width="168" height="26" rx="4" fill="none" style="stroke:#3F8C8C;stroke-width:4"></rect>
+        </g>
+        <circle cx="645" cy="174" r="14" fill="#FFFDF7" style="stroke:#3F8C8C;stroke-width:3"></circle>
+        <circle cx="803" cy="298" r="14" fill="#FFFDF7" style="stroke:#3F8C8C;stroke-width:3"></circle>
+      </g>
+      <text x="645" y="179" style="font-family:'Karla',sans-serif;font-size:14px;font-weight:700;text-anchor:middle" fill="#1E1E24">1</text>
+      <text x="803" y="303" style="font-family:'Karla',sans-serif;font-size:14px;font-weight:700;text-anchor:middle" fill="#1E1E24">2</text>
+    </svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-label="Scrap runner: a light tube-frame buggy with a roll cage, big off-road tyres and a mesh sidecar basket">
+          <rect x="0" y="230" width="600" height="70" fill="#C9BBA6"></rect>
+          <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+            <path d="M0 230 H600" fill="none"></path>
+            <path d="M150 200 L230 120 H330 L380 200 Z M230 120 L250 200 M330 120 L310 200 M150 200 H400" fill="none" style="stroke:#D9744A;stroke-width:5"></path>
+            <path d="M150 200 L230 120 H330 L380 200 Z M150 200 H400" fill="none"></path>
+            <path d="M258 170 h40 v30 h-40 z M262 150 h12 v20 h-12 z" fill="#3D3A33"></path>
+            <path d="M340 200 h50 v-20 h-50 z" fill="#5E7F86"></path>
+            <path d="M120 186 h18 v12 h-18 z" fill="#F2B391"></path>
+            <path d="M400 178 h120 v40 h-120 z" fill="#FFFDF7" style="fill-opacity:0.4"></path>
+            <path d="M400 178 h120 v40 h-120 z M420 178 v40 M440 178 v40 M460 178 v40 M480 178 v40 M500 178 v40 M400 198 h120" fill="none" opacity="0.7"></path>
+            <circle cx="180" cy="226" r="32" fill="#3D3A33"></circle><circle cx="180" cy="226" r="12" fill="#B8C3C2"></circle>
+            <circle cx="360" cy="226" r="32" fill="#3D3A33"></circle><circle cx="360" cy="226" r="12" fill="#B8C3C2"></circle>
+            <circle cx="500" cy="232" r="18" fill="#3D3A33"></circle><circle cx="500" cy="232" r="7" fill="#D9744A"></circle>
+          </g>
+        </svg>

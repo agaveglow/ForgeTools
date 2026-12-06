@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-label="Box-van rig: a pickup cab with a mismatched van body bolted on the back, an antenna mast and a scaffold roof rack">
+          <rect x="0" y="230" width="600" height="70" fill="#C9BBA6"></rect>
+          <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+            <path d="M0 230 H600" fill="none"></path>
+            <path d="M96 150 h90 l30 40 v40 h-120 z" fill="#D9744A"></path>
+            <path d="M108 158 h66 l22 30 h-88 z" fill="#E8F4F3"></path>
+            <rect x="206" y="104" width="250" height="126" fill="#EBD9B4"></rect>
+            <rect x="330" y="104" width="126" height="64" fill="#3F8C8C"></rect>
+            <rect x="206" y="168" width="70" height="62" fill="#D8CDB8"></rect>
+            <path d="M240 104 v126 M330 104 v126 M206 168 h250" fill="none" opacity="0.6"></path>
+            <circle cx="222" cy="118" r="2" fill="#1E1E24"></circle><circle cx="318" cy="118" r="2" fill="#1E1E24"></circle><circle cx="344" cy="182" r="2" fill="#1E1E24"></circle><circle cx="444" cy="182" r="2" fill="#1E1E24"></circle>
+            <path d="M200 96 h270 M214 96 v8 M300 96 v8 M380 96 v8 M450 96 v8" fill="none" style="stroke:#6B6253;stroke-width:4"></path>
+            <path d="M430 96 V36 M418 50 h24 M422 64 h16" fill="none"></path>
+            <rect x="76" y="196" width="22" height="16" fill="#F2B391"></rect>
+            <path d="M86 204 l-8 -6 M86 204 l-8 6" fill="none" opacity="0.5"></path>
+            <rect x="80" y="218" width="390" height="14" fill="#5E7F86"></rect>
+            <circle cx="150" cy="236" r="28" fill="#3D3A33"></circle><circle cx="150" cy="236" r="11" fill="#B8C3C2"></circle>
+            <circle cx="398" cy="236" r="30" fill="#3D3A33"></circle><circle cx="398" cy="236" r="12" fill="#D9744A"></circle>
+          </g>
+        </svg>

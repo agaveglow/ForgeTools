@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1144 600" role="img" aria-label="Clear-line drawing of a garage work bay with a tool wall, workbench, parts shelf, diagnostic trolley and a car on a two-post lift with its front wheel removed">
+      <rect x="0" y="0" width="1144" height="420" fill="#EBD9B4"></rect>
+      <rect x="0" y="420" width="1144" height="180" fill="#C9BBA6"></rect>
+      <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+        <rect x="0" y="0" width="1144" height="40" fill="#D9C39A"></rect>
+        <path d="M220 40 V420 M560 40 V420" fill="none" opacity="0.3"></path>
+        <path d="M0 420 H1144 M0 470 H1144 M0 530 H1144 M120 420 L60 600 M360 420 L340 600 M620 420 L640 600 M880 420 L940 600" fill="none" opacity="0.45"></path>
+        <path d="M0 448 H1144" fill="none" style="stroke:#D9744A;stroke-width:4"></path>
+
+        <rect x="900" y="80" width="220" height="340" fill="#DCEFF0"></rect>
+        <rect x="900" y="300" width="220" height="80" fill="#A9C4A2"></rect>
+        <path d="M940 300 V240 H1010 V300 M1040 300 V260 H1100 V300" fill="#CFE6E4"></path>
+        <rect x="900" y="380" width="220" height="40" fill="#F2E6CC"></rect>
+        <rect x="892" y="72" width="236" height="34" fill="#F2E6CC"></rect>
+        <path d="M892 84 H1128 M892 96 H1128" fill="none"></path>
+
+        <path d="M300 40 V86 M640 40 V86" fill="none"></path>
+        <path d="M280 104 L290 86 H310 L320 104 Z M620 104 L630 86 H650 L660 104 Z" fill="#3F8C8C"></path>
+        <path d="M280 104 L240 240 H360 L320 104 Z M620 104 L560 260 H720 L660 104 Z" fill="#FAF4E6" opacity="0.45" style="stroke:none"></path>
+
+        <rect x="40" y="90" width="300" height="180" fill="#E9C9A8"></rect>
+        <path d="M70 110 v4 M110 110 v4 M150 110 v4 M190 110 v4 M230 110 v4 M270 110 v4 M310 110 v4 M70 250 v4 M110 250 v4 M150 250 v4 M190 250 v4 M230 250 v4 M270 250 v4 M310 250 v4" fill="none" opacity="0.5"></path>
+        <path d="M74 130 h10 v86 h-10 z M70 216 h18 l-4 22 h-10 z" fill="#3F8C8C"></path>
+        <path d="M108 130 h8 v70 h-8 z M104 200 h16 v34 h-16 z" fill="#D9744A"></path>
+        <path d="M146 132 q-12 4 -10 18 l8 4 l10 -6 l4 -12 q-4 -8 -12 -4 z M150 152 l26 72 l10 -4 l-26 -72 z" fill="#5E7F86"></path>
+        <path d="M200 128 h60 v22 h-60 z M224 150 h12 v86 h-12 z" fill="#5E7F86"></path>
+        <path d="M282 132 l30 0 l0 12 l-30 0 z M292 144 h10 v90 h-10 z" fill="#D9744A"></path>
+
+        <rect x="40" y="300" width="320" height="22" fill="#D6B391"></rect>
+        <rect x="56" y="322" width="140" height="98" fill="#A9C4A2"></rect>
+        <path d="M56 354 H196 M56 386 H196 M118 336 h16 M118 368 h16 M118 400 h16" fill="none"></path>
+        <rect x="330" y="322" width="14" height="98" fill="#D6B391"></rect>
+        <path d="M250 300 v-24 h40 v24 M240 276 h60 v-10 h-60 z" fill="#5E7F86"></path>
+        <path d="M30 420 h330 l-20 22 h-300 z" fill="#B3A58F" style="stroke:none" opacity="0.8"></path>
+
+        <path d="M384 120 V420 M544 120 V420" fill="none" style="stroke-width:3"></path>
+        <path d="M384 200 H544 M384 290 H544 M384 380 H544" fill="none"></path>
+        <rect x="396" y="160" width="44" height="40" fill="#3F8C8C"></rect>
+        <rect x="446" y="170" width="38" height="30" fill="#D9744A"></rect>
+        <rect x="490" y="150" width="44" height="50" fill="#F2E6CC"></rect>
+        <rect x="396" y="256" width="60" height="34" fill="#F2E6CC"></rect>
+        <rect x="462" y="246" width="34" height="44" fill="#3F8C8C"></rect>
+        <rect x="502" y="262" width="32" height="28" fill="#D9744A"></rect>
+        <circle cx="420" cy="350" r="28" fill="#3D3A33"></circle>
+        <circle cx="420" cy="350" r="12" fill="#C9BBA6"></circle>
+        <rect x="462" y="344" width="64" height="36" fill="#E9C9A8"></rect>
+
+        <path d="M478 470 h70 v-60 h-70 z" fill="#F2E6CC"></path>
+        <rect x="486" y="418" width="54" height="34" fill="#3F8C8C"></rect>
+        <path d="M494 438 l10 -8 l8 6 l12 -12 l8 6" fill="none" style="stroke:#FAF4E6"></path>
+        <path d="M486 470 v20 M540 470 v20" fill="none"></path>
+        <circle cx="486" cy="494" r="5" fill="#3D3A33"></circle>
+        <circle cx="540" cy="494" r="5" fill="#3D3A33"></circle>
+        <path d="M548 430 q40 -10 62 -84" fill="none" style="stroke:#3D3A33;stroke-width:2"></path>
+
+        <path d="M600 440 q120 16 250 0 q-20 18 -125 18 q-105 0 -125 -18 z" fill="#B3A58F" style="stroke:none" opacity="0.8"></path>
+        <rect x="566" y="110" width="16" height="320" fill="#3F8C8C"></rect>
+        <rect x="874" y="110" width="16" height="320" fill="#3F8C8C"></rect>
+        <rect x="556" y="420" width="36" height="12" fill="#3F8C8C"></rect>
+        <rect x="864" y="420" width="36" height="12" fill="#3F8C8C"></rect>
+        <path d="M582 352 H874" fill="none" style="stroke-width:6;stroke:#1E1E24"></path>
+        <path d="M582 352 H874" fill="none" style="stroke-width:3;stroke:#3F8C8C"></path>
+
+        <path d="M598 292 q0 -12 14 -12 h236 q16 0 16 20 v30 q0 12 -12 12 h-240 q-14 0 -14 -12 z" fill="#D9744A"></path>
+        <path d="M640 282 L680 238 H800 L842 282 Z" fill="#D9744A"></path>
+        <path d="M688 280 L708 250 H754 V280 Z M766 280 V250 H796 L822 280 Z" fill="#E8F4F3"></path>
+        <path d="M598 310 H864 M760 284 V340" fill="none"></path>
+        <rect x="852" y="292" width="12" height="10" fill="#F2B391"></rect>
+        <circle cx="650" cy="338" r="24" fill="#3D3A33"></circle>
+        <circle cx="650" cy="338" r="9" fill="#EBD9B4"></circle>
+        <circle cx="816" cy="338" r="18" fill="#B8C3C2"></circle>
+        <circle cx="816" cy="338" r="6" fill="#5E7F86"></circle>
+        <path d="M800 322 q-8 16 0 32 l8 -4 q-6 -12 0 -24 z" fill="#D9744A"></path>
+
+        <circle cx="830" cy="394" r="26" fill="#3D3A33"></circle>
+        <circle cx="830" cy="394" r="10" fill="#EBD9B4"></circle>
+      </g>
+      <text x="1010" y="94" style="font-family:'Josefin Sans',sans-serif;font-size:11px;font-weight:600;text-anchor:middle;letter-spacing:3px" fill="#1E1E24">BAY 1</text>
+    </svg>

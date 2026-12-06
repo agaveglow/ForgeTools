@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" role="img" aria-label="Clear-line drawing of a sandy garage, a sage parts shop and a terracotta car under a wide pale sky">
+          <rect x="0" y="0" width="680" height="420" fill="#DCEFF0"></rect>
+          <rect x="0" y="210" width="680" height="120" fill="#CFE6E4"></rect>
+          <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+            <path d="M60 70 q18 -14 40 -4 q16 -12 36 0 q20 -2 22 12 M120 104 q14 -8 30 0 q12 -6 22 2" fill="none"></path>
+            <path d="M420 58 q22 -10 44 2 q20 -6 34 6" fill="none"></path>
+            <circle cx="590" cy="78" r="26" fill="#FAF4E6"></circle>
+            <path d="M0 214 L60 196 L118 210 L170 192 L230 208" fill="none" opacity="0.5"></path>
+            <rect x="524" y="160" width="160" height="172" fill="#E9C9A8"></rect>
+            <rect x="524" y="160" width="160" height="14" fill="#D6B391"></rect>
+            <path d="M552 196 h34 v44 h-34 z M614 196 h34 v44 h-34 z" fill="#FAF4E6"></path>
+            <path d="M552 230 h34 M614 230 h34" fill="none"></path>
+            <rect x="22" y="182" width="156" height="150" fill="#A9C4A2"></rect>
+            <path d="M22 182 h156 v14 h-156 z" fill="#93B08D"></path>
+            <rect x="16" y="166" width="168" height="18" fill="#FAF4E6"></rect>
+            <rect x="40" y="210" width="68" height="54" fill="#E8F4F3"></rect>
+            <path d="M74 210 v54 M40 237 h68" fill="none"></path>
+            <rect x="122" y="240" width="38" height="92" fill="#3F8C8C"></rect>
+            <rect x="202" y="124" width="296" height="208" fill="#EBD9B4"></rect>
+            <rect x="202" y="124" width="296" height="18" fill="#D9C39A"></rect>
+            <rect x="190" y="110" width="320" height="16" fill="#D9744A"></rect>
+            <rect x="268" y="146" width="164" height="32" fill="#FAF4E6"></rect>
+            <rect x="236" y="194" width="228" height="138" fill="#5E7F86"></rect>
+            <path d="M236 194 h228 v138 h-84 L320 194 z" fill="#4D6C73" style="stroke:none"></path>
+            <rect x="236" y="194" width="228" height="40" fill="#F2E6CC"></rect>
+            <path d="M236 207 h228 M236 220 h228" fill="none"></path>
+            <path d="M266 248 h10 v84 h-10 z M424 248 h10 v84 h-10 z" fill="#F2B391"></path>
+            <path d="M210 150 v170 M490 150 v170" fill="none" opacity="0.35"></path>
+            <rect x="0" y="332" width="680" height="22" fill="#F2E6CC"></rect>
+            <rect x="0" y="354" width="680" height="66" fill="#C9BBA6"></rect>
+            <path d="M30 388 h50 M140 388 h50 M250 388 h50 M360 388 h50 M470 388 h50 M580 388 h50" fill="none"></path>
+            <path d="M14 404 l10 -6 M46 410 l12 -8 M600 406 l12 -8 M640 412 l10 -6" fill="none" opacity="0.5"></path>
+            <path d="M594 342 V210 q0 -14 -14 -14 h-18" fill="none"></path>
+            <path d="M548 190 h20 v12 h-20 z" fill="#F2B391"></path>
+            <path d="M296 352 h188 l-30 10 h-170 z" fill="#B3A58F" style="stroke:none"></path>
+            <path d="M302 300 q0 -6 8 -6 h158 q10 0 10 12 v28 q0 8 -8 8 h-160 q-8 0 -8 -8 z" fill="#D9744A"></path>
+            <path d="M302 320 h176" fill="none"></path>
+            <path d="M330 296 L354 266 H428 L452 296 Z" fill="#D9744A"></path>
+            <path d="M362 294 L376 274 H404 V294 Z M414 294 V274 H424 L440 294 Z" fill="#E8F4F3"></path>
+            <circle cx="340" cy="342" r="16" fill="#3D3A33"></circle>
+            <circle cx="440" cy="342" r="16" fill="#3D3A33"></circle>
+            <circle cx="340" cy="342" r="6" fill="#EBD9B4"></circle>
+            <circle cx="440" cy="342" r="6" fill="#EBD9B4"></circle>
+          </g>
+          <text x="350" y="169" style="font-family:'Josefin Sans',sans-serif;font-size:18px;font-weight:600;text-anchor:middle;letter-spacing:6px" fill="#1E1E24">GARAGE</text>
+          <text x="100" y="180" style="font-family:'Josefin Sans',sans-serif;font-size:11px;font-weight:600;text-anchor:middle;letter-spacing:3px" fill="#1E1E24">PARTS</text>
+        </svg>

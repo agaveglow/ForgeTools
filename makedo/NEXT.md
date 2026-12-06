@@ -1,0 +1,40 @@
+# Make Do: what happens next
+
+Updated 6 Dec 2026, after the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md` (the brief) and `design-doc.md` (the full design) first. Concept drawings are in `docs/concepts/`.
+
+## Where 0.1 is up to (from the README)
+
+Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road), walking, the bag and weight, the job notebook, inspect mode, the dead box-van rig made of modules, wrecks to strip, Mags and Tomasz placed, four DIY tools (Salvage, Grab, Weld, Bolt), driving and towing with a rope.
+
+Not built yet: the rest of the hands-on repair, building things freeform, the generator and battery charging, crafting the tow rope, the trade screen with Mags, Tomasz's job, the favour ledger, saving.
+
+## Do these next, in order
+
+1. **Check the scene against the new direction.** The world must feel barren, natural and lonely: rolling moor, never flat, few buildings, only Mags and Tomasz. Remove anything that clutters it.
+2. **Check the foundations against the new rules in CLAUDE.md** (DIY building, modding, multiplayer-ready, platform). Fix what's quick now and list the rest:
+   - every action goes to the sim as a message, keyed by a player ID;
+   - input goes through one input layer;
+   - all content (parts, modules, recipes, faults) lives in a data pack folder, not code;
+   - saves split into a player profile and a world save.
+3. **Finish the hands-on repair on the van:** the four faults (dead battery, missing front wheel, seized brakes, holed exhaust and empty tank) fixable with Salvage, Bolt and Weld, with hold-to-undo bolt groups and the torque moment.
+4. **Freeform building, first pass:** Grab, Weld and Bolt can join any parts. The game recognises what a creation does (a flat top at bench height on legs = workbench; a frame with a lifting screw = jack; an engine plus alternator on a frame = generator), not what it looks like. Build a workbench, a trolley jack and a generator frame from junk.
+5. **Power:** the generator runs on fuel and charges the battery through a wire.
+6. **Crafting at the workbench:** a tow rope from salvaged straps.
+7. **Fuel:** siphon from wreck tanks into the fuel can, then fill the van.
+8. **Mags:** a simple trade screen with a balance meter (no money: goods and favours; 1 fuel can = 10 V). She mentions Tomasz.
+9. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, get paid in goods plus a small favour in the favour ledger.
+10. **Saving:** autosave and one manual slot.
+
+0.1 is done when the van runs, at least three things have been built with the DIY tools, and Tomasz's job is complete. Then move on to 0.2 (see CLAUDE.md).
+
+## Master prompt (paste into a new Claude Code session)
+
+> This repo has two folders. Work only in `makedo/` (Make Do, my game); leave `forgetools/` alone. Read `makedo/CLAUDE.md`, `makedo/design-doc.md` and `makedo/NEXT.md` before changing anything, and look at the drawings in `makedo/docs/concepts/`.
+>
+> Then:
+> 1. Tell me in plain words where 0.1 "Get it running in the junkland" is up to, and anything in the current build that goes against the latest direction: a barren, natural moor with very few buildings and only Mags and Tomasz; freeform DIY building like Garry's Mod; content as data packs; multiplayer-ready (player IDs, actions as messages to the sim); and mobile-ready (one input layer, responsive UI, split saves).
+> 2. Work through the "Do these next" list in NEXT.md in order, in small steps. After each step, tell me what changed and how to try it.
+> 3. Keep NEXT.md up to date as you go: tick off what's done and add anything new.
+> 4. Commit and push to main when a step works. If you have to use a branch, tell me so I can merge it.
+>
+> I'm not an experienced coder, so keep explanations simple and tell me exactly how to run and test each change.

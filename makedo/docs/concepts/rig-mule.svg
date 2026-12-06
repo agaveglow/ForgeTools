@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-label="Mule: a tractor front end with a flatbed welded behind it, scaffold side rails and a strapped load">
+          <rect x="0" y="230" width="600" height="70" fill="#C9BBA6"></rect>
+          <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+            <path d="M0 230 H600" fill="none"></path>
+            <path d="M70 160 h110 v50 h-110 z" fill="#A9C4A2"></path>
+            <path d="M150 110 h70 v100 h-70 z" fill="#93B08D"></path>
+            <path d="M160 120 h50 v40 h-50 z" fill="#E8F4F3"></path>
+            <path d="M96 160 v-36 h10 v36" fill="#5E7F86"></path>
+            <path d="M98 124 c0 -12 10 -16 8 -28" fill="none" opacity="0.5"></path>
+            <path d="M220 190 h300 v20 h-300 z" fill="#B8B2A6"></path>
+            <path d="M232 190 v-44 M300 190 v-44 M380 190 v-44 M450 190 v-44 M510 190 v-44 M232 150 h278" fill="none" style="stroke:#6B6253;stroke-width:4"></path>
+            <rect x="300" y="160" width="90" height="30" fill="#D9C39A"></rect>
+            <rect x="400" y="168" width="60" height="22" fill="#3F8C8C"></rect>
+            <path d="M296 168 l100 -2 M296 178 l170 -2" fill="none" style="stroke:#D9744A;stroke-width:2"></path>
+            <circle cx="104" cy="226" r="22" fill="#3D3A33"></circle><circle cx="104" cy="226" r="8" fill="#F2B391"></circle>
+            <circle cx="196" cy="214" r="38" fill="#3D3A33"></circle><circle cx="196" cy="214" r="14" fill="#F2B391"></circle>
+            <circle cx="460" cy="230" r="24" fill="#3D3A33"></circle><circle cx="460" cy="230" r="9" fill="#B8C3C2"></circle>
+          </g>
+        </svg>

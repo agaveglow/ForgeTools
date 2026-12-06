@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-label="Kitchen trike: a three-wheeler with a box kitchen on the back, a serving hatch with an awning and a smoking stove pipe">
+          <rect x="0" y="230" width="600" height="70" fill="#C9BBA6"></rect>
+          <g style="stroke:#1E1E24;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round">
+            <path d="M0 230 H600" fill="none"></path>
+            <path d="M110 200 L160 140 h50 v60 z" fill="#D9744A"></path>
+            <path d="M162 150 h40 v26 h-40 z" fill="#E8F4F3"></path>
+            <path d="M150 150 L120 110 M110 110 h24" fill="none" style="stroke-width:3"></path>
+            <rect x="210" y="100" width="260" height="110" fill="#F2E6CC"></rect>
+            <rect x="250" y="124" width="150" height="56" fill="#3D3A33"></rect>
+            <path d="M240 124 l-20 -20 h200 l-20 20 z" fill="#D9744A"></path>
+            <path d="M260 104 h20 M300 104 h20 M340 104 h20 M380 104 h20" fill="none" style="stroke:#FFFDF7;stroke-width:4"></path>
+            <path d="M430 100 V58 h14 v42" fill="#6E7681"></path>
+            <path d="M437 52 c-10 -10 10 -16 0 -28 M450 46 c-8 -8 8 -14 0 -24" fill="none" opacity="0.5"></path>
+            <rect x="262" y="140" width="40" height="30" fill="#A9C4A2"></rect>
+            <rect x="316" y="146" width="30" height="24" fill="#D9C39A"></rect>
+            <circle cx="124" cy="226" r="22" fill="#3D3A33"></circle><circle cx="124" cy="226" r="8" fill="#B8C3C2"></circle>
+            <circle cx="300" cy="228" r="22" fill="#3D3A33"></circle><circle cx="300" cy="228" r="8" fill="#B8C3C2"></circle>
+            <circle cx="420" cy="228" r="22" fill="#3D3A33"></circle><circle cx="420" cy="228" r="8" fill="#F2B391"></circle>
+          </g>
+        </svg>
