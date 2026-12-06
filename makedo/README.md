@@ -22,7 +22,8 @@ Then open http://localhost:5173 in your browser and click the page to start.
 - **W A S D** walk, **Shift** run, **mouse** or **← →** look, **Esc** frees the mouse.
 - **I** opens your bag (your starting kit, and how much weight you're carrying). **Tab** opens the job notebook.
 - **F** next to any rig (your van, a wreck, a stranded lorry) starts inspect mode. **A D** move round the rig (each wheel, engine bay, underneath, dashboard), **W S** choose a check, **E** does it, **F** again to finish. Whatever you find goes in the notebook.
-- **E** next to your van gets you in (and out). Driving: **W** accelerate, **S** brake then reverse, **A D** steer, **Space** handbrake.
+- **DIY tools:** **1** Salvage, **2** Grab, **3** Weld, **4** Bolt (press the same number again to put the tool away). With **Salvage** out, stand by a wreck or junk heap and **hold E**: the part nearest you comes off (wheels need the wheel brace, the rest the socket set) and drops on the ground. Brakes sit behind a front wheel, so take that wheel off first. With **Grab** out, **E** picks up the nearest thing: small things go in your bag, heavy ones (wheels, batteries) in your hands, which slows you to a walk. **E** again puts it down.
+- **E** next to your van gets you in (and out) when you have no tool out. Driving: **W** accelerate, **S** brake then reverse, **A D** steer, **Space** handbrake.
 - Towing: back the van up to the front of a stranded rig (within 4.5 m), get out, stand by the van's back or the rig's front and press **R** to hook up the rope. **R** again unhooks it. Towing caps you at 27 mph and doubles fuel use.
 - `npm run check` checks the code for type errors.
 

@@ -15,6 +15,10 @@ export type Control =
   | 'notebook'
   | 'inventory'
   | 'tow'
+  | 'tool1'
+  | 'tool2'
+  | 'tool3'
+  | 'tool4'
   | 'menu';
 
 export const DEFAULT_KEYMAP: Record<Control, string[]> = {
@@ -31,6 +35,10 @@ export const DEFAULT_KEYMAP: Record<Control, string[]> = {
   notebook: ['Tab'],
   inventory: ['KeyI'],
   tow: ['KeyR'],
+  tool1: ['Digit1'],
+  tool2: ['Digit2'],
+  tool3: ['Digit3'],
+  tool4: ['Digit4'],
   menu: ['Escape'],
 };
 

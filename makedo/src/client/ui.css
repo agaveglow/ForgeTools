@@ -387,3 +387,56 @@ h2,
 .notebook .note {
   color: var(--slate);
 }
+
+.toolbar {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 46%;
+  gap: 6px;
+  align-items: center;
+}
+.toolbar .slot {
+  background: var(--sand);
+  border: var(--line);
+  padding: 4px 10px;
+  font-weight: 600;
+}
+/* The tool you have out: teal, a thicker border and lifted up (shape as well as colour). */
+.toolbar .slot.on {
+  background: var(--teal);
+  color: var(--sand);
+  border-width: 3px;
+  transform: translateY(-4px);
+}
+.toolbar .hands {
+  background: var(--sand);
+  border: var(--line);
+  padding: 4px 10px;
+  font-size: 0.9em;
+}
+.toolbar kbd {
+  display: inline-block;
+  border: var(--line);
+  background: var(--sky);
+  color: var(--ink);
+  padding: 0 5px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+.work {
+  position: absolute;
+  bottom: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  text-align: center;
+  font-weight: 600;
+}
+.work .fuel-bar {
+  margin-top: 4px;
+}

@@ -1,6 +1,7 @@
 // Shared data shapes for the simulation. No rendering code here.
 
 import type { CarryId } from './data/items';
+import type { HeapKind, ToolId } from './data/tools';
 import type { CheckId, InspectArea } from './inspect';
 import type { ModId, ModSlot, ModuleId, PartId, PartSlot } from './data/modules';
 // Units: metres. The ground is the X/Z plane; Y is up.
@@ -201,17 +202,47 @@ export interface World {
   vehicles: Vehicle[];
   npcs: Npc[];
   mist: MistBank[];
+  heaps: Heap[];
+  /** Loose things on the ground. */
+  pieces: Piece[];
   /** Where the player starts. */
   spawn: { x: number; z: number; rot: number };
 }
 
-/** One thing in your bag (or later, a barrow or the van). Each fuel can etc. is its own entry. */
+/**
+ * One thing: in your bag, in your hands, or lying on the ground. Each fuel can etc. is its
+ * own entry. Parts keep their faults (a holed exhaust stays holed when you take it off).
+ */
 export interface CarriedItem {
   def: CarryId;
   /** 0 (scrap) to 1 (like new). */
   condition: number;
   /** Batteries only: 0 (flat) to 1 (full). */
   charge?: number;
+  seized?: boolean;
+  holed?: boolean;
+  /** Modules only (wheels, panels): their paint. */
+  paint?: PaletteKey;
+}
+
+/** Something lying on the ground, waiting to be grabbed. */
+export interface Piece {
+  id: string;
+  thing: CarriedItem;
+  x: number;
+  z: number;
+  rot: number;
+}
+
+/** A junk heap you can pull materials out of with the salvage tool. */
+export interface Heap {
+  id: string;
+  kind: HeapKind;
+  x: number;
+  z: number;
+  rot: number;
+  /** How many pulls are left. */
+  left: number;
 }
 
 export interface PlayerState {
@@ -225,6 +256,12 @@ export interface PlayerState {
   inVehicle?: string;
   /** What you're carrying. Weight is limited (RULES.bagCapacity). */
   bag: CarriedItem[];
+  /** Something big held in both hands (a wheel, a battery). */
+  hands?: CarriedItem;
+  /** The DIY tool you have out, if any. */
+  tool?: ToolId;
+  /** A held job in progress, for the HUD's progress bar. */
+  work?: { text: string; progress: number };
 }
 
 export interface GameState {
@@ -281,6 +318,10 @@ export type Action =
     }
   /** Use whatever is in reach: get in or out of a vehicle (more later). */
   | { type: 'interact' }
+  /** The use key (E), sent every frame: held down or not. Works the tool you have out. */
+  | { type: 'use'; held: boolean }
+  /** Take out a DIY tool, or put it away (undefined). */
+  | { type: 'tool'; tool?: ToolId }
   /** Hook up or unhook the tow rope. */
   | { type: 'tow' }
   /** Do one inspect check on a vehicle you're standing next to. */
@@ -289,5 +330,7 @@ export type Action =
 /** What a key would do right now, for the HUD prompts. */
 export interface Hint {
   control: 'interact' | 'tow' | 'inspect';
+  /** True for a job you hold the key for; false for a single press. */
+  hold?: boolean;
   text: string;
 }

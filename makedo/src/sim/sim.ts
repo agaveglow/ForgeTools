@@ -5,6 +5,8 @@
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, wheelDef } from './rig';
 import { carryDef, type ItemId } from './data/items';
+import { HEAVY_IN_HANDS } from './data/tools';
+import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
 import type { Action, CarriedItem, GameState, Hint, Place, Vehicle } from './types';
@@ -74,6 +76,15 @@ export class Sim {
   private wantRun = false;
   private drive: DriveInput = { throttle: 0, steer: 0, handbrake: false };
   private wantInteract = false;
+  /** The use key (E): held now, and held last step. */
+  private useHeld = false;
+  private usePrev = false;
+  /** A held job in progress. */
+  private job?: { key: string; seconds: number };
+  /** After a job finishes, let go of E before the next one starts. */
+  private needRelease = false;
+  /** Counts dropped pieces, for ids and a little scatter. */
+  private dropCount = 0;
   private wantTow = false;
   /** Rope span last step, to tell if the towed car is catching up. */
   private lastRopeSpan?: number;
@@ -125,6 +136,14 @@ export class Sim {
       case 'inspect':
         this.inspect(action.vehicle, action.area, action.check);
         break;
+      case 'use':
+        this.useHeld = action.held;
+        break;
+      case 'tool':
+        this.state.player.tool = action.tool;
+        this.job = undefined;
+        this.state.player.work = undefined;
+        break;
     }
   }
 
@@ -141,6 +160,7 @@ export class Sim {
       this.wantInteract = false;
       this.interact();
     }
+    this.useStep(dt);
     if (this.wantTow) {
       this.wantTow = false;
       this.toggleTow();
@@ -184,8 +204,9 @@ export class Sim {
     const s = this.state;
     const p = s.player;
 
-    // Ease velocity towards the wanted velocity.
-    const top = this.wantRun ? RULES.runSpeed : RULES.walkSpeed;
+    // Ease velocity towards the wanted velocity. Something heavy in your hands slows you to a walk.
+    const heavy = !!p.hands && carryDef(p.hands.def).weight > HEAVY_IN_HANDS;
+    const top = heavy ? RULES.walkSpeed * 0.8 : this.wantRun ? RULES.runSpeed : RULES.walkSpeed;
     const a = Math.min(1, RULES.accel * dt);
     this.velX += (this.wantX * top - this.velX) * a;
     this.velZ += (this.wantZ * top - this.velZ) * a;
@@ -395,8 +416,12 @@ export class Sim {
       else out.push({ control: 'interact', text: this.exitSpot(v) ? 'Get out' : 'No room to get out' });
       return out;
     }
+    const job = findToolTarget(this);
+    if (job) {
+      out.push({ control: 'interact', hold: job.seconds > 0, text: job.blocked ? `${job.text}: ${job.blocked}` : job.text });
+    }
     const v = this.nearestDrivable();
-    if (v) out.push({ control: 'interact', text: `Get in ${called(v)}` });
+    if (v && !job) out.push({ control: 'interact', text: `Get in ${called(v)}` });
     const tow = this.towOption();
     if (tow) out.push({ control: 'tow', text: tow.text });
     const look = this.inspectTarget();
@@ -609,6 +634,74 @@ export class Sim {
     v.parts.exhaust = { def: 'exhaustSection', condition: 0.8 };
     v.fuel = Math.max(v.fuel, rigStats(v).fuelCapacity / 2);
     v.rev++;
+  }
+
+  // ── Using tools ───────────────────────────────────────────
+  /**
+   * E works the tool you have out: hold it down for a job that takes time, press it for an
+   * instant one. With no tool out (or nothing for the tool to do), E gets in and out of vehicles.
+   */
+  private useStep(dt: number) {
+    const p = this.state.player;
+    const pressed = this.useHeld && !this.usePrev;
+    this.usePrev = this.useHeld;
+    if (!this.useHeld) this.needRelease = false;
+    const target: ToolTarget | undefined = findToolTarget(this);
+    if (!target) {
+      this.job = undefined;
+      p.work = undefined;
+      if (pressed) this.interact();
+      return;
+    }
+    if (!this.useHeld || this.needRelease || target.blocked) {
+      this.job = undefined;
+      p.work = undefined;
+      return;
+    }
+    if (target.seconds <= 0) {
+      if (pressed) {
+        target.run();
+        this.needRelease = true;
+      }
+      return;
+    }
+    if (this.job?.key !== target.key) this.job = { key: target.key, seconds: 0 };
+    this.job.seconds += dt;
+    p.work = { text: target.text, progress: Math.min(1, this.job.seconds / target.seconds) };
+    if (this.job.seconds >= target.seconds) {
+      target.run();
+      this.job = undefined;
+      p.work = undefined;
+      this.needRelease = true;
+    }
+  }
+
+  /** A point on a rig (in its own space: +Z forward, +X left) in the world. */
+  rigPoint(v: Vehicle, local: { x: number; z: number }) {
+    const c = Math.cos(v.rot);
+    const s = Math.sin(v.rot);
+    return { x: v.x + local.x * c + local.z * s, z: v.z - local.x * s + local.z * c };
+  }
+
+  /** Leave something on the ground near a spot, a step towards you so it's not under the rig. */
+  dropNear(thing: CarriedItem, at: { x: number; z: number }, step = 0.9) {
+    const p = this.state.player;
+    const dx = p.x - at.x;
+    const dz = p.z - at.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const k = this.dropCount++;
+    const jitter = 0.35 * Math.sin(k * 2.4);
+    this.state.world.pieces.push({
+      id: `piece-${k}`,
+      thing,
+      x: at.x + (dx / d) * Math.min(step, d) - (dz / d) * jitter,
+      z: at.z + (dz / d) * Math.min(step, d) + (dx / d) * jitter,
+      rot: k * 1.7,
+    });
+  }
+
+  bagCapacity(): number {
+    return RULES.bagCapacity;
   }
 
   /** Total weight in your bag, kg. */

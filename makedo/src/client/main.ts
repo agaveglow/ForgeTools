@@ -8,6 +8,8 @@ import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
 import { InspectView, notebookHtml } from './inspectView';
+import { ThingsView } from './thingsView';
+import { TOOLS, TOOL_ORDER } from '../sim/data/tools';
 import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
@@ -120,6 +122,8 @@ async function start() {
       ${k('handbrake')} handbrake &nbsp; mouse to look back<br>Towing: get out, stand at the back of the van, ${k('tow')} hooks up the rope
     </div>
     <div class="prompt panel hidden"></div>
+    <div class="work panel hidden"><div class="work-text"></div><div class="fuel-bar"><div class="fuel-fill work-fill"></div></div></div>
+    <div class="toolbar"></div>
     <div class="dash panel hidden">
       <div class="speed"><span class="mph"></span><span class="unit">mph</span></div>
       <div class="fuel"><span class="fuel-label">Fuel</span><div class="fuel-bar"><div class="fuel-fill"></div></div><span class="fuel-text"></span></div>
@@ -155,6 +159,12 @@ async function start() {
   let notebookOpen = false;
   let lastNotebook = '';
   const inspect = new InspectView(sim, scene, q('.inspect'), (c) => input.label(c));
+  const things = new ThingsView(sim, scene);
+  const elWork = q('.work');
+  const elWorkText = q('.work-text');
+  const elWorkFill = q('.work-fill');
+  const elToolbar = q('.toolbar');
+  let lastToolbar = '';
   const rope = new RopeView(scene);
 
   // Name labels over people, shown when you're close.
@@ -225,7 +235,12 @@ async function start() {
         run: input.held('run'),
       });
     }
-    if (!inspect.active && input.pressed('interact')) sim.send({ type: 'interact' });
+    // E works the tool you have out (or gets you in and out of the van). Not while inspecting.
+    sim.send({ type: 'use', held: !inspect.active && input.held('interact') });
+    TOOL_ORDER.forEach((t, i) => {
+      if (!input.pressed(`tool${i + 1}` as 'tool1')) return;
+      sim.send({ type: 'tool', tool: sim.state.player.tool === t ? undefined : t });
+    });
     if (!inspect.active && input.pressed('tow')) sim.send({ type: 'tow' });
     if (input.pressed('notebook')) notebookOpen = !notebookOpen;
     if (input.pressed('inventory')) bagOpen = !bagOpen;
@@ -335,11 +350,28 @@ async function start() {
     elDriveHelp.classList.toggle('hidden', !inCab);
 
     const hints = inspecting ? [] : sim.hints();
-    const promptHtml = hints.map((h) => `<div><kbd>${input.label(h.control)}</kbd> ${h.text}</div>`).join('');
+    const promptHtml = hints.map((h) => `<div>${h.hold ? 'Hold ' : ''}<kbd>${input.label(h.control)}</kbd> ${h.text}</div>`).join('');
     if (promptHtml !== lastPrompt) {
       elPrompt.innerHTML = promptHtml;
       elPrompt.classList.toggle('hidden', hints.length === 0);
       lastPrompt = promptHtml;
+    }
+
+    // Tools: the bar along the bottom, what's in your hands, and a held job's progress.
+    things.update(playerObj);
+    const pl = sim.state.player;
+    const handsName = pl.hands ? carryDef(pl.hands.def).name : '';
+    const barHtml = TOOL_ORDER.map((t, i) => `<div class="slot${pl.tool === t ? ' on' : ''}"><kbd>${input.label(`tool${i + 1}` as 'tool1')}</kbd> ${TOOLS[t].name}</div>`).join('')
+      + (handsName ? `<div class="hands">In your hands: <b>${handsName}</b></div>` : '');
+    if (barHtml !== lastToolbar) {
+      elToolbar.innerHTML = barHtml;
+      lastToolbar = barHtml;
+    }
+    elToolbar.classList.toggle('hidden', inCab || inspecting);
+    elWork.classList.toggle('hidden', !pl.work);
+    if (pl.work) {
+      elWorkText.textContent = pl.work.text;
+      elWorkFill.style.width = `${pl.work.progress * 100}%`;
     }
 
     elNotebook.classList.toggle('hidden', !notebookOpen);

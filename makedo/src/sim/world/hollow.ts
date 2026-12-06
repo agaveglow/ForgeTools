@@ -16,7 +16,8 @@
 // noise uses a fixed seed so the hollow never changes.
 
 import { createRng } from '../rng';
-import type { Block, Ground, MistBank, Npc, PaletteKey, Place, Plot, Station, Vehicle, World } from '../types';
+import type { Block, Ground, Heap, MistBank, Npc, PaletteKey, Piece, Place, Plot, Station, Vehicle, World } from '../types';
+import { HEAPS, type HeapKind } from '../data/tools';
 import { deadBoxVan, tomaszCab, wrecks } from './rigs';
 import { buildTerrain, heightAt, makeNoise, nearestOnLine, type Pt } from './terrain';
 
@@ -111,6 +112,9 @@ export function buildHollow(seed: number): World {
   const vehicles: Vehicle[] = [];
   const npcs: Npc[] = [];
   const mist: MistBank[] = [];
+  const heaps: Heap[] = [];
+  const pieces: Piece[] = [];
+  const heap = (kind: HeapKind, x: number, z: number, rot = 0) => heaps.push({ id: id('heap'), kind, x, z, rot, left: HEAPS[kind].count });
 
   let n = 0;
   const id = (prefix: string) => `${prefix}-${n++}`;
@@ -200,6 +204,11 @@ export function buildHollow(seed: number): World {
       { id: 'wreck-runner', x: 4, z: 24, rot: 0.8 },
     ]),
   );
+  // Junk heaps to pull materials from: scrap, old pallets (timber), car seats (straps).
+  heap('scrap', -1, -19, 0.4);
+  heap('scrap', 27, -7, -0.3);
+  heap('pallets', -17.5, -13, 0.1); // under the lean-to
+  heap('seats', 9, -26, 0.9);
   // Junk lying about: drums, old tyres, a fridge, odd panels.
   for (let i = 0; i < 16; i++) {
     const x = rng.range(-38, 34);
@@ -304,6 +313,8 @@ export function buildHollow(seed: number): World {
     vehicles,
     npcs,
     mist,
+    heaps,
+    pieces,
     // Dropped off beside the van, looking at it.
     spawn: { x: -5, z: 8, rot: Math.PI + 0.4 },
   };

@@ -3,9 +3,9 @@
 // and a trade value in V (1 fuel can = 10 V). Players never see V: only the
 // trade screen's balance meter uses it. Numbers are first guesses from the design doc.
 
-import { PARTS, type PartId } from './modules';
+import { MODULES, PARTS, type ModuleId, type PartId } from './modules';
 
-export type ItemKind = 'good' | 'material' | 'tool' | 'part';
+export type ItemKind = 'good' | 'material' | 'tool' | 'part' | 'module';
 
 export interface ItemDef {
   kind: ItemKind;
@@ -33,12 +33,19 @@ export const ITEMS = {
 
 export type ItemId = keyof typeof ITEMS;
 
-/** Anything that can sit in a bag: an item or a loose part. */
-export type CarryId = ItemId | PartId;
+/** Anything you can carry or leave lying about: an item, a loose part, or a whole module (a wheel). */
+export type CarryId = ItemId | PartId | ModuleId;
 
 /** Name, weight, value and kind for anything you can carry. */
 export function carryDef(id: CarryId): ItemDef {
   if (id in ITEMS) return ITEMS[id as ItemId];
-  const p = PARTS[id as PartId];
-  return { kind: 'part', name: p.name, weight: p.weight, value: p.value };
+  if (id in PARTS) {
+    const p = PARTS[id as PartId];
+    return { kind: 'part', name: p.name, weight: p.weight, value: p.value };
+  }
+  const m = MODULES[id as ModuleId];
+  return { kind: 'module', name: m.name, weight: m.mass, value: m.value };
 }
+
+export const isModuleId = (id: CarryId): id is ModuleId => id in MODULES;
+export const isPartId = (id: CarryId): id is PartId => id in PARTS;
