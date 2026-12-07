@@ -35,8 +35,8 @@ export const SALVAGE_JOBS: Record<SalvageSlot, SalvageJob> = {
   exhaust: { needs: 'socketSet', seconds: 4 },
   brakePads: { needs: 'socketSet', seconds: 2 },
   caliper: { needs: 'socketSet', seconds: 3 },
-  // Unbolting a whole body shell off a wreck and breaking it down into scrap.
-  body: { needs: 'socketSet', seconds: 6 },
+  // Cutting one panel out of a wreck's body shell (it takes BODY_SCRAP cuts to strip it).
+  body: { needs: 'socketSet', seconds: 2.5 },
 };
 
 /** Fitting is the same work as taking off, in reverse (later: plus a torque moment). */
@@ -56,8 +56,12 @@ export const WELD_JOBS: Record<WeldJob, { scrap: number; seconds: number }> = {
   sidePlate: { scrap: 2, seconds: 8 },
 };
 
-/** Scrap bundles you get from breaking up a body shell. */
+/**
+ * Breaking up a wreck's body shell: each hold of Salvage cuts one hole and a scrap bundle
+ * falls out. This many cuts and the shell is gone. Each hole is this big (radius, metres).
+ */
 export const BODY_SCRAP = 3;
+export const CUT_RADIUS = 0.45;
 
 /** Junk heaps: what each gives, how many, and how long each pull takes. */
 export type HeapKind = 'scrap' | 'pallets' | 'seats';

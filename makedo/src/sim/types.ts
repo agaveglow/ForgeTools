@@ -148,6 +148,11 @@ export interface Vehicle {
   mods: Partial<Record<ModSlot, ModId>>;
   /** Fuel in the tank, in cans. */
   fuel: number;
+  /**
+   * Holes cut in the body with the salvage tool: spheres in the rig's own space
+   * (+X left, +Z forward, y up from the ground under it). The client leaves those cubes out.
+   */
+  cuts?: { x: number; y: number; z: number; r: number }[];
   /** Goes up whenever a module or part changes, so the client knows to redraw it. */
   rev: number;
   /** Live values the sim updates while it moves (for drawing). */

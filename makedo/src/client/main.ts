@@ -297,7 +297,7 @@ async function start() {
         // A part or module was swapped: redraw this rig from its new parts.
         view.root.remove(vv.object);
         Object.assign(vv, buildRig(v));
-        if (VOXEL_LOOK) voxelize(vv.object);
+        if (VOXEL_LOOK) voxelize(vv.object, undefined, v.cuts);
         view.root.add(vv.object);
       }
       // Sit on the ground, tilted to the slope under the wheels.

@@ -79,7 +79,7 @@ export function buildWorldView(world: World): WorldView {
     const cubes = voxelizeStatic(fixed);
     if (cubes) root.add(cubes);
     for (const h of hideables) voxelize(h.object, VOXEL_WORLD);
-    for (const v of vehicles) voxelize(v.object);
+    for (const v of vehicles) voxelize(v.object, undefined, v.vehicle.cuts);
     for (const n of npcs) voxelize(n.object);
   }
 

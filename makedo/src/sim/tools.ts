@@ -4,7 +4,7 @@
 
 import { ITEMS, carryDef, type CarryId } from './data/items';
 import { MODULES, PARTS, type ModuleId, type WheelDef } from './data/modules';
-import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, HEAPS, SALVAGE_JOBS, WELD_JOBS, type BoltSlot, type SalvageSlot, type WeldJob } from './data/tools';
+import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, CUT_RADIUS, HEAPS, SALVAGE_JOBS, WELD_JOBS, type BoltSlot, type SalvageSlot, type WeldJob } from './data/tools';
 import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
@@ -157,18 +157,58 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
       });
     }
   }
-  // Only wrecks get broken up: a body shell comes apart into scrap.
+  // Only wrecks get broken up: each cut takes a panel out of the body shell, and a scrap
+  // bundle falls out of the hole. After BODY_SCRAP cuts the shell is gone.
   if (v.wreck && v.body) {
     const body = v.body;
-    const half = rigStats(v).length / 2;
-    const pos = sim.rigPoint(v, { x: 0, z: -half });
-    job('body', 'body', 'Break the body shell down for scrap', pos, () => {
-      v.body = null;
-      for (let k = 0; k < BODY_SCRAP; k++) sim.dropNear({ def: 'scrapBundle', condition: body.condition }, pos);
+    const hole = nextCut(sim, v);
+    const pos = sim.rigPoint(v, hole);
+    const cuts = v.cuts?.length ?? 0;
+    const last = cuts + 1 >= BODY_SCRAP;
+    job('body', 'body', last ? 'Cut away the last of the body shell' : 'Cut a panel out of the body', pos, () => {
+      sim.dropNear({ def: 'scrapBundle', condition: body.condition }, pos, 0.9, hole.y);
+      if (last) {
+        v.body = null;
+        delete v.cuts;
+      } else (v.cuts ??= []).push(hole);
       v.rev++;
     });
   }
   return out;
+}
+
+/**
+ * Where the next hole goes: on the side of the body facing you, level with your chest, and
+ * moved along if there's already a hole there.
+ */
+function nextCut(sim: Sim, v: Vehicle) {
+  const st = rigStats(v);
+  const p = sim.state.player;
+  // You, in the rig's own space.
+  const c = Math.cos(v.rot);
+  const s = Math.sin(v.rot);
+  const dx = p.x - v.x;
+  const dz = p.z - v.z;
+  const lx = dx * c - dz * s;
+  const lz = dx * s + dz * c;
+  const halfW = st.width / 2;
+  const halfL = st.length / 2;
+  const deck = frameDef(v.frame).deckHeight;
+  const y = Math.min(st.height - CUT_RADIUS * 0.6, deck + 0.75);
+  // Which face is nearest: a side, the front or the back.
+  const sideward = Math.abs(lx) / halfW > Math.abs(lz) / halfL;
+  const spot = sideward
+    ? { x: Math.sign(lx) * halfW, z: Math.max(-halfL + 0.5, Math.min(halfL - 0.5, lz)) }
+    : { x: Math.max(-halfW + 0.4, Math.min(halfW - 0.4, lx)), z: Math.sign(lz) * halfL };
+  const taken = (q: { x: number; z: number }) => (v.cuts ?? []).some((h) => Math.hypot(h.x - q.x, h.z - q.z) < CUT_RADIUS * 1.6);
+  // Step along the face until there's clean metal.
+  for (let k = 0; taken(spot) && k < 8; k++) {
+    const dir = k % 2 ? -1 : 1;
+    const stepBy = CUT_RADIUS * 1.7 * Math.ceil((k + 1) / 2) * dir;
+    if (sideward) spot.z = Math.max(-halfL + 0.4, Math.min(halfL - 0.4, lz + stepBy));
+    else spot.x = Math.max(-halfW + 0.3, Math.min(halfW - 0.3, lx + stepBy));
+  }
+  return { x: spot.x, y, z: spot.z, r: CUT_RADIUS };
 }
 
 function salvageTarget(sim: Sim): ToolTarget | undefined {

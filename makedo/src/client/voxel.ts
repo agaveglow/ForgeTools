@@ -144,6 +144,14 @@ function meshColor(m: THREE.Mesh): THREE.Color | undefined {
   return c instanceof THREE.Color ? c : undefined;
 }
 
+/** A hole cut in a rig, in the rig's own space. */
+export interface Hole {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+}
+
 /** One solid shape, as the flat sides that bound it (every shape in the game is convex). */
 interface Shape {
   planes: THREE.Plane[];
@@ -197,8 +205,12 @@ function outside(s: Shape, p: THREE.Vector3) {
  * Build cubes for every solid mesh under `obj`, in `frame`'s space (obj itself, or the
  * world). With `hide`, the original meshes and outlines are hidden.
  */
-function cubesFor(obj: THREE.Object3D, size: number, frame: THREE.Matrix4, hide = true): THREE.Mesh | undefined {
+function cubesFor(obj: THREE.Object3D, size: number, frame: THREE.Matrix4, hide = true, holes: Hole[] = []): THREE.Mesh | undefined {
   const shapes = shapesOf(obj, frame, hide);
+  // Holes cut with the salvage tool: no cubes inside, and the walls of the hole drawn dark.
+  const inHole = (q: THREE.Vector3, pad = 0) => holes.some((h) => (q.x - h.x) ** 2 + (q.y - h.y) ** 2 + (q.z - h.z) ** 2 < (h.r + pad) ** 2);
+  const darker = new Map<THREE.Color, THREE.Color>();
+  const dark = (c: THREE.Color) => darker.get(c) ?? darker.set(c, c.clone().multiplyScalar(0.35)).get(c)!;
   // Thin parts (a fence sheet, brake pads) are fattened up to at least one cube.
   const tol = size * 0.4;
   const shell = size * 1.5;
@@ -211,8 +223,12 @@ function cubesFor(obj: THREE.Object3D, size: number, frame: THREE.Matrix4, hide 
       for (let j = j0; j <= j1; j++)
         for (let k = k0; k <= k1; k++) {
           const d = outside(s, p.set((i + 0.5) * size, (j + 0.5) * size, (k + 0.5) * size));
-          // Keep only the shell just under the surface: the solid inside is never seen.
-          if (d <= tol && d > -shell) cells.set(pack(i, j, k), s.color);
+          if (d > tol) continue;
+          if (holes.length && inHole(p)) continue;
+          // Keep only the shell just under the surface: the solid inside is never seen,
+          // except round a hole, where the inside shows dark.
+          if (d > -shell) cells.set(pack(i, j, k), s.color);
+          else if (holes.length && inHole(p, size * 2)) cells.set(pack(i, j, k), dark(s.color));
         }
   }
   if (!cells.size) return undefined;
@@ -220,6 +236,7 @@ function cubesFor(obj: THREE.Object3D, size: number, frame: THREE.Matrix4, hide 
   const solid = (i: number, j: number, k: number) => {
     if (cells.has(pack(i, j, k))) return true;
     p.set((i + 0.5) * size, (j + 0.5) * size, (k + 0.5) * size);
+    if (holes.length && inHole(p)) return false;
     for (const s of shapes) if (s.box.containsPoint(p) && outside(s, p) <= -shell) return true;
     return false;
   };
@@ -306,10 +323,11 @@ function straightened<T>(obj: THREE.Object3D, fn: () => T): T {
 }
 
 /** Re-draw one model (a rig, a person, a part) in cubes, attached to it so it moves with it. */
-export function voxelize(obj: THREE.Object3D, size = VOXEL_SMALL): THREE.Object3D {
+export function voxelize(obj: THREE.Object3D, size = VOXEL_SMALL, holes: Hole[] = []): THREE.Object3D {
   // Work in the model's own space, so the cubes ride along as it moves and turns.
   obj.updateMatrixWorld(true);
-  const cubes = straightened(obj, () => cubesFor(obj, size, obj.matrixWorld.clone().invert()));
+  obj.userData.holes = holes;
+  const cubes = straightened(obj, () => cubesFor(obj, size, obj.matrixWorld.clone().invert(), true, holes));
   if (cubes) obj.add(cubes);
   return obj;
 }
@@ -323,7 +341,7 @@ export function workDetail(obj: THREE.Object3D, on: boolean) {
   let fine = obj.children.find((c) => c.userData.fine);
   if (on && !fine) {
     obj.updateMatrixWorld(true);
-    const m = straightened(obj, () => cubesFor(obj, VOXEL_SMALL / VOXEL_WORK_ZOOM, obj.matrixWorld.clone().invert(), false));
+    const m = straightened(obj, () => cubesFor(obj, VOXEL_SMALL / VOXEL_WORK_ZOOM, obj.matrixWorld.clone().invert(), false, obj.userData.holes ?? []));
     if (m) {
       m.userData.fine = true;
       obj.add(m);
