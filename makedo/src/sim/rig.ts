@@ -9,7 +9,8 @@ import {
   type ModuleId,
   type WheelDef,
 } from './data/modules';
-import type { ModuleRef, Vehicle } from './types';
+import { BOLT_JOBS, type BoltSlot } from './data/tools';
+import type { Fixed, ModuleRef, Vehicle } from './types';
 
 export const frameDef = (m: ModuleRef) => MODULES[m.def as ModuleId] as FrameDef;
 export const engineDef = (m: ModuleRef) => MODULES[m.def as ModuleId] as EngineDef;
@@ -79,7 +80,38 @@ export type RigProblem =
   | 'brakesSeized'
   | 'brakesWorn'
   | 'exhaustHoled'
-  | 'exhaustMissing';
+  | 'exhaustMissing'
+  // Missed or loose fixings: it still goes, but the test drive shows it.
+  | 'wheelLoose'
+  | 'brakesLoose'
+  | 'batteryLoose'
+  | 'exhaustLoose';
+
+/** Is something bolted on less than properly tight (fixings not torqued, or left loose)? */
+export function isLoose(ref: Fixed | null | undefined, slot: BoltSlot): boolean {
+  if (!ref || ref.torqued === undefined) return false;
+  return ref.torqued < (BOLT_JOBS[slot].fixings?.count ?? 0) || (ref.under ?? 0) > 0;
+}
+
+/** Driving on something loose: you feel it (a wobble, a rattle), so you know to check it. */
+export function feelLoose(v: Vehicle) {
+  v.wheels.forEach((w) => w && isLoose(w, 'wheel') && (w.felt = true));
+  const { battery, exhaust, caliper } = v.parts;
+  if (isLoose(battery, 'battery')) battery!.felt = true;
+  if (isLoose(exhaust, 'exhaust')) exhaust!.felt = true;
+  if (isLoose(caliper, 'caliper')) caliper!.felt = true;
+}
+
+/** How badly the wheels are held on: 0 (all tight) and up, one for each loose or missing nut. */
+export function wheelLooseness(v: Vehicle): number {
+  const n = BOLT_JOBS.wheel.fixings?.count ?? 4;
+  let loose = 0;
+  for (const w of v.wheels) {
+    if (!w || w.torqued === undefined) continue;
+    loose += n - w.torqued + (w.under ?? 0);
+  }
+  return loose;
+}
 
 /**
  * What's wrong with a rig, as facts. The player doesn't see this list directly:
@@ -103,6 +135,10 @@ export function rigProblems(v: Vehicle): RigProblem[] {
   const ex = v.parts.exhaust;
   if (!ex) out.push('exhaustMissing');
   else if (ex.holed) out.push('exhaustHoled');
+  if (v.wheels.some((w) => isLoose(w, 'wheel'))) out.push('wheelLoose');
+  if (isLoose(cal, 'caliper')) out.push('brakesLoose');
+  if (isLoose(bat, 'battery')) out.push('batteryLoose');
+  if (isLoose(ex, 'exhaust')) out.push('exhaustLoose');
   return out;
 }
 

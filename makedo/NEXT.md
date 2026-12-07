@@ -16,7 +16,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
    - input goes through one input layer;
    - all content (parts, modules, recipes, faults) lives in a data pack folder, not code;
    - saves split into a player profile and a world save.
-3. **Finish the hands-on repair on the van:** the four faults (dead battery, missing front wheel, seized brakes, holed exhaust and empty tank) fixable with Salvage, Bolt and Weld, with hold-to-undo bolt groups and the torque moment.
+3. [x] **Finish the hands-on repair on the van** (done 7 Dec, see below): the four faults (dead battery, missing front wheel, seized brakes, holed exhaust and empty tank) fixable with Salvage, Bolt and Weld, with hold-to-undo bolt groups and the torque moment.
 4. **Freeform building, first pass:** Grab, Weld and Bolt can join any parts. The game recognises what a creation does (a flat top at bench height on legs = workbench; a frame with a lifting screw = jack; an engine plus alternator on a frame = generator), not what it looks like. Build a workbench, a trolley jack and a generator frame from junk.
 5. **Power:** the generator runs on fuel and charges the battery through a wire.
 6. **Crafting at the workbench:** a tow rope from salvaged straps.
@@ -24,6 +24,9 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 8. **Mags:** a simple trade screen with a balance meter (no money: goods and favours; 1 fuel can = 10 V). She mentions Tomasz.
 9. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, get paid in goods plus a small favour in the favour ledger.
 10. **Saving:** autosave and one manual slot.
+
+**Hands-on repair (step 3, 7 Dec):** every fault on the van can be swapped or patched with parts from the wrecks: the front-left wheel (Brennan pickup wreck), brake pads and a good caliper (same wreck), an exhaust (same wreck, or weld a patch with scrap), and a battery (the Halden's is part-charged; charging comes with the generator, step 5). Holding Salvage undoes a part's fixings one after another ("2 of 4 wheel nuts out"). Bolting a part on puts it on hand-tight; then each fixing gets a **torque moment**: hold Use, the marker climbs, let go in the green. Too early leaves it loose, too late strips the thread (go again). Loose fixings show up on the test drive: a loose wheel shakes the steering and the dash says so; once you've felt it, Bolt offers "Go round the wheel nuts again". Fixings and torque numbers are data (`packs/base/jobs.json`). Cutting a wreck's body now comes after the parts near you.
+- Still to do here: the jack before a wheel comes off (step 4 builds it); cleaning a seized caliper at the workbench (steps 4 and 6); a "relaxed torque" setting (wider green, already in the data) in the pause menu; a parts tray.
 
 **Found while checking (add to the list):**
 - [x] Touch controls and phone layout (done 6 Dec, ahead of the rest of step 2 because mobile is the priority): one input layer for keys, mouse and touch; a thumb-stick; Use/Look/Tow/Run/Brake buttons; tap the tool bar; drag to look; layouts for portrait and landscape; lower resolution on phones.

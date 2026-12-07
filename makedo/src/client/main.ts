@@ -35,6 +35,10 @@ const PROBLEM_TEXT: Record<RigProblem, string> = {
   brakesWorn: 'the brakes are metal on metal',
   exhaustHoled: 'the exhaust is blowing',
   exhaustMissing: 'no exhaust',
+  wheelLoose: 'a wheel wobbles (a nut is loose?)',
+  brakesLoose: 'a clunk from the front brake when you stop',
+  batteryLoose: 'something rattles under the bonnet',
+  exhaustLoose: 'the exhaust rattles underneath',
 };
 
 /** Condition in words: the bag never shows numbers. */
@@ -156,7 +160,8 @@ async function start() {
       ${k('handbrake')} handbrake &nbsp; mouse to look back<br>Towing: get out, stand at the back of the van, ${k('tow')} hooks up the rope
     </div>
     <div class="prompt panel hidden"></div>
-    <div class="work panel hidden"><div class="work-text"></div><div class="fuel-bar"><div class="fuel-fill work-fill"></div></div></div>
+    <div class="work panel hidden"><div class="work-text"></div><div class="fuel-bar"><div class="fuel-fill work-fill"></div><div class="torque-zone hidden"></div><div class="torque-mark hidden"></div></div></div>
+    <div class="said panel hidden"></div>
     <div class="toolbar"></div>
     <div class="dash panel hidden">
       <div class="speed"><span class="mph"></span><span class="unit">mph</span></div>
@@ -263,6 +268,9 @@ async function start() {
   const elWork = q('.work');
   const elWorkText = q('.work-text');
   const elWorkFill = q('.work-fill');
+  const elZone = q('.torque-zone');
+  const elMark = q('.torque-mark');
+  const elSaid = q('.said');
   const elToolbar = q('.toolbar');
   let lastToolbar = '';
   const rope = new RopeView(scene);
@@ -497,8 +505,21 @@ async function start() {
     elWork.classList.toggle('hidden', !pl.work);
     if (pl.work) {
       elWorkText.textContent = pl.work.text;
-      elWorkFill.style.width = `${pl.work.progress * 100}%`;
+      // A torque moment shows a green zone and a climbing marker: let go in the green.
+      const zone = pl.work.zone;
+      elWorkFill.classList.toggle('hidden', !!zone);
+      elZone.classList.toggle('hidden', !zone);
+      elMark.classList.toggle('hidden', !zone);
+      if (zone) {
+        elZone.style.left = `${zone[0] * 100}%`;
+        elZone.style.width = `${(zone[1] - zone[0]) * 100}%`;
+        elMark.style.left = `${pl.work.progress * 100}%`;
+      } else elWorkFill.style.width = `${pl.work.progress * 100}%`;
     }
+    // What just happened ("Tight."), for a few seconds.
+    const said = pl.said && sim.state.clock - pl.said.at < 3 * RULES.gameHoursPerSecond ? pl.said.text : '';
+    elSaid.classList.toggle('hidden', !said || !!pl.work);
+    if (elSaid.textContent !== said) elSaid.textContent = said;
 
     elNotebook.classList.toggle('hidden', !notebookOpen);
     if (notebookOpen) {

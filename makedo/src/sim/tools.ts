@@ -4,11 +4,11 @@
 
 import { ITEMS, carryDef, type CarryId } from './data/items';
 import { MODULES, PARTS, type ModuleId, type WheelDef } from './data/modules';
-import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, CUT_RADIUS, HEAPS, SALVAGE_JOBS, WELD_JOBS, type BoltSlot, type SalvageSlot, type WeldJob } from './data/tools';
+import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, CUT_RADIUS, HEAPS, SALVAGE_JOBS, TORQUE, WELD_JOBS, type BoltSlot, type Fixings, type SalvageSlot, type WeldJob } from './data/tools';
 import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
-import type { CarriedItem, PartRef, Vehicle } from './types';
+import type { CarriedItem, Fixed, PartRef, Vehicle } from './types';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -21,6 +21,12 @@ export interface ToolTarget {
   blocked?: string;
   /** Do it. */
   run: () => void;
+  /** The fixings undone (or done up) as you hold, for the "2 of 4 out" text. */
+  fixings?: Fixings;
+  /** Doing fixings up rather than undoing them. */
+  fitting?: boolean;
+  /** A torque moment instead of a plain hold: called with how far the marker got when you let go. */
+  torque?: (amount: number) => void;
 }
 
 /** How close a part must be to you to work on it (m). */
@@ -61,6 +67,12 @@ export function thingName(id: CarryId, article?: 'a'): string {
 }
 
 // ── Salvage ─────────────────────────────────────────────────
+
+/** A part as a loose thing: how tight it was is about the rig, not the part. */
+function bare<T extends Fixed>(ref: T): Omit<T, keyof Fixed> {
+  const { torqued: _t, under: _u, felt: _f, ...rest } = ref;
+  return rest;
+}
 
 interface Candidate extends ToolTarget {
   x: number;
@@ -107,8 +119,9 @@ function needs(sim: Sim, slot: SalvageSlot): string | undefined {
 function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
   const out: Candidate[] = [];
   const at = (area: InspectArea) => sim.rigPoint(v, areaView(v, area).at);
+  // Cutting the body comes after the parts near you (its spot follows you round the rig).
   const job = (slot: SalvageSlot, key: string, text: string, pos: { x: number; z: number }, run: () => void) =>
-    out.push({ key: `${v.id}:${key}`, text, seconds: SALVAGE_JOBS[slot].seconds, blocked: needs(sim, slot), run, ...pos });
+    out.push({ key: `${v.id}:${key}`, text, seconds: SALVAGE_JOBS[slot].seconds, fixings: SALVAGE_JOBS[slot].fixings, blocked: needs(sim, slot), run, order: slot === 'body' ? 3 : 0, ...pos });
 
   v.wheels.forEach((w, i) => {
     if (!w) return;
@@ -124,7 +137,7 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
     const pos = partSpot(sim, v, 'battery');
     job('battery', 'battery', 'Unbolt the battery', pos, () => {
       v.parts.battery = null;
-      sim.dropNear({ ...bat }, pos);
+      sim.dropNear(bare(bat), pos);
       v.rev++;
     });
   }
@@ -133,7 +146,7 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
     const pos = partSpot(sim, v, 'exhaust');
     job('exhaust', 'exhaust', 'Unbolt the exhaust section', pos, () => {
       v.parts.exhaust = null;
-      sim.dropNear({ ...ex }, pos);
+      sim.dropNear(bare(ex), pos);
       v.rev++;
     });
   }
@@ -146,13 +159,13 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
     if (cal) {
       job('caliper', 'caliper', 'Unbolt the brake caliper', pos, () => {
         v.parts.caliper = null;
-        sim.dropNear({ ...cal }, pos);
+        sim.dropNear(bare(cal), pos);
         v.rev++;
       });
     } else if (pads) {
       job('brakePads', 'pads', 'Slide out the brake pads', pos, () => {
         v.parts.brakePads = null;
-        sim.dropNear({ ...pads }, pos);
+        sim.dropNear(bare(pads), pos);
         v.rev++;
       });
     }
@@ -255,7 +268,6 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
   const sources: { thing: CarriedItem; from: 'hands' | 'bag' }[] = [];
   if (p.hands && slotOf(p.hands)) sources.push({ thing: p.hands, from: 'hands' });
   for (const t of p.bag) if (slotOf(t)) sources.push({ thing: t, from: 'bag' });
-  if (!sources.length) return undefined;
 
   const all: Candidate[] = [];
   let nearRig: Vehicle | undefined;
@@ -263,6 +275,7 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
     if (!v.wreck && v.owner !== sim.me.id) continue;
     if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
     nearRig = v;
+    all.push(...torqueCandidates(sim, v));
     for (const src of sources) all.push(...fitCandidates(sim, v, src.thing, src.from));
   }
   const best = choose(all, p);
@@ -272,6 +285,80 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
     return { key: 'nowhere', seconds: 0, text: `Fit the ${name}`, blocked: 'nowhere free for it here (take the old one off first)', run: () => {} };
   }
   return undefined;
+}
+
+/** Has this got fixings still to torque? */
+function loose(ref: Fixed | null | undefined, slot: BoltSlot): boolean {
+  const n = BOLT_JOBS[slot].fixings?.count ?? 0;
+  return !!ref && ref.torqued !== undefined && ref.torqued < n;
+}
+
+/** Which front corner the brakes are worked on from: the one with its wheel off. */
+function caliperCorner(v: Vehicle): number {
+  return [0, 1].find((i) => !v.wheels[i]) ?? 0;
+}
+
+/**
+ * The torque moment, one fixing at a time, for everything fitted but not yet done up.
+ * Let go in the green: tight. Under it: loose (you'll feel it on the test drive). Past it:
+ * the thread strips and that one has to be done again.
+ */
+function torqueCandidates(sim: Sim, v: Vehicle): Candidate[] {
+  const out: Candidate[] = [];
+  const p = sim.me;
+  const at = (area: InspectArea) => sim.rigPoint(v, areaView(v, area).at);
+  const say = (text: string) => (p.said = { text, at: sim.state.clock });
+  const add = (ref: Fixed & { condition: number }, slot: BoltSlot, where: string, pos: { x: number; z: number }) => {
+    const fx = BOLT_JOBS[slot].fixings;
+    if (!fx) return;
+    const tool = BOLT_JOBS[slot].needs;
+    const done = ref.torqued ?? 0;
+    // Felt something loose on the drive: go round the fixings again, one loose one at a time.
+    if (!loose(ref, slot) && ref.felt && (ref.under ?? 0) > 0) {
+      out.push({
+        key: `${v.id}:retorque:${where}:${ref.under}`, x: pos.x, z: pos.z, order: -1, seconds: 0,
+        text: `Go round the ${where}${fx.names} again`,
+        blocked: sim.carrying(tool) ? undefined : `needs a ${ITEMS[tool].name.toLowerCase()}`,
+        run: () => {},
+        torque: (amount) => {
+          if (amount < 0.12) return;
+          if (amount > TORQUE.green[1]) return void say(`Too tight: stripped the thread on that ${fx.name}. Go again.`);
+          if (amount < TORQUE.green[0]) return void say(`Still not quite tight.`);
+          ref.under = (ref.under ?? 1) - 1;
+          if (!ref.under) delete ref.felt;
+          say(ref.under ? 'Tight. There’s another loose one.' : `All the ${fx.names} are tight now.`);
+          v.rev++;
+        },
+      });
+      return;
+    }
+    if (!loose(ref, slot)) return;
+    out.push({
+      key: `${v.id}:torque:${where}:${done}`, x: pos.x, z: pos.z, order: -1, seconds: 0,
+      text: `Torque the ${where}${fx.names} (${done + 1} of ${fx.count})`,
+      blocked: sim.carrying(tool) ? undefined : `needs a ${ITEMS[tool].name.toLowerCase()}`,
+      run: () => {},
+      torque: (amount) => {
+        if (amount < 0.12) return; // just a tap: nothing happened
+        if (amount > TORQUE.green[1]) {
+          ref.condition = Math.max(0, ref.condition - 0.03);
+          say(`Too tight: stripped the thread on that ${fx.name}. Back it off and go again.`);
+          return;
+        }
+        ref.torqued = done + 1;
+        if (amount < TORQUE.green[0]) {
+          ref.under = (ref.under ?? 0) + 1;
+          say(`That ${fx.name} isn't quite tight.`);
+        } else say(ref.torqued === fx.count ? `All ${fx.count} ${fx.names} done.` : 'Tight.');
+        v.rev++;
+      },
+    });
+  };
+  v.wheels.forEach((w, i) => w && add(w, 'wheel', `${CORNER_NAMES[i]} `, at(CORNERS[i])));
+  if (v.parts.battery) add(v.parts.battery, 'battery', 'battery ', partSpot(sim, v, 'battery'));
+  if (v.parts.exhaust) add(v.parts.exhaust, 'exhaust', '', partSpot(sim, v, 'exhaust'));
+  if (v.parts.caliper) add(v.parts.caliper, 'caliper', '', at(CORNERS[caliperCorner(v)]));
+  return out;
 }
 
 function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' | 'bag'): Candidate[] {
@@ -288,11 +375,13 @@ function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' |
     if (from === 'hands') p.hands = undefined;
     else p.bag.splice(p.bag.indexOf(thing), 1);
   };
-  const part = (): PartRef => ({ def: thing.def as PartRef['def'], condition: thing.condition, charge: thing.charge, seized: thing.seized, holed: thing.holed });
+  // Fitted hand-tight: each fixing still needs torquing (see torqueCandidates).
+  const fx = BOLT_JOBS[slot].fixings?.count ? { torqued: 0, under: 0 } : {};
+  const part = (): PartRef => ({ def: thing.def as PartRef['def'], condition: thing.condition, charge: thing.charge, seized: thing.seized, holed: thing.holed, ...fx });
   // Fitting order at a front corner: pads, then caliper, then the wheel over them.
   const order = { brakePads: 0, caliper: 1, wheel: 2, battery: 0, exhaust: 0 }[slot];
   const add = (key: string, text: string, pos: { x: number; z: number }, run: () => void, blocked = missing) =>
-    out.push({ key: `${v.id}:fit:${key}`, text: text + fromText, seconds: BOLT_JOBS[slot].seconds, blocked, run, order, ...pos });
+    out.push({ key: `${v.id}:fit:${key}`, text: text + fromText, seconds: BOLT_JOBS[slot].seconds, fixings: BOLT_JOBS[slot].fixings, fitting: true, blocked, run, order, ...pos });
 
   switch (slot) {
     case 'wheel': {
@@ -303,10 +392,11 @@ function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' |
         if (w) return;
         const fits = wheel.boltPattern === hub;
         add(`wheel${i}`, `Bolt the ${name} on the ${CORNER_NAMES[i]} hub`, at(CORNERS[i]), () => {
-          v.wheels[i] = { def: thing.def as ModuleId, condition: thing.condition, paint: thing.paint };
+          v.wheels[i] = { def: thing.def as ModuleId, condition: thing.condition, paint: thing.paint, ...fx };
           takeIt();
           v.rev++;
-        }, fits ? missing : `it's ${studs(wheel.boltPattern)}, the hub is ${studs(hub)}`);
+        }, !fits ? `it's ${studs(wheel.boltPattern)}, the hub is ${studs(hub)}`
+          : i < 2 && i === caliperCorner(v) && loose(v.parts.caliper, 'caliper') ? 'torque the caliper bolts first' : missing);
       });
       break;
     }

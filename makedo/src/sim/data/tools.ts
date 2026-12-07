@@ -29,7 +29,29 @@ export type SalvageSlot = 'wheel' | 'battery' | 'exhaust' | 'brakePads' | 'calip
 export interface SalvageJob {
   needs: ItemId;
   seconds: number;
+  /** The fixings that hold it on (four wheel nuts), undone one after another as you hold. */
+  fixings?: Fixings;
 }
+
+export interface Fixings {
+  count: number;
+  name: string;
+  names: string;
+}
+
+/**
+ * The torque moment: after fitting a part, each fixing is tightened by holding E while a
+ * marker climbs, and letting go in the green zone. `seconds` is how long it takes to reach
+ * `strip` (too tight: the thread strips). Under the green it's loose (the test drive shows it).
+ */
+export interface TorqueDef {
+  seconds: number;
+  green: [number, number];
+  strip: number;
+  /** The wider zone for the relaxed torque setting (accessibility). */
+  relaxedGreen: [number, number];
+}
+export const TORQUE = base.torque as TorqueDef;
 
 export const SALVAGE_JOBS = { ...base.salvage } as Record<SalvageSlot, SalvageJob>;
 

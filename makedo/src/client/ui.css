@@ -744,3 +744,35 @@ body.touch .inspect li {
   margin: 8px auto 0 !important;
   font-size: 0.85em;
 }
+
+/* The torque moment: hold while the marker climbs, let go in the green zone. */
+.work .fuel-bar {
+  position: relative;
+}
+.torque-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--sage);
+}
+.torque-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--ink);
+}
+.said {
+  position: absolute;
+  bottom: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 340px;
+  text-align: center;
+  font-weight: 600;
+}
+body.touch .said {
+  bottom: 250px;
+  max-width: 70%;
+}

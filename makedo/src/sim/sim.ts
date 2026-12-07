@@ -3,9 +3,9 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, wheelDef } from './rig';
+import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
-import { HEAVY_IN_HANDS } from './data/tools';
+import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
@@ -271,6 +271,7 @@ export class Sim {
       else {
         const driver = s.players.find((p) => p.inVehicle === v.id);
         this.controlVehicle(v, driver && this.controls.get(driver.id)!.drive, dt);
+        if (driver && Math.abs(v.speed ?? 0) > 4) feelLoose(v);
       }
     }
     this.physics.step();
@@ -424,7 +425,9 @@ export class Sim {
     }
 
     // Bicycle-model turning. Less lock at speed so it stays steady on the A-road.
-    const lock = v.steer * m.maxSteer / (1 + Math.abs(vF) / 9);
+    // A loose wheel shakes the steering, more the faster you go: the test drive finds missed nuts.
+    const shake = wheelLooseness(v) * 0.018 * Math.sin(this.time * (4 + Math.abs(vF) * 0.8)) * Math.min(1, Math.abs(vF) / 4);
+    const lock = (v.steer + shake) * m.maxSteer / (1 + Math.abs(vF) / 9);
     const yawRate = (-vF * Math.tan(lock)) / m.wheelbase;
     const av = body.angvel().y;
     body.setAngvel({ x: 0, y: av + (yawRate - av) * load.steerHold, z: 0 }, true);
@@ -764,6 +767,28 @@ export class Sim {
       if (pressed && (!p.tool || p.inVehicle)) this.interact();
       return;
     }
+    // The torque moment: hold while the marker climbs, let go in the green.
+    if (target.torque) {
+      const job = this.c.job?.key === target.key ? this.c.job : undefined;
+      if (!this.c.useHeld || this.c.needRelease || target.blocked) {
+        if (job && !this.c.useHeld) target.torque(job.seconds / TORQUE.seconds);
+        this.c.job = undefined;
+        p.work = undefined;
+        return;
+      }
+      if (!job) this.c.job = { key: target.key, seconds: 0 };
+      this.c.job!.seconds += dt;
+      const amount = this.c.job!.seconds / TORQUE.seconds;
+      const top = TORQUE.strip * 1.1; // the bar runs a little past the stripping point
+      p.work = { text: target.text, progress: Math.min(1, amount / top), zone: [TORQUE.green[0] / top, TORQUE.green[1] / top] };
+      if (amount >= TORQUE.strip) {
+        target.torque(amount);
+        this.c.job = undefined;
+        p.work = undefined;
+        this.c.needRelease = true;
+      }
+      return;
+    }
     if (!this.c.useHeld || this.c.needRelease || target.blocked) {
       this.c.job = undefined;
       p.work = undefined;
@@ -778,7 +803,11 @@ export class Sim {
     }
     if (this.c.job?.key !== target.key) this.c.job = { key: target.key, seconds: 0 };
     this.c.job.seconds += dt;
-    p.work = { text: target.text, progress: Math.min(1, this.c.job.seconds / target.seconds) };
+    const progress = Math.min(1, this.c.job.seconds / target.seconds);
+    // Hold to undo: the fixings come out one after another ("2 of 4 wheel nuts out").
+    const fx = target.fixings;
+    const text = fx ? `${target.text}: ${Math.min(fx.count, Math.floor(progress * fx.count + 0.001))} of ${fx.count} ${fx.names} ${target.fitting ? 'in' : 'out'}` : target.text;
+    p.work = { text, progress };
     if (this.c.job.seconds >= target.seconds) {
       target.run();
       this.c.job = undefined;

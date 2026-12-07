@@ -8,7 +8,7 @@
 //   packs/<id>/parts.json     batteries, exhausts, brake parts
 //   packs/<id>/mods.json      bolt-on mods (front, roof, rear, body, cabin)
 //   packs/<id>/stations.json  work stations
-//   packs/<id>/jobs.json      { salvage, bolt, weld, heaps }: times, tools and yields
+//   packs/<id>/jobs.json      { salvage, bolt, weld, heaps, torque }: times, tools, fixings, yields
 //   packs/<id>/sizes.json     { items, partSlots }: how big loose pieces are
 //
 // Packs are applied in order at start-up, before the world is made, so later packs win.
@@ -19,7 +19,7 @@ import { ITEMS, type ItemDef } from './data/items';
 import { MODS, MODULES, PARTS, type ModDef, type ModuleDef, type PartDef } from './data/modules';
 import { ITEM_SIZES, PART_SIZES, type PieceSize } from './data/sizes';
 import { STATIONS, type StationData } from './data/stations';
-import { BOLT_JOBS, HEAPS, SALVAGE_JOBS, WELD_JOBS, type HeapDef, type SalvageJob } from './data/tools';
+import { BOLT_JOBS, HEAPS, SALVAGE_JOBS, TORQUE, WELD_JOBS, type HeapDef, type SalvageJob, type TorqueDef } from './data/tools';
 
 export interface PackInfo {
   id: string;
@@ -40,6 +40,7 @@ export interface ContentPack {
     bolt?: Record<string, SalvageJob>;
     weld?: Record<string, { scrap: number; seconds: number }>;
     heaps?: Record<string, HeapDef>;
+    torque?: Partial<TorqueDef>;
   };
   sizes?: { items?: Record<string, PieceSize>; partSlots?: Record<string, PieceSize> };
 }
@@ -62,6 +63,7 @@ export function applyPack(pack: ContentPack) {
   Object.assign(BOLT_JOBS, pack.jobs?.bolt);
   Object.assign(WELD_JOBS, pack.jobs?.weld);
   Object.assign(HEAPS, pack.jobs?.heaps);
+  Object.assign(TORQUE, pack.jobs?.torque);
   Object.assign(ITEM_SIZES, pack.sizes?.items);
   Object.assign(PART_SIZES, pack.sizes?.partSlots);
   loadedPacks.push(pack.info);

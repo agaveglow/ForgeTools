@@ -111,7 +111,20 @@ export interface Plot {
 }
 
 /** One module bolted to a rig: which kind, how worn, and its paint (panels rarely match). */
-export interface ModuleRef {
+/**
+ * How well something bolted on is held. Missing fields mean fully tight (as everything in
+ * the world starts). A part you've just fitted is hand-tight until you torque each fixing.
+ */
+export interface Fixed {
+  /** How many of its fixings have been torqued. */
+  torqued?: number;
+  /** How many of those were left too loose: the test drive shows it. */
+  under?: number;
+  /** You've driven on it and felt it's loose, so you know to go round it again. */
+  felt?: boolean;
+}
+
+export interface ModuleRef extends Fixed {
   def: ModuleId;
   /** 0 (scrap) to 1 (like new). */
   condition: number;
@@ -119,7 +132,7 @@ export interface ModuleRef {
 }
 
 /** A small part (battery, exhaust, brakes). */
-export interface PartRef {
+export interface PartRef extends Fixed {
   def: PartId;
   /** 0 (scrap) to 1 (like new). For brake pads this is how much pad is left. */
   condition: number;
@@ -281,8 +294,13 @@ export interface PlayerState {
   hands?: CarriedItem;
   /** The DIY tool you have out, if any. */
   tool?: ToolId;
-  /** A held job in progress, for the HUD's progress bar. */
-  work?: { text: string; progress: number };
+  /**
+   * A held job in progress, for the HUD's progress bar. For the torque moment, `zone` is the
+   * green part of the bar (both 0 to 1 along it) and `progress` is the marker.
+   */
+  work?: { text: string; progress: number; zone?: [number, number] };
+  /** A short message about what just happened ("Tight." / "Stripped it!"), with the sim time it was said. */
+  said?: { text: string; at: number };
   /** This player's job notebook: everything they've found by inspecting. */
   notebook: NoteEntry[];
 }

@@ -2,15 +2,30 @@
   "salvage": {
     "wheel": {
       "needs": "wheelBrace",
-      "seconds": 3
+      "seconds": 3,
+      "fixings": {
+        "count": 4,
+        "name": "wheel nut",
+        "names": "wheel nuts"
+      }
     },
     "battery": {
       "needs": "socketSet",
-      "seconds": 2
+      "seconds": 2,
+      "fixings": {
+        "count": 2,
+        "name": "clamp bolt",
+        "names": "clamp bolts"
+      }
     },
     "exhaust": {
       "needs": "socketSet",
-      "seconds": 4
+      "seconds": 4,
+      "fixings": {
+        "count": 3,
+        "name": "exhaust bolt",
+        "names": "exhaust bolts"
+      }
     },
     "brakePads": {
       "needs": "socketSet",
@@ -18,7 +33,12 @@
     },
     "caliper": {
       "needs": "socketSet",
-      "seconds": 3
+      "seconds": 3,
+      "fixings": {
+        "count": 2,
+        "name": "caliper bolt",
+        "names": "caliper bolts"
+      }
     },
     "body": {
       "needs": "socketSet",
@@ -28,15 +48,30 @@
   "bolt": {
     "wheel": {
       "needs": "wheelBrace",
-      "seconds": 3
+      "seconds": 3,
+      "fixings": {
+        "count": 4,
+        "name": "wheel nut",
+        "names": "wheel nuts"
+      }
     },
     "battery": {
       "needs": "socketSet",
-      "seconds": 2
+      "seconds": 2,
+      "fixings": {
+        "count": 2,
+        "name": "clamp bolt",
+        "names": "clamp bolts"
+      }
     },
     "exhaust": {
       "needs": "socketSet",
-      "seconds": 4
+      "seconds": 4,
+      "fixings": {
+        "count": 3,
+        "name": "exhaust bolt",
+        "names": "exhaust bolts"
+      }
     },
     "brakePads": {
       "needs": "socketSet",
@@ -44,7 +79,12 @@
     },
     "caliper": {
       "needs": "socketSet",
-      "seconds": 3
+      "seconds": 3,
+      "fixings": {
+        "count": 2,
+        "name": "caliper bolt",
+        "names": "caliper bolts"
+      }
     }
   },
   "weld": {
@@ -76,5 +116,17 @@
       "count": 5,
       "seconds": 1.5
     }
+  },
+  "torque": {
+    "seconds": 2.0,
+    "green": [
+      0.6,
+      0.85
+    ],
+    "strip": 1.0,
+    "relaxedGreen": [
+      0.5,
+      0.92
+    ]
   }
 }
