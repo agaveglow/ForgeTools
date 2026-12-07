@@ -8,7 +8,7 @@ import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
 import { TouchControls } from './touch';
-import { VOXEL_LOOK, voxelize } from './voxel';
+import { VOXEL_LOOK, voxelize, workDetail } from './voxel';
 import { InspectView, notebookHtml } from './inspectView';
 import { ThingsView } from './thingsView';
 import { TOOLS, TOOL_ORDER } from '../sim/data/tools';
@@ -353,6 +353,8 @@ async function start() {
     camera.lookAt(target);
     // Inspect mode takes the camera in close to one area of the rig.
     const inspecting = inspect.active && inspect.update(camera, dt);
+    // Voxel look: the rig you're working on shows its parts in finer cubes.
+    if (VOXEL_LOOK) for (const vv of view.vehicles) workDetail(vv.object, inspecting && inspect.vehicleId === vv.vehicle.id);
     if (inspecting) playerObj.visible = false; // you'd only be in the way of the close-up
 
     // Roofs vanish while you're inside.

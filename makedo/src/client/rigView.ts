@@ -17,6 +17,7 @@ export interface RigObject {
 export function buildRig(v: Vehicle): RigObject {
   const g = new THREE.Group();
   const body = new THREE.Group(); // everything that sags when a wheel is missing
+  body.userData.sag = true; // the voxel look straightens this, so cubes don't stair-step
   g.add(body);
   const f = frameDef(v.frame);
   const stats = rigStats(v);
