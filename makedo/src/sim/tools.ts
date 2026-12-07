@@ -387,7 +387,7 @@ function grabTarget(sim: Sim): ToolTarget | undefined {
       key: 'putdown', seconds: 0, text: `Put down the ${thingName(held.def)}`,
       run: () => {
         p.hands = undefined;
-        sim.dropNear(held, { x: p.x + Math.sin(p.rot) * 0.8, z: p.z + Math.cos(p.rot) * 0.8 }, 0);
+        sim.dropNear(held, { x: p.x + Math.sin(p.rot) * 0.8, z: p.z + Math.cos(p.rot) * 0.8 }, 0, 0.6);
       },
     };
   }

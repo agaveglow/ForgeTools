@@ -39,7 +39,8 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - [x] The voxel look is the default (7 Dec); `?look=clear` shows the old look. Art direction updated in CLAUDE.md.
 - [x] Director's note: the ground must not look like Minecraft. Ground is smooth rolling hills again, with soft colour patches and blemishes; only things are cubes.
 - [ ] Rigs and wrecks built as real voxel parts (not converted boxes), so cutting a panel off removes those cubes.
-- [ ] Physics on loose pieces: salvaged parts and cut-off chunks tumble and stack (Rapier is already in the game).
+- [x] Physics on loose pieces, first pass (7 Dec): anything salvaged, pulled off a heap or put down pops off, falls, bounces, tumbles and settles flat. Worked out in the sim (`piecesStep`), the same for every player.
+- [ ] Physics, next: pieces knock into each other and stack; push them about by walking into them; heavy ones need Grab.
 - [ ] Phones: check load time and frame rate on a real phone; a quality setting with bigger cubes for slower phones.
 - [ ] Later, maybe PC-only at first: small-block destruction everywhere.
 

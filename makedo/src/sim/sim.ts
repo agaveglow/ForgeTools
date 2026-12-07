@@ -161,6 +161,7 @@ export class Sim {
       this.interact();
     }
     this.useStep(dt);
+    this.piecesStep(dt);
     if (this.wantTow) {
       this.wantTow = false;
       this.toggleTow();
@@ -686,20 +687,68 @@ export class Sim {
   }
 
   /** Leave something on the ground near a spot, a step towards you so it's not under the rig. */
-  dropNear(thing: CarriedItem, at: { x: number; z: number }, step = 0.9) {
+  /**
+   * Put something down near `at`: it pops off from waist height (`from` metres up), flies a
+   * short way towards you, then falls, bounces and tumbles until it settles (see piecesStep).
+   */
+  dropNear(thing: CarriedItem, at: { x: number; z: number }, step = 0.9, from = 0.8) {
     const p = this.state.player;
     const dx = p.x - at.x;
     const dz = p.z - at.z;
     const d = Math.hypot(dx, dz) || 1;
     const k = this.dropCount++;
     const jitter = 0.35 * Math.sin(k * 2.4);
+    const tx = at.x + (dx / d) * Math.min(step, d) - (dz / d) * jitter;
+    const tz = at.z + (dz / d) * Math.min(step, d) + (dx / d) * jitter;
+    // Aim to land about where it always used to, after a short hop.
+    const t = 0.5;
+    const wobble = (n: number) => Math.sin(k * n) * 4; // the same every time, so every player sees it the same
     this.state.world.pieces.push({
       id: `piece-${k}`,
       thing,
-      x: at.x + (dx / d) * Math.min(step, d) - (dz / d) * jitter,
-      z: at.z + (dz / d) * Math.min(step, d) + (dx / d) * jitter,
+      x: at.x,
+      z: at.z,
       rot: k * 1.7,
+      y: this.groundY(at.x, at.z) + from,
+      vel: [(tx - at.x) / t, 1.6, (tz - at.z) / t],
+      spin: [wobble(1.3), wobble(2.9) * 0.5, wobble(3.7)],
+      tilt: [0, 0],
     });
+  }
+
+  /** Loose pieces in the air: gravity, a bounce or two, a slide, then they settle lying on a face. */
+  private piecesStep(dt: number) {
+    for (const pc of this.state.world.pieces) {
+      if (!pc.vel) continue;
+      const v = pc.vel;
+      const s = pc.spin ?? [0, 0, 0];
+      const tilt = pc.tilt ?? [0, 0];
+      v[1] -= RULES.gravity * dt;
+      pc.x += v[0] * dt;
+      pc.y = (pc.y ?? 0) + v[1] * dt;
+      pc.z += v[2] * dt;
+      pc.rot += s[1] * dt;
+      tilt[0] += s[0] * dt;
+      tilt[1] += s[2] * dt;
+      pc.tilt = tilt;
+      const ground = this.groundY(pc.x, pc.z);
+      if (pc.y > ground) continue;
+      pc.y = ground;
+      if (v[1] < -1.2) {
+        // Bounce: lose most of the speed and spin each time it hits.
+        v[1] = -v[1] * 0.3;
+        v[0] *= 0.5;
+        v[2] *= 0.5;
+        pc.spin = [s[0] * 0.45, s[1] * 0.6, s[2] * 0.45];
+        continue;
+      }
+      // Settle lying flat, right way up or upside down (a plank never ends up standing on its end).
+      const flat = (a: number) => Math.round(a / Math.PI) * Math.PI;
+      pc.tilt = [flat(tilt[0]), flat(tilt[1])];
+      delete pc.vel;
+      delete pc.spin;
+      delete pc.y;
+    }
   }
 
   bagCapacity(): number {

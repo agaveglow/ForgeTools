@@ -119,6 +119,32 @@ function heapObject(h: Heap): THREE.Object3D {
   return g;
 }
 
+const corner = new THREE.Vector3();
+/**
+ * Models have their bottom at y = 0. Turned onto a side, part of one would dip below the
+ * ground: this is how far to lift it so its lowest corner just touches.
+ */
+function lowestCorner(o: THREE.Object3D): number {
+  let box = o.userData.box as THREE.Box3 | undefined;
+  if (!box) {
+    // Measured once, unturned.
+    const r = o.rotation.clone();
+    o.rotation.set(0, 0, 0);
+    o.position.set(0, 0, 0);
+    o.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(o, false);
+    o.userData.box = box;
+    o.rotation.copy(r);
+  }
+  const q = new THREE.Quaternion().setFromEuler(o.rotation);
+  let low = Infinity;
+  for (let i = 0; i < 8; i++) {
+    corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyQuaternion(q);
+    low = Math.min(low, corner.y);
+  }
+  return -low;
+}
+
 export class ThingsView {
   private pieces = new Map<string, THREE.Object3D>();
   private heaps = new Map<string, { left: number; obj: THREE.Object3D }>();
@@ -136,12 +162,16 @@ export class ThingsView {
     const live = new Set<string>();
     for (const pc of world.pieces) {
       live.add(pc.id);
-      if (this.pieces.has(pc.id)) continue;
-      const o = look(thingObject(pc.thing));
-      o.position.set(pc.x, this.sim.groundY(pc.x, pc.z), pc.z);
-      o.rotation.y = pc.rot;
-      this.scene.add(o);
-      this.pieces.set(pc.id, o);
+      let o = this.pieces.get(pc.id);
+      if (!o) {
+        o = look(thingObject(pc.thing));
+        o.rotation.order = 'YXZ';
+        this.scene.add(o);
+        this.pieces.set(pc.id, o);
+      }
+      // Follow the sim: flying and tumbling, or lying where it settled.
+      o.rotation.set(pc.tilt?.[0] ?? 0, pc.rot, pc.tilt?.[1] ?? 0);
+      o.position.set(pc.x, (pc.y ?? this.sim.groundY(pc.x, pc.z)) + lowestCorner(o), pc.z);
     }
     for (const [id, o] of this.pieces) {
       if (live.has(id)) continue;

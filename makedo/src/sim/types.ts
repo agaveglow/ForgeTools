@@ -232,6 +232,12 @@ export interface Piece {
   x: number;
   z: number;
   rot: number;
+  /** While it's falling or tumbling: height of its base, speed (m/s) and spin (rad/s). Gone once it settles. */
+  y?: number;
+  vel?: [number, number, number];
+  spin?: [number, number, number];
+  /** How it's lying: tipped forward/back (x) and onto its side (z), radians. */
+  tilt?: [number, number];
 }
 
 /** A junk heap you can pull materials out of with the salvage tool. */
