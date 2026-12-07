@@ -4,27 +4,17 @@
 
 import { isModuleId, isPartId, type CarryId } from './items';
 import { MODULES, PARTS, type WheelDef } from './modules';
+import base from '../../../packs/base/sizes.json';
 
 export interface PieceSize {
   r: number;
   h: number;
 }
 
-const ITEM_SIZES: Record<string, PieceSize> = {
-  fuelCan: { r: 0.2, h: 0.42 },
-  foodCrate: { r: 0.25, h: 0.3 },
-  scrapBundle: { r: 0.33, h: 0.22 },
-  timber: { r: 0.55, h: 0.16 },
-  strap: { r: 0.25, h: 0.03 },
-  buzzWelder: { r: 0.3, h: 0.38 },
-};
+/** By item id, and by part slot (packs/base/sizes.json). */
+export const ITEM_SIZES: Record<string, PieceSize> = { ...base.items };
 
-const PART_SIZES: Record<string, PieceSize> = {
-  battery: { r: 0.2, h: 0.24 },
-  exhaust: { r: 0.6, h: 0.18 },
-  caliper: { r: 0.1, h: 0.14 },
-  brakePads: { r: 0.09, h: 0.07 },
-};
+export const PART_SIZES: Record<string, PieceSize> = { ...base.partSlots };
 
 export function pieceSize(id: CarryId): PieceSize {
   if (isModuleId(id)) {

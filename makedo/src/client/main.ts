@@ -5,6 +5,7 @@ import { carryDef } from '../sim/data/items';
 import { rigStats, type RigProblem } from '../sim/rig';
 import type { CarriedItem } from '../sim/types';
 import { RULES, Sim, clockParts } from '../sim/sim';
+import { applyPack, readPack } from '../sim/content';
 import { shared } from './clearLine';
 import { Input } from './input';
 import { QUALITY_NAMES, loadQuality, qualitySettings, saveQuality, type QualityLevel } from './quality';
@@ -63,6 +64,34 @@ function bagHtml(bag: CarriedItem[], weight: number, capacity: number) {
     <ul>${rows || '<li class="note">Empty</li>'}</ul>`;
 }
 
+/**
+ * Mod packs: any listed in packs/index.json (an array of folder names under public/packs/),
+ * plus any named in the address, e.g. ?packs=example. Applied before the world is made.
+ */
+async function loadModPacks() {
+  const read = (id: string) => async (name: string) => {
+    const r = await fetch(`packs/${id}/${name}`).catch(() => undefined);
+    // A missing file is fine (some web servers answer with the game's page instead of "not found").
+    return r?.ok && r.headers.get('content-type')?.includes('json') ? r.text() : undefined;
+  };
+  let ids: string[] = [];
+  try {
+    const r = await fetch('packs/index.json');
+    if (r.ok) ids = await r.json();
+  } catch {
+    // No list: just the base game.
+  }
+  const fromUrl = new URLSearchParams(location.search).get('packs');
+  if (fromUrl) ids.push(...fromUrl.split(',').filter(Boolean));
+  for (const id of ids) {
+    try {
+      applyPack(await readPack(read(id)));
+    } catch (e) {
+      console.warn(`Pack "${id}" didn't load:`, e);
+    }
+  }
+}
+
 async function start() {
   // Make sure the sign font is ready before signs are painted.
   try {
@@ -74,6 +103,7 @@ async function start() {
     // Fall back to the default font.
   }
 
+  await loadModPacks();
   const sim = await Sim.create(SEED);
   const app = document.getElementById('app')!;
 

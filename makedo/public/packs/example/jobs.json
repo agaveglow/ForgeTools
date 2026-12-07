@@ -1,0 +1,6 @@
+{
+  "heaps": {
+    "scrap": { "name": "deep scrap heap", "gives": "scrapBundle", "count": 12, "seconds": 1 },
+    "seats": { "name": "pile of old car seats", "gives": "copperWire", "count": 5, "seconds": 1.5 }
+  }
+}

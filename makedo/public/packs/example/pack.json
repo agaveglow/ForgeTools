@@ -1,0 +1,6 @@
+{
+  "id": "example",
+  "name": "Example mod: deep heaps",
+  "version": "0.1.0",
+  "description": "Shows how a mod pack works: scrap heaps give twice as much, pulling from them is quicker, and copper wire (a new item) turns up in the seat pile."
+}

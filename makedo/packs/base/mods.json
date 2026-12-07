@@ -1,0 +1,22 @@
+{
+  "antennaMast": {
+    "slot": "roof",
+    "name": "Antenna mast"
+  },
+  "scaffoldRack": {
+    "slot": "roof",
+    "name": "Scaffold-pole roof rack"
+  },
+  "cableTiedLights": {
+    "slot": "front",
+    "name": "Cable-tied spotlights"
+  },
+  "bullBar": {
+    "slot": "front",
+    "name": "Bull bar"
+  },
+  "sidePlate": {
+    "slot": "body",
+    "name": "Bolted-on side plate"
+  }
+}

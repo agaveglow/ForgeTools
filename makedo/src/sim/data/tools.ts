@@ -1,7 +1,9 @@
-// The DIY build tools, and what each salvage job needs. All data: the rules that use
+// The DIY build tools, and what each salvage job needs. The job numbers are in
+// packs/base/jobs.json: the rules that use
 // it are in sim/tools.ts. Times are seconds of holding E (first guesses, to tune).
 
 import type { ItemId } from './items';
+import base from '../../../packs/base/jobs.json';
 
 export type ToolId = 'salvage' | 'grab' | 'weld' | 'bolt';
 
@@ -29,32 +31,15 @@ export interface SalvageJob {
   seconds: number;
 }
 
-export const SALVAGE_JOBS: Record<SalvageSlot, SalvageJob> = {
-  wheel: { needs: 'wheelBrace', seconds: 3 },
-  battery: { needs: 'socketSet', seconds: 2 },
-  exhaust: { needs: 'socketSet', seconds: 4 },
-  brakePads: { needs: 'socketSet', seconds: 2 },
-  caliper: { needs: 'socketSet', seconds: 3 },
-  // Cutting one panel out of a wreck's body shell (it takes BODY_SCRAP cuts to strip it).
-  body: { needs: 'socketSet', seconds: 2.5 },
-};
+export const SALVAGE_JOBS = { ...base.salvage } as Record<SalvageSlot, SalvageJob>;
 
 /** Fitting is the same work as taking off, in reverse (later: plus a torque moment). */
 export type BoltSlot = Exclude<SalvageSlot, 'body'>;
-export const BOLT_JOBS: Record<BoltSlot, SalvageJob> = {
-  wheel: { needs: 'wheelBrace', seconds: 3 },
-  battery: { needs: 'socketSet', seconds: 2 },
-  exhaust: { needs: 'socketSet', seconds: 4 },
-  brakePads: { needs: 'socketSet', seconds: 2 },
-  caliper: { needs: 'socketSet', seconds: 3 },
-};
+export const BOLT_JOBS = { ...base.bolt } as Record<BoltSlot, SalvageJob>;
 
 /** Welding jobs: how much scrap each burns and how long it takes. */
 export type WeldJob = 'patchExhaust' | 'sidePlate';
-export const WELD_JOBS: Record<WeldJob, { scrap: number; seconds: number }> = {
-  patchExhaust: { scrap: 1, seconds: 5 },
-  sidePlate: { scrap: 2, seconds: 8 },
-};
+export const WELD_JOBS = { ...base.weld } as Record<WeldJob, { scrap: number; seconds: number }>;
 
 /**
  * Breaking up a wreck's body shell: each hold of Salvage cuts one hole and a scrap bundle
@@ -73,11 +58,7 @@ export interface HeapDef {
   seconds: number;
 }
 
-export const HEAPS: Record<HeapKind, HeapDef> = {
-  scrap: { name: 'scrap heap', gives: 'scrapBundle', count: 6, seconds: 2 },
-  pallets: { name: 'pallet stack', gives: 'timber', count: 4, seconds: 2 },
-  seats: { name: 'pile of old car seats', gives: 'strap', count: 5, seconds: 1.5 },
-};
+export const HEAPS = { ...base.heaps } as Record<HeapKind, HeapDef>;
 
 /** Anything heavier than this goes in your hands, not your bag (kg). */
 export const BAG_ITEM_LIMIT = 8;

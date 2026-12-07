@@ -287,6 +287,8 @@ export interface PlayerState {
 
 export interface GameState {
   world: World;
+  /** Content packs this world was made with, in order (base first). */
+  packs: string[];
   /** Everyone in this world. Single-player has one; co-op adds more. */
   players: PlayerState[];
   /** Game clock in in-game hours since the start of day 1 (8.0 = 08:00 on day 1). */

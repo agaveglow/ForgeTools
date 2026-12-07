@@ -1,0 +1,80 @@
+{
+  "salvage": {
+    "wheel": {
+      "needs": "wheelBrace",
+      "seconds": 3
+    },
+    "battery": {
+      "needs": "socketSet",
+      "seconds": 2
+    },
+    "exhaust": {
+      "needs": "socketSet",
+      "seconds": 4
+    },
+    "brakePads": {
+      "needs": "socketSet",
+      "seconds": 2
+    },
+    "caliper": {
+      "needs": "socketSet",
+      "seconds": 3
+    },
+    "body": {
+      "needs": "socketSet",
+      "seconds": 2.5
+    }
+  },
+  "bolt": {
+    "wheel": {
+      "needs": "wheelBrace",
+      "seconds": 3
+    },
+    "battery": {
+      "needs": "socketSet",
+      "seconds": 2
+    },
+    "exhaust": {
+      "needs": "socketSet",
+      "seconds": 4
+    },
+    "brakePads": {
+      "needs": "socketSet",
+      "seconds": 2
+    },
+    "caliper": {
+      "needs": "socketSet",
+      "seconds": 3
+    }
+  },
+  "weld": {
+    "patchExhaust": {
+      "scrap": 1,
+      "seconds": 5
+    },
+    "sidePlate": {
+      "scrap": 2,
+      "seconds": 8
+    }
+  },
+  "heaps": {
+    "scrap": {
+      "name": "scrap heap",
+      "gives": "scrapBundle",
+      "count": 6,
+      "seconds": 2
+    },
+    "pallets": {
+      "name": "pallet stack",
+      "gives": "timber",
+      "count": 4,
+      "seconds": 2
+    },
+    "seats": {
+      "name": "pile of old car seats",
+      "gives": "strap",
+      "count": 5,
+      "seconds": 1.5
+    }
+  }
+}

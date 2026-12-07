@@ -10,6 +10,7 @@ import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
+import { loadedPacks } from './content';
 import type { Action, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
@@ -124,7 +125,7 @@ export class Sim {
 
   private constructor(seed: number) {
     const world = generateWorld(seed);
-    this.state = { world, players: [], clock: RULES.startHour };
+    this.state = { world, packs: loadedPacks.map((p) => p.id), players: [], clock: RULES.startHour };
     this.statics = buildStaticColliders(world);
     this.physics = new Physics(world, this.statics, RULES.dt);
     this.addPlayer(LOCAL_PLAYER);
