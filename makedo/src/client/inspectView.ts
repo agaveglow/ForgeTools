@@ -74,7 +74,7 @@ export class InspectView {
   open(camera: THREE.Camera) {
     const v = this.sim.inspectTarget();
     if (!v) return;
-    const p = this.sim.state.player;
+    const p = this.sim.player();
     const tmp = new THREE.Vector3();
     let best = 0;
     let bestD = Infinity;
@@ -187,7 +187,7 @@ export class InspectView {
     const kb = (c: Parameters<InspectView['keyLabel']>[0]) => `<kbd>${this.keyLabel(c)}</kbd>`;
     const rows = areaChecks(area)
       .map((c, i) => {
-        const note = this.sim.state.notebook.find((e) => e.vehicle === v.id && e.area === area && e.check === c);
+        const note = this.sim.player().notebook.find((e) => e.vehicle === v.id && e.area === area && e.check === c);
         const tool = missingTool(c, (id) => this.sim.carrying(id));
         const mark = note ? (note.problem ? '<span class="mark bad">&#10005;</span>' : '<span class="mark ok">&#10003;</span>') : '<span class="mark"></span>';
         const sel = i === this.checkIdx;

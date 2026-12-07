@@ -33,7 +33,7 @@ const CORNER_NAMES = ['front-left', 'front-right', 'rear-left', 'rear-right'];
 
 /** What the tool you have out would do right now, if anything. */
 export function findToolTarget(sim: Sim): ToolTarget | undefined {
-  const p = sim.state.player;
+  const p = sim.me;
   if (p.inVehicle) return undefined;
   switch (p.tool) {
     case 'salvage':
@@ -76,7 +76,7 @@ interface Candidate extends ToolTarget {
 function partSpot(sim: Sim, v: Vehicle, slot: 'battery' | 'exhaust') {
   const s = rigStats(v);
   if (slot === 'battery') return sim.rigPoint(v, { x: 0, z: s.length / 2 - 0.2 });
-  const p = sim.state.player;
+  const p = sim.me;
   // Which side of the rig you're on: the rig's +X is its left.
   const side = Math.sign((p.x - v.x) * Math.cos(v.rot) - (p.z - v.z) * Math.sin(v.rot)) || 1;
   return sim.rigPoint(v, { x: side * (s.width / 2), z: -0.4 });
@@ -183,7 +183,7 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
  */
 function nextCut(sim: Sim, v: Vehicle) {
   const st = rigStats(v);
-  const p = sim.state.player;
+  const p = sim.me;
   // You, in the rig's own space.
   const c = Math.cos(v.rot);
   const s = Math.sin(v.rot);
@@ -212,11 +212,11 @@ function nextCut(sim: Sim, v: Vehicle) {
 }
 
 function salvageTarget(sim: Sim): ToolTarget | undefined {
-  const p = sim.state.player;
+  const p = sim.me;
   const all: Candidate[] = [];
   for (const v of sim.state.world.vehicles) {
     // Wrecks, and your own rig (to swap its parts). Never someone else's.
-    if (!v.wreck && v.owner !== 'player') continue;
+    if (!v.wreck && v.owner !== sim.me.id) continue;
     if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
     all.push(...rigCandidates(sim, v));
   }
@@ -250,7 +250,7 @@ function slotOf(t: CarriedItem): BoltSlot | undefined {
  * the caliper. Wheels must match the hub's stud pattern.
  */
 function boltTarget(sim: Sim): ToolTarget | undefined {
-  const p = sim.state.player;
+  const p = sim.me;
   // What you could fit: your hands first, then anything bolt-on in your bag.
   const sources: { thing: CarriedItem; from: 'hands' | 'bag' }[] = [];
   if (p.hands && slotOf(p.hands)) sources.push({ thing: p.hands, from: 'hands' });
@@ -260,7 +260,7 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
   const all: Candidate[] = [];
   let nearRig: Vehicle | undefined;
   for (const v of sim.state.world.vehicles) {
-    if (!v.wreck && v.owner !== 'player') continue;
+    if (!v.wreck && v.owner !== sim.me.id) continue;
     if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
     nearRig = v;
     for (const src of sources) all.push(...fitCandidates(sim, v, src.thing, src.from));
@@ -275,7 +275,7 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
 }
 
 function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' | 'bag'): Candidate[] {
-  const p = sim.state.player;
+  const p = sim.me;
   const out: Candidate[] = [];
   const slot = slotOf(thing)!;
   const at = (area: InspectArea) => sim.rigPoint(v, areaView(v, area).at);
@@ -356,19 +356,19 @@ const SCRAP_PILE_REACH = 3;
 
 /** Scrap bundles lying on the ground within reach. */
 function scrapOnGround(sim: Sim) {
-  const p = sim.state.player;
+  const p = sim.me;
   return sim.state.world.pieces.filter((pc) => pc.thing.def === 'scrapBundle' && Math.hypot(pc.x - p.x, pc.z - p.z) <= SCRAP_PILE_REACH);
 }
 
 /** Scrap bundles you have to hand: in your hands, your bag, and on the ground beside you. */
 function scrapToHand(sim: Sim): number {
-  const p = sim.state.player;
+  const p = sim.me;
   return (p.hands?.def === 'scrapBundle' ? 1 : 0) + p.bag.filter((t) => t.def === 'scrapBundle').length + scrapOnGround(sim).length;
 }
 
 /** Burn some scrap: from your hands first, then the ground beside you, then your bag. */
 function useScrap(sim: Sim, n: number) {
-  const p = sim.state.player;
+  const p = sim.me;
   for (let k = 0; k < n; k++) {
     if (p.hands?.def === 'scrapBundle') {
       p.hands = undefined;
@@ -382,7 +382,7 @@ function useScrap(sim: Sim, n: number) {
 
 /** Weld on your own rig: patch a holed exhaust, or weld scrap plate onto its side. */
 function weldTarget(sim: Sim): ToolTarget | undefined {
-  const p = sim.state.player;
+  const p = sim.me;
   const all: Candidate[] = [];
   const job = (v: Vehicle, kind: WeldJob, text: string, pos: { x: number; z: number }, order: number, run: () => void) => {
     const { scrap, seconds } = WELD_JOBS[kind];
@@ -398,7 +398,7 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
     } });
   };
   for (const v of sim.state.world.vehicles) {
-    if (v.owner !== 'player') continue;
+    if (v.owner !== sim.me.id) continue;
     if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
     const ex = v.parts.exhaust;
     if (ex?.holed) {
@@ -420,7 +420,7 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
 // ── Grab ────────────────────────────────────────────────────
 
 function grabTarget(sim: Sim): ToolTarget | undefined {
-  const p = sim.state.player;
+  const p = sim.me;
   const held = p.hands;
   if (held) {
     return {

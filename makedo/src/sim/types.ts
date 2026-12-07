@@ -7,6 +7,12 @@ import type { ModId, ModSlot, ModuleId, PartId, PartSlot } from './data/modules'
 // Units: metres. The ground is the X/Z plane; Y is up.
 // Heading (yaw) is in radians: 0 faces +Z, positive turns towards +X.
 
+/** The first player in a world: the one on this device in single-player, the host in co-op. */
+export const FIRST_PLAYER = 'p1';
+
+/** Who owns something: a player's id, 'npc' (an NPC or AI settlement) or 'nobody' (free to strip). */
+export type Owner = string;
+
 export interface Vec2 {
   x: number;
   z: number;
@@ -97,7 +103,7 @@ export interface Station {
 /** A plot of land. Owned outright: by the player or an AI settlement. */
 export interface Plot {
   id: string;
-  owner: 'player' | 'npc';
+  owner: Owner;
   x: number;
   z: number;
   w: number;
@@ -133,7 +139,7 @@ export interface Vehicle {
   id: string;
   /** What people call it ("your box-van rig", "Tomasz's lorry cab"). */
   name: string;
-  owner: 'player' | 'npc' | 'nobody';
+  owner: Owner;
   x: number;
   z: number;
   rot: number;
@@ -257,6 +263,8 @@ export interface Heap {
 }
 
 export interface PlayerState {
+  /** Stable id: every action, save and owned thing is keyed by it (see LOCAL_PLAYER in sim.ts). */
+  id: string;
   x: number;
   z: number;
   /** Heading the character body faces. */
@@ -273,17 +281,18 @@ export interface PlayerState {
   tool?: ToolId;
   /** A held job in progress, for the HUD's progress bar. */
   work?: { text: string; progress: number };
+  /** This player's job notebook: everything they've found by inspecting. */
+  notebook: NoteEntry[];
 }
 
 export interface GameState {
   world: World;
-  player: PlayerState;
+  /** Everyone in this world. Single-player has one; co-op adds more. */
+  players: PlayerState[];
   /** Game clock in in-game hours since the start of day 1 (8.0 = 08:00 on day 1). */
   clock: number;
   /** The tow rope, when one vehicle is towing another. */
   tow?: TowLink;
-  /** The job notebook: everything you've found by inspecting. */
-  notebook: NoteEntry[];
 }
 
 /** One line in the job notebook. Checking the same thing again updates it. */

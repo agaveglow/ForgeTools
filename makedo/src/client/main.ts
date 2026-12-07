@@ -247,7 +247,7 @@ async function start() {
   });
 
   // ── Camera ────────────────────────────────────────────────
-  let camYaw = sim.state.player.rot; // camera sits behind the player to start
+  let camYaw = sim.player().rot; // camera sits behind the player to start
   let camPitch = 0.32;
   let camDist = 6;
   let lastMouseLook = -1e9; // when the player last looked around with the mouse
@@ -274,7 +274,7 @@ async function start() {
     lastDrawn = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const p = sim.state.player;
+    const p = sim.player();
     const driving = p.inVehicle ? sim.vehicle(p.inVehicle) : undefined;
 
     // Look around.
@@ -322,7 +322,7 @@ async function start() {
     sim.send({ type: 'use', held: !inspect.active && input.held('interact') });
     TOOL_ORDER.forEach((t, i) => {
       if (!input.pressed(`tool${i + 1}` as 'tool1')) return;
-      sim.send({ type: 'tool', tool: sim.state.player.tool === t ? undefined : t });
+      sim.send({ type: 'tool', tool: sim.player().tool === t ? undefined : t });
     });
     if (!inspect.active && input.pressed('tow')) sim.send({ type: 'tow' });
     if (input.pressed('notebook')) notebookOpen = !notebookOpen;
@@ -455,7 +455,7 @@ async function start() {
 
     // Tools: the bar along the bottom, what's in your hands, and a held job's progress.
     things.update(playerObj);
-    const pl = sim.state.player;
+    const pl = sim.player();
     const handsName = pl.hands ? carryDef(pl.hands.def).name : '';
     const barHtml = TOOL_ORDER.map((t, i) => `<div class="slot${pl.tool === t ? ' on' : ''}" data-tool="${i + 1}"><kbd>${input.label(`tool${i + 1}` as 'tool1')}</kbd> ${TOOLS[t].name}</div>`).join('')
       + (handsName ? `<div class="hands">In your hands: <b>${handsName}</b></div>` : '');
@@ -472,7 +472,7 @@ async function start() {
 
     elNotebook.classList.toggle('hidden', !notebookOpen);
     if (notebookOpen) {
-      const html = notebookHtml(sim, sim.state.notebook);
+      const html = notebookHtml(sim, sim.player().notebook);
       if (html !== lastNotebook) {
         elNotebook.innerHTML = html;
         lastNotebook = html;

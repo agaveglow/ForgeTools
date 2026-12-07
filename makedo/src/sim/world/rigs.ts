@@ -1,6 +1,7 @@
 // The hand-placed rigs of 0.1: your dead box-van, the wrecks to strip, and
 // Tomasz's lorry cab. Each one is assembled from modules (see data/modules.ts).
 
+import { FIRST_PLAYER } from '../types';
 import type { ModuleId, PartId } from '../data/modules';
 import type { ModuleRef, PaletteKey, PartRef, Vehicle } from '../types';
 
@@ -18,7 +19,7 @@ export function deadBoxVan(at: Placement): Vehicle {
   return {
     ...at,
     name: 'Your box-van rig',
-    owner: 'player',
+    owner: FIRST_PLAYER,
     frame: m('brennanPickupFrame', 0.7, 'rust'),
     engine: m('brennan24Diesel', 0.65),
     drivetrain: m('brennanRwd5', 0.7),

@@ -190,7 +190,7 @@ export class ThingsView {
     }
 
     // Whatever's in your hands, held out in front at waist height.
-    const hands = this.sim.state.player.hands;
+    const hands = this.sim.player().hands;
     if (hands !== this.handsThing) {
       if (this.handsObj) player.remove(this.handsObj);
       this.handsObj = undefined;

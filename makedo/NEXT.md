@@ -31,7 +31,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - [x] Inspect mode on touch: drag to turn round the part, pinch (or mouse wheel) to zoom, tap the arrows and checks; compact panel on phones (7 Dec).
 - [x] Add to Home Screen: app name, icon, opens full screen (7 Dec).
 - [x] Pause menu and graphics setting (7 Dec): Esc (or ☰ on a phone) pauses the game and shows the menu; Graphics Low / Medium / High changes sharpness, view distance, a 30 fps cap on Low, and hides the mist on Low. Phones start on Medium; the choice is remembered (`src/client/quality.ts`). Later: bigger cubes on Low, text size and key remapping in the same menu.
-- Actions don't carry a player ID yet; the sim has one `player`, not a list of players (step 2).
+- [x] Player IDs (7 Dec): the world holds a list of players (`state.players`), each with an id (`p1` is you) and their own bag, tool and notebook. Every action is sent with the id of who sent it (`sim.send(action, playerId)`), and the sim runs each player's keys, tools and walking in turn. Owners are player ids too (your van and patch belong to `p1`), so another player can't drive your van. Tested with a second player walking and salvaging alongside the first. Later: a second player on screen (the shared-world test after 0.2).
 - Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).
 - No saving at all yet, so no profile/world split (steps 2 and 10).
 

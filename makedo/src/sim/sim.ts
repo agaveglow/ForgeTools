@@ -9,7 +9,8 @@ import { HEAVY_IN_HANDS } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
-import type { Action, CarriedItem, GameState, Hint, Piece, Place, Vehicle } from './types';
+import { FIRST_PLAYER } from './types';
+import type { Action, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
@@ -66,27 +67,50 @@ interface DriveInput {
   handbrake: boolean;
 }
 
+/** The player on this device in single-player (and the host in co-op). */
+export const LOCAL_PLAYER = FIRST_PLAYER;
+
+/** What one player's keys are doing, plus their walking velocity and any held job. */
+interface Controls {
+  velX: number;
+  velZ: number;
+  wantX: number;
+  wantZ: number;
+  wantRun: boolean;
+  drive: DriveInput;
+  wantInteract: boolean;
+  wantTow: boolean;
+  /** The use key (E): held now, and held last step. */
+  useHeld: boolean;
+  usePrev: boolean;
+  /** A held job in progress. */
+  job?: { key: string; seconds: number };
+  /** After a job finishes, let go of E before the next one starts. */
+  needRelease: boolean;
+}
+
+function newControls(): Controls {
+  return {
+    velX: 0, velZ: 0, wantX: 0, wantZ: 0, wantRun: false,
+    drive: { throttle: 0, steer: 0, handbrake: false },
+    wantInteract: false, wantTow: false, useHeld: false, usePrev: false, needRelease: false,
+  };
+}
+
 export class Sim {
   readonly state: GameState;
   private statics: Box[];
   private physics: Physics;
-  private velX = 0;
-  private velZ = 0;
-  private wantX = 0;
-  private wantZ = 0;
-  private wantRun = false;
-  private drive: DriveInput = { throttle: 0, steer: 0, handbrake: false };
-  private wantInteract = false;
-  /** The use key (E): held now, and held last step. */
-  private useHeld = false;
-  private usePrev = false;
-  /** A held job in progress. */
-  private job?: { key: string; seconds: number };
-  /** After a job finishes, let go of E before the next one starts. */
-  private needRelease = false;
+  /** Each player's controls this step (not saved: they're just what the keys are doing). */
+  private controls = new Map<string, Controls>();
+  /**
+   * The player the sim is working for right now. Rules that say "you" (your bag, your
+   * reach, your notebook) read it; the sim points it at each player in turn every step.
+   */
+  me!: PlayerState;
+  private c!: Controls;
   /** Counts dropped pieces, for ids and a little scatter. */
   private dropCount = 0;
-  private wantTow = false;
   /** Rope span last step, to tell if the towed car is catching up. */
   private lastRopeSpan?: number;
   /** Seconds since the game started; drives the towed car's sway. */
@@ -100,50 +124,72 @@ export class Sim {
 
   private constructor(seed: number) {
     const world = generateWorld(seed);
-    this.state = {
-      world,
-      player: { x: world.spawn.x, z: world.spawn.z, rot: world.spawn.rot, speed: 0, bag: startingKit() },
-      clock: RULES.startHour,
-      notebook: [],
-    };
+    this.state = { world, players: [], clock: RULES.startHour };
     this.statics = buildStaticColliders(world);
     this.physics = new Physics(world, this.statics, RULES.dt);
+    this.addPlayer(LOCAL_PLAYER);
   }
 
-  /** Queue an action from a player. */
-  send(action: Action) {
+  /** Someone joins this world: they start at the spawn point with the starting kit. */
+  addPlayer(id: string): PlayerState {
+    const old = this.state.players.find((p) => p.id === id);
+    if (old) return old;
+    const w = this.state.world;
+    const p: PlayerState = { id, x: w.spawn.x, z: w.spawn.z, rot: w.spawn.rot, speed: 0, bag: startingKit(), notebook: [] };
+    this.state.players.push(p);
+    this.controls.set(id, newControls());
+    if (!this.me) this.as(id);
+    return p;
+  }
+
+  /** A player by id (the one on this device if no id is given). */
+  player(id = LOCAL_PLAYER): PlayerState {
+    const p = this.state.players.find((pl) => pl.id === id);
+    if (!p) throw new Error(`No player ${id}`);
+    return p;
+  }
+
+  /** Point "you" at this player (see `me`). */
+  private as(id: string) {
+    this.me = this.player(id);
+    this.c = this.controls.get(id)!;
+  }
+
+  /** An action from a player. Every action is keyed by who sent it. */
+  send(action: Action, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
     switch (action.type) {
       case 'move': {
         const len = Math.hypot(action.dirX, action.dirZ);
         const k = len > 1 ? 1 / len : 1;
-        this.wantX = action.dirX * k;
-        this.wantZ = action.dirZ * k;
-        this.wantRun = action.run;
+        this.c.wantX = action.dirX * k;
+        this.c.wantZ = action.dirZ * k;
+        this.c.wantRun = action.run;
         break;
       }
       case 'drive':
-        this.drive = {
+        this.c.drive = {
           throttle: clamp(action.throttle, -1, 1),
           steer: clamp(action.steer, -1, 1),
           handbrake: action.handbrake,
         };
         break;
       case 'interact':
-        this.wantInteract = true;
+        this.c.wantInteract = true;
         break;
       case 'tow':
-        this.wantTow = true;
+        this.c.wantTow = true;
         break;
       case 'inspect':
         this.inspect(action.vehicle, action.area, action.check);
         break;
       case 'use':
-        this.useHeld = action.held;
+        this.c.useHeld = action.held;
         break;
       case 'tool':
-        this.state.player.tool = action.tool;
-        this.job = undefined;
-        this.state.player.work = undefined;
+        this.me.tool = action.tool;
+        this.c.job = undefined;
+        this.me.work = undefined;
         break;
     }
   }
@@ -157,22 +203,29 @@ export class Sim {
 
     this.time += dt;
 
-    if (this.wantInteract) {
-      this.wantInteract = false;
-      this.interact();
+    // Each player's E, tool and tow key, in turn.
+    for (const p of s.players) {
+      this.as(p.id);
+      if (this.c.wantInteract) {
+        this.c.wantInteract = false;
+        this.interact();
+      }
+      this.useStep(dt);
+      if (this.c.wantTow) {
+        this.c.wantTow = false;
+        this.toggleTow();
+      }
     }
-    this.useStep(dt);
     this.piecesStep(dt);
-    if (this.wantTow) {
-      this.wantTow = false;
-      this.toggleTow();
-    }
 
     // Vehicles: controls in, physics step, positions out.
     for (const v of s.world.vehicles) {
       if (v.wreck) continue;
       if (s.tow?.towed === v.id) this.controlTowed(v, dt);
-      else this.controlVehicle(v, v.id === s.player.inVehicle ? this.drive : undefined, dt);
+      else {
+        const driver = s.players.find((p) => p.inVehicle === v.id);
+        this.controlVehicle(v, driver && this.controls.get(driver.id)!.drive, dt);
+      }
     }
     this.physics.step();
     if (s.tow) {
@@ -190,31 +243,35 @@ export class Sim {
       v.rot = bodyYaw(body);
     }
 
-    if (s.player.inVehicle) {
-      const v = this.vehicle(s.player.inVehicle)!;
-      s.player.x = v.x;
-      s.player.z = v.z;
-      s.player.rot = v.rot;
-      s.player.speed = Math.abs(v.speed ?? 0);
-    } else {
-      this.walk(dt);
+    for (const p of s.players) {
+      this.as(p.id);
+      if (p.inVehicle) {
+        const v = this.vehicle(p.inVehicle)!;
+        p.x = v.x;
+        p.z = v.z;
+        p.rot = v.rot;
+        p.speed = Math.abs(v.speed ?? 0);
+      } else {
+        this.walk(dt);
+      }
     }
+    this.as(LOCAL_PLAYER);
   }
 
   // ── Walking ───────────────────────────────────────────────
   private walk(dt: number) {
     const s = this.state;
-    const p = s.player;
+    const p = this.me;
 
     // Ease velocity towards the wanted velocity. Something heavy in your hands slows you to a walk.
     const heavy = !!p.hands && carryDef(p.hands.def).weight > HEAVY_IN_HANDS;
-    const top = heavy ? RULES.walkSpeed * 0.8 : this.wantRun ? RULES.runSpeed : RULES.walkSpeed;
+    const top = heavy ? RULES.walkSpeed * 0.8 : this.c.wantRun ? RULES.runSpeed : RULES.walkSpeed;
     const a = Math.min(1, RULES.accel * dt);
-    this.velX += (this.wantX * top - this.velX) * a;
-    this.velZ += (this.wantZ * top - this.velZ) * a;
+    this.c.velX += (this.c.wantX * top - this.c.velX) * a;
+    this.c.velZ += (this.c.wantZ * top - this.c.velZ) * a;
 
-    let nx = p.x + this.velX * dt;
-    let nz = p.z + this.velZ * dt;
+    let nx = p.x + this.c.velX * dt;
+    let nz = p.z + this.c.velZ * dt;
     const fixed = resolveCircle(nx, nz, RULES.playerRadius, this.obstacles());
     nx = fixed.x;
     nz = fixed.z;
@@ -228,8 +285,8 @@ export class Sim {
     p.z = nz;
 
     // Turn the body to face the way you're walking.
-    if (Math.hypot(this.wantX, this.wantZ) > 0.1) {
-      const target = Math.atan2(this.wantX, this.wantZ);
+    if (Math.hypot(this.c.wantX, this.c.wantZ) > 0.1) {
+      const target = Math.atan2(this.c.wantX, this.c.wantZ);
       const diff = Math.atan2(Math.sin(target - p.rot), Math.cos(target - p.rot));
       p.rot += diff * Math.min(1, RULES.turnRate * dt);
     }
@@ -345,7 +402,7 @@ export class Sim {
 
   // ── Interacting ───────────────────────────────────────────
   private interact() {
-    const p = this.state.player;
+    const p = this.me;
     if (p.inVehicle) {
       const v = this.vehicle(p.inVehicle)!;
       if (Math.abs(v.speed ?? 0) > RULES.exitSpeed) return;
@@ -354,15 +411,15 @@ export class Sim {
       p.inVehicle = undefined;
       p.x = spot.x;
       p.z = spot.z;
-      this.velX = 0;
-      this.velZ = 0;
-      this.drive = { throttle: 0, steer: 0, handbrake: false };
+      this.c.velX = 0;
+      this.c.velZ = 0;
+      this.c.drive = { throttle: 0, steer: 0, handbrake: false };
       return;
     }
     const v = this.nearestDrivable();
     if (v) {
       p.inVehicle = v.id;
-      this.drive = { throttle: 0, steer: 0, handbrake: false };
+      this.c.drive = { throttle: 0, steer: 0, handbrake: false };
     }
   }
 
@@ -390,11 +447,11 @@ export class Sim {
   }
 
   private nearestDrivable(): Vehicle | undefined {
-    const p = this.state.player;
+    const p = this.me;
     let best: Vehicle | undefined;
     let bestD = RULES.reachVehicle;
     for (const v of this.state.world.vehicles) {
-      if (v.owner !== 'player' || v.wreck) continue;
+      if (v.owner !== this.me.id || v.wreck) continue;
       const d = distanceToBox(p.x, p.z, vehicleBox(v));
       if (d < bestD) {
         best = v;
@@ -411,7 +468,7 @@ export class Sim {
   /** What each key would do right now (for the HUD prompts). */
   hints(): Hint[] {
     const out: Hint[] = [];
-    const p = this.state.player;
+    const p = this.me;
     if (p.inVehicle) {
       const v = this.vehicle(p.inVehicle)!;
       if (Math.abs(v.speed ?? 0) > RULES.exitSpeed) out.push({ control: 'interact', text: 'Stop to get out' });
@@ -423,7 +480,7 @@ export class Sim {
       out.push({ control: 'interact', hold: job.seconds > 0, text: job.blocked ? `${job.text}: ${job.blocked}` : job.text });
     }
     const v = this.nearestDrivable();
-    if (v && !this.state.player.tool) out.push({ control: 'interact', text: `Get in ${called(v)}` });
+    if (v && !this.me.tool) out.push({ control: 'interact', text: `Get in ${called(v)}` });
     const tow = this.towOption();
     if (tow) out.push({ control: 'tow', text: tow.text });
     const look = this.inspectTarget();
@@ -434,7 +491,7 @@ export class Sim {
   // ── Inspecting ────────────────────────────────────────────
   /** The vehicle you'd inspect from where you stand: the nearest one in reach, wrecks included. */
   inspectTarget(): Vehicle | undefined {
-    const p = this.state.player;
+    const p = this.me;
     if (p.inVehicle) return undefined;
     let best: Vehicle | undefined;
     let bestD = RULES.reachInspect;
@@ -450,7 +507,7 @@ export class Sim {
 
   /** Is this item in your bag? */
   carrying(id: ItemId): boolean {
-    return this.state.player.bag.some((it) => it.def === id);
+    return this.me.bag.some((it) => it.def === id);
   }
 
   /**
@@ -459,14 +516,14 @@ export class Sim {
    */
   inspect(vehicleId: string, area: InspectArea, check: CheckId): { text: string; problem: boolean; done: boolean } {
     const v = this.vehicle(vehicleId);
-    const p = this.state.player;
+    const p = this.me;
     if (!v || p.inVehicle || distanceToBox(p.x, p.z, vehicleBox(v)) > RULES.reachInspect + 0.3) {
       return { text: 'Too far away.', problem: false, done: false };
     }
     const tool = missingTool(check, (id) => this.carrying(id));
     if (tool) return { text: `You need a ${tool.toLowerCase()} for that.`, problem: false, done: false };
     const found = runCheck(v, area, check);
-    const nb = this.state.notebook;
+    const nb = this.me.notebook;
     const old = nb.findIndex((e) => e.vehicle === v.id && e.area === area && e.check === check);
     const entry = { vehicle: v.id, area, check, ...found, clock: this.state.clock };
     if (old >= 0) nb[old] = entry;
@@ -563,7 +620,7 @@ export class Sim {
     | { kind: 'unhook'; text: string }
     | { kind: 'tooFar'; text: string }
     | undefined {
-    const p = this.state.player;
+    const p = this.me;
     if (p.inVehicle) return undefined;
     const near = (pt: { x: number; z: number }) => Math.hypot(pt.x - p.x, pt.z - p.z) <= RULES.towReach;
     const tow = this.state.tow;
@@ -575,7 +632,7 @@ export class Sim {
     // Any drivable vehicle's back end, and any other working vehicle's front end, near you.
     let best: { towing: Vehicle; towed: Vehicle; gap: number } | undefined;
     for (const t of this.state.world.vehicles) {
-      if (t.owner !== 'player' || t.wreck) continue;
+      if (t.owner !== this.me.id || t.wreck) continue;
       const rear = this.towEye(t, 'rear');
       for (const c of this.state.world.vehicles) {
         if (c === t || c.wreck) continue;
@@ -644,39 +701,39 @@ export class Sim {
    * instant one. With no tool out (or nothing for the tool to do), E gets in and out of vehicles.
    */
   private useStep(dt: number) {
-    const p = this.state.player;
-    const pressed = this.useHeld && !this.usePrev;
-    this.usePrev = this.useHeld;
-    if (!this.useHeld) this.needRelease = false;
+    const p = this.me;
+    const pressed = this.c.useHeld && !this.c.usePrev;
+    this.c.usePrev = this.c.useHeld;
+    if (!this.c.useHeld) this.c.needRelease = false;
     const target: ToolTarget | undefined = findToolTarget(this);
     if (!target) {
-      this.job = undefined;
+      this.c.job = undefined;
       p.work = undefined;
       // With a tool out, E only ever works the tool (so it never drops you into the van by
       // surprise). Getting out of a vehicle always works.
       if (pressed && (!p.tool || p.inVehicle)) this.interact();
       return;
     }
-    if (!this.useHeld || this.needRelease || target.blocked) {
-      this.job = undefined;
+    if (!this.c.useHeld || this.c.needRelease || target.blocked) {
+      this.c.job = undefined;
       p.work = undefined;
       return;
     }
     if (target.seconds <= 0) {
       if (pressed) {
         target.run();
-        this.needRelease = true;
+        this.c.needRelease = true;
       }
       return;
     }
-    if (this.job?.key !== target.key) this.job = { key: target.key, seconds: 0 };
-    this.job.seconds += dt;
-    p.work = { text: target.text, progress: Math.min(1, this.job.seconds / target.seconds) };
-    if (this.job.seconds >= target.seconds) {
+    if (this.c.job?.key !== target.key) this.c.job = { key: target.key, seconds: 0 };
+    this.c.job.seconds += dt;
+    p.work = { text: target.text, progress: Math.min(1, this.c.job.seconds / target.seconds) };
+    if (this.c.job.seconds >= target.seconds) {
       target.run();
-      this.job = undefined;
+      this.c.job = undefined;
       p.work = undefined;
-      this.needRelease = true;
+      this.c.needRelease = true;
     }
   }
 
@@ -693,7 +750,7 @@ export class Sim {
    * short way towards you, then falls, bounces and tumbles until it settles (see piecesStep).
    */
   dropNear(thing: CarriedItem, at: { x: number; z: number }, step = 0.9, from = 0.8) {
-    const p = this.state.player;
+    const p = this.me;
     const dx = p.x - at.x;
     const dz = p.z - at.z;
     const d = Math.hypot(dx, dz) || 1;
@@ -776,8 +833,8 @@ export class Sim {
     }
 
     // Shove: walking into light things pushes them along; heavy ones stay put.
-    const p = this.state.player;
-    if (!p.inVehicle) {
+    for (const p of this.state.players) {
+      if (p.inVehicle) continue;
       for (const pc of pieces) {
         if (pc.vel || pc.y !== undefined) continue;
         if (carryDef(pc.thing.def).weight > PUSHABLE) continue;
@@ -822,12 +879,12 @@ export class Sim {
 
   /** Total weight in your bag, kg. */
   bagWeight(): number {
-    return this.state.player.bag.reduce((sum, it) => sum + carryDef(it.def).weight, 0);
+    return this.me.bag.reduce((sum, it) => sum + carryDef(it.def).weight, 0);
   }
 
   /** The most specific named place the player is standing in, if any. */
   placeAtPlayer(): Place | undefined {
-    const { x, z } = this.state.player;
+    const { x, z } = this.me;
     return placeAt(this.state.world.places, x, z);
   }
 }
