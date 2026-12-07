@@ -7,7 +7,7 @@ Scavenging, building stations and the hands-on repair come in the next steps.
 
 ## Play it on a phone
 
-Open **https://agaveglow.github.io/forgetools/** and tap to start. It's rebuilt a couple of minutes after every push to main.
+Open **https://agaveglow.github.io/ForgeTools/** and tap to start. It's rebuilt a couple of minutes after every push to main.
 
 Or run it on your PC and open it on your phone over the same Wi-Fi:
 

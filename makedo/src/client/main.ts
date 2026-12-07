@@ -223,6 +223,7 @@ async function start() {
   const tmp = new THREE.Vector3();
 
   function frame(now: number) {
+    document.getElementById('boot')?.remove(); // the loading screen, once the game is drawing
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const p = sim.state.player;

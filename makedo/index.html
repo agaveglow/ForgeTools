@@ -17,7 +17,19 @@
     <link rel="stylesheet" href="/src/client/ui.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#DCEFF0;color:#1E1E24;font:16px Karla,sans-serif;text-align:center;padding:20px">
+      <div style="font:700 28px 'Josefin Sans',sans-serif">Make Do</div><div id="boot-msg">Loading&hellip;</div></div></div>
+    <script>
+      // If the game can't start (an old browser, no 3D graphics), say why instead of showing a blank page.
+      window.addEventListener('error', function (e) {
+        var m = document.getElementById('boot-msg');
+        if (m) m.textContent = 'Could not start: ' + (e.message || 'unknown error') + '. Try the newest Chrome or Safari.';
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var m = document.getElementById('boot-msg');
+        if (m) m.textContent = 'Could not start: ' + (e.reason && e.reason.message || e.reason) + '. Try the newest Chrome or Safari.';
+      });
+    </script>
     <script type="module" src="/src/client/main.ts"></script>
   </body>
 </html>

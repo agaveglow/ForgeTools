@@ -1,5 +1,5 @@
 # Builds Make Do (the makedo/ folder) and publishes it to GitHub Pages on every push to main,
-# so it can be played from a link on any phone or PC: https://agaveglow.github.io/forgetools/
+# so it can be played from a link on any phone or PC: https://agaveglow.github.io/ForgeTools/
 name: Publish Make Do
 on:
   workflow_dispatch: {}
