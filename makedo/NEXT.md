@@ -40,7 +40,8 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - [x] Director's note: the ground must not look like Minecraft. Ground is smooth rolling hills again, with soft colour patches and blemishes; only things are cubes.
 - [ ] Rigs and wrecks built as real voxel parts (not converted boxes), so cutting a panel off removes those cubes.
 - [x] Physics on loose pieces, first pass (7 Dec): anything salvaged, pulled off a heap or put down pops off, falls, bounces, tumbles and settles flat. Worked out in the sim (`piecesStep`), the same for every player.
-- [ ] Physics, next: pieces knock into each other and stack; push them about by walking into them; heavy ones need Grab.
+- [x] Physics, second pass (7 Dec): pieces stack (land on top of each other; pull the bottom one out and the rest drop), knock into each other, and you shove anything up to 16 kg along by walking into it. Sizes are data (`src/sim/data/sizes.ts`).
+- [ ] Physics, later: pieces bump into rigs and walls; throw things; a rig driving into a pile scatters it.
 - [ ] Phones: check load time and frame rate on a real phone; a quality setting with bigger cubes for slower phones.
 - [ ] Later, maybe PC-only at first: small-block destruction everywhere.
 

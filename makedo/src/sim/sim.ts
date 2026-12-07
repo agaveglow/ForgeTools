@@ -9,7 +9,8 @@ import { HEAVY_IN_HANDS } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
 import { Physics, bodyYaw, initPhysics } from './physics';
-import type { Action, CarriedItem, GameState, Hint, Place, Vehicle } from './types';
+import type { Action, CarriedItem, GameState, Hint, Piece, Place, Vehicle } from './types';
+import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
 
@@ -716,24 +717,47 @@ export class Sim {
     });
   }
 
-  /** Loose pieces in the air: gravity, a bounce or two, a slide, then they settle lying on a face. */
+  /**
+   * Loose pieces: gravity, a bounce or two, then they settle lying flat, on the ground or on
+   * top of another piece. Take the piece underneath away and the one on top drops. Walking
+   * into light things shoves them along, and they knock into each other.
+   */
   private piecesStep(dt: number) {
-    for (const pc of this.state.world.pieces) {
-      if (!pc.vel) continue;
+    const pieces = this.state.world.pieces;
+    const size = (pc: Piece) => pieceSize(pc.thing.def);
+    const base = (pc: Piece) => pc.y ?? this.groundY(pc.x, pc.z);
+    /** What a piece would rest on here: the ground, or the top of a piece below it. */
+    const floorUnder = (pc: Piece, below: number) => {
+      let floor = this.groundY(pc.x, pc.z);
+      for (const o of pieces) {
+        if (o === pc) continue;
+        const top = base(o) + size(o).h;
+        if (top > below + 0.05) continue; // not underneath
+        if (Math.hypot(o.x - pc.x, o.z - pc.z) < size(o).r * 0.85) floor = Math.max(floor, top);
+      }
+      return floor;
+    };
+
+    for (const pc of pieces) {
+      if (!pc.vel) {
+        // Resting on something that's gone? Fall.
+        if (pc.y !== undefined && floorUnder(pc, pc.y) < pc.y - 0.02) pc.vel = [0, 0, 0];
+        else continue;
+      }
       const v = pc.vel;
       const s = pc.spin ?? [0, 0, 0];
       const tilt = pc.tilt ?? [0, 0];
       v[1] -= RULES.gravity * dt;
       pc.x += v[0] * dt;
-      pc.y = (pc.y ?? 0) + v[1] * dt;
+      pc.y = (pc.y ?? this.groundY(pc.x, pc.z)) + v[1] * dt;
       pc.z += v[2] * dt;
       pc.rot += s[1] * dt;
       tilt[0] += s[0] * dt;
       tilt[1] += s[2] * dt;
       pc.tilt = tilt;
-      const ground = this.groundY(pc.x, pc.z);
-      if (pc.y > ground) continue;
-      pc.y = ground;
+      const floor = floorUnder(pc, pc.y - v[1] * dt);
+      if (pc.y > floor) continue;
+      pc.y = floor;
       if (v[1] < -1.2) {
         // Bounce: lose most of the speed and spin each time it hits.
         v[1] = -v[1] * 0.3;
@@ -747,7 +771,48 @@ export class Sim {
       pc.tilt = [flat(tilt[0]), flat(tilt[1])];
       delete pc.vel;
       delete pc.spin;
-      delete pc.y;
+      // On the ground it just follows the ground; on top of something it remembers its height.
+      if (pc.y <= this.groundY(pc.x, pc.z) + 0.01) delete pc.y;
+    }
+
+    // Shove: walking into light things pushes them along; heavy ones stay put.
+    const p = this.state.player;
+    if (!p.inVehicle) {
+      for (const pc of pieces) {
+        if (pc.vel || pc.y !== undefined) continue;
+        if (carryDef(pc.thing.def).weight > PUSHABLE) continue;
+        const reach = size(pc).r + 0.3;
+        const dx = pc.x - p.x;
+        const dz = pc.z - p.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= reach || d < 1e-4) continue;
+        pc.x = p.x + (dx / d) * reach;
+        pc.z = p.z + (dz / d) * reach;
+      }
+    }
+    // Things on the ground don't sit inside each other: overlapping ones ease apart
+    // (so a shoved piece knocks the next one along).
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i];
+      if (a.vel || a.y !== undefined) continue;
+      for (let j = i + 1; j < pieces.length; j++) {
+        const b = pieces[j];
+        if (b.vel || b.y !== undefined) continue;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const d = Math.hypot(dx, dz) || 1e-3;
+        const overlap = (size(a).r + size(b).r) * 0.8 - d;
+        if (overlap <= 0) continue;
+        // The lighter one gives way more.
+        const wa = carryDef(a.thing.def).weight;
+        const wb = carryDef(b.thing.def).weight;
+        const ka = Math.min(0.5, (wb / (wa + wb)) * dt * 6);
+        const kb = Math.min(0.5, (wa / (wa + wb)) * dt * 6);
+        a.x -= (dx / d) * overlap * ka;
+        a.z -= (dz / d) * overlap * ka;
+        b.x += (dx / d) * overlap * kb;
+        b.z += (dz / d) * overlap * kb;
+      }
     }
   }
 
