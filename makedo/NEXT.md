@@ -36,7 +36,8 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - No saving at all yet, so no profile/world split (steps 2 and 10).
 
 **Look test: "3D pixel art" (Teardown / Shadows of Doubt), 7 Dec.** Add `?look=voxel` to the address to see the same game drawn in little cubes (`src/client/voxel.ts`): rigs, people and parts in cubes, the fixed world in slightly bigger cubes, the ground in columns of cubes (smaller near the junkland). Sun-and-shadow shading plus corner shading; no rules changed. Director's verdict (7 Dec): the look works, but finer. Done: every cube is now half the size (rigs and people 6.25 cm, the world 12.5 cm, ground 0.25 m near the junkland), and the rig you're inspecting switches to cubes 3× finer still (about 2 cm) so its parts show in detail. To keep phones smooth, flat runs of same-coloured cubes are drawn as one face and the colour wobble is worked out on the graphics card. Next, if it stays a yes:
-- [ ] Make the voxel look the default and update the art direction in CLAUDE.md (it replaces Clear Line).
+- [x] The voxel look is the default (7 Dec); `?look=clear` shows the old look. Art direction updated in CLAUDE.md.
+- [x] Director's note: the ground must not look like Minecraft. Ground is smooth rolling hills again, with soft colour patches and blemishes; only things are cubes.
 - [ ] Rigs and wrecks built as real voxel parts (not converted boxes), so cutting a panel off removes those cubes.
 - [ ] Physics on loose pieces: salvaged parts and cut-off chunks tumble and stack (Rapier is already in the game).
 - [ ] Phones: check load time and frame rate on a real phone; a quality setting with bigger cubes for slower phones.

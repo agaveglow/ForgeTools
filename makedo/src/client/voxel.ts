@@ -1,11 +1,11 @@
-// A look test: "3D pixel art", in the spirit of Teardown and Shadows of Doubt.
-// Switch it on with ?look=voxel in the address. Nothing about the rules changes:
-// this only re-draws the same models out of little cubes.
+// The look: "3D pixel art", in the spirit of Teardown and Shadows of Doubt.
+// On by default (?look=clear shows the old Clear Line look). Nothing about the rules
+// changes: this only re-draws the same models out of little cubes.
 //
 // How it works: every model in the game is built from simple solid shapes (boxes,
 // cylinders, domes). We lay a grid of cubes over a model, keep every cube whose centre
 // is inside one of its shapes, and draw only the cube faces you can see. The ground is
-// rebuilt as columns of cubes from the heightmap. The originals stay (hidden) so the
+// stays smooth (rolling hills with soft blemishes) so it never looks like stacked blocks. The originals stay (hidden) so the
 // camera still bumps into walls the same way.
 //
 // Keeping it light enough for phones:
@@ -19,7 +19,8 @@ import { PALETTE } from './palette';
 import type { Terrain } from '../sim/types';
 import { heightAt } from '../sim/world/terrain';
 
-export const VOXEL_LOOK = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'voxel';
+/** The look: on by default. Add ?look=clear to the address to see the old Clear Line look. */
+export const VOXEL_LOOK = typeof location === 'undefined' || new URLSearchParams(location.search).get('look') !== 'clear';
 
 /** Cube sizes, metres: small things (rigs, people, parts) and the world's fixed things. */
 export const VOXEL_SMALL = 0.0625;
@@ -343,66 +344,126 @@ export function voxelizeStatic(objects: THREE.Object3D[], size = VOXEL_WORLD): T
   return cubes;
 }
 
-/**
- * The ground as columns of cubes: small ones round the junkland where you play,
- * bigger ones further out, and the biggest far off in the mist.
- */
-export function voxelTerrain(t: Terrain): THREE.Group {
-  const g = new THREE.Group();
-  const colorAt = (x: number, z: number) => {
-    const i = Math.max(0, Math.min(t.res - 1, Math.floor((x - t.x0) / t.cell)));
-    const j = Math.max(0, Math.min(t.res - 1, Math.floor((z - t.z0) / t.cell)));
-    return t.colors[j * t.res + i];
-  };
-  const colors = new Map<string, THREE.Color>();
-  const color = (k: string) => colors.get(k) ?? colors.set(k, new THREE.Color(PALETTE[k as keyof typeof PALETTE])).get(k)!;
-  const layer = (size: number, x0: number, x1: number, skip?: (x: number, z: number) => boolean, skirt = 0) => {
-    const fb = new FaceBuilder();
-    const n = Math.round((x1 - x0) / size);
-    const tops = new Int32Array(n * n);
-    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) tops[b * n + a] = Math.round(heightAt(t, x0 + (a + 0.5) * size, x0 + (b + 0.5) * size) / size);
-    const skipped = (a: number, b: number) => !!skip?.(x0 + (a + 0.5) * size, x0 + (b + 0.5) * size);
-    const col = (a: number, b: number) => colorAt(x0 + (a + 0.5) * size, x0 + (b + 0.5) * size);
-    for (let b = 0; b < n; b++) {
-      // Tops: a run of columns at the same height and colour is one face.
-      for (let a = 0; a < n; ) {
-        if (skipped(a, b)) {
-          a++;
-          continue;
-        }
-        const h = tops[b * n + a];
-        const c = col(a, b);
-        let run = 1;
-        while (a + run < n && !skipped(a + run, b) && tops[b * n + a + run] === h && col(a + run, b) === c) run++;
-        fb.face(FACES[0], x0 + a * size, (h - 1) * size, x0 + b * size, run * size, size, size, color(c));
-        a += run;
-      }
-      // Sides down to the lower neighbour, so slopes become little cliffs of cubes.
-      for (let a = 0; a < n; a++) {
-        if (skipped(a, b)) continue;
-        const h = tops[b * n + a];
-        const c = color(col(a, b));
-        const sides: [number, number, number][] = [[2, a + 1, b], [3, a - 1, b], [4, a, b + 1], [5, a, b - 1]];
-        for (const [fi, na, nb] of sides) {
-          const out = na < 0 || nb < 0 || na >= n || nb >= n;
-          const nh = out ? h - skirt : tops[nb * n + na];
-          if (nh < h) fb.face(FACES[fi], x0 + a * size, nh * size, x0 + b * size, size, (h - nh) * size, size, c);
-        }
-      }
-    }
-    g.add(fb.mesh(size));
-  };
-  const inside = (half: number) => (x: number, z: number) => Math.abs(x) < half && Math.abs(z) < half;
-  const tiers = [
-    { half: 48, size: 0.25 },
-    { half: 112, size: 0.5 },
-    { half: 176, size: 1 },
-  ];
-  let prev: number | undefined;
-  for (const tier of tiers) {
-    layer(tier.size, -tier.half, tier.half, prev === undefined ? undefined : inside(prev), 16);
-    prev = tier.half;
+const groundVertex = /* glsl */ `
+  attribute vec3 color;
+  varying vec3 vColor;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying float vDepth;
+  void main() {
+    vColor = color;
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
   }
-  layer(2, t.x0, t.x0 + t.cell * t.res, inside(prev!));
-  return g;
+`;
+const groundFragment = /* glsl */ `
+  uniform vec3 uTint;
+  uniform vec3 uSunDir;
+  uniform float uShadow;
+  uniform vec3 uFogColor;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  varying vec3 vColor;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying float vDepth;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+  void main() {
+    // Soft light over the hills (not the hard steps of the cubes).
+    float lit = smoothstep(-0.05, 0.55, dot(normalize(vNormalW), uSunDir));
+    vec3 c = vColor * mix(uShadow, 1.0, lit);
+    // Blemishes: big soft patches, smaller clumps, and a fine grain that matches the cubes.
+    vec2 p = vWorld.xz;
+    float b = noise(p / 11.0) * 0.16 + noise(p / 2.7) * 0.1 + hash(floor(p / 0.125)) * 0.05;
+    c *= 0.85 + b;
+    c *= uTint;
+    float f = smoothstep(uFogNear, uFogFar, vDepth);
+    gl_FragColor = vec4(mix(c, uFogColor, f), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+/**
+ * The ground stays smooth: rolling hills, not steps. Colours blend softly from one patch
+ * to the next, and the shader adds blemishes so it never looks flat or tiled.
+ */
+export function voxelTerrain(t: Terrain): THREE.Mesh {
+  const step = 2;
+  const x0 = t.x0;
+  const size = t.cell * t.res;
+  const n = Math.round(size / step) + 1;
+  const pos = new Float32Array(n * n * 3);
+  const col = new Float32Array(n * n * 3);
+  const palette = new Map<string, THREE.Color>();
+  const colorOf = (i: number, j: number) => {
+    const ci = Math.max(0, Math.min(t.res - 1, i));
+    const cj = Math.max(0, Math.min(t.res - 1, j));
+    const k = t.colors[cj * t.res + ci];
+    return palette.get(k) ?? palette.set(k, new THREE.Color(PALETTE[k])).get(k)!;
+  };
+  const c = new THREE.Color();
+  for (let b = 0; b < n; b++)
+    for (let a = 0; a < n; a++) {
+      const x = x0 + a * step;
+      const z = x0 + b * step;
+      const v = (b * n + a) * 3;
+      pos[v] = x;
+      pos[v + 1] = heightAt(t, x, z);
+      pos[v + 2] = z;
+      // Blend the colours of the patches around this point, so edges are soft.
+      const fi = (x - t.x0) / t.cell - 0.5;
+      const fj = (z - t.z0) / t.cell - 0.5;
+      const i = Math.floor(fi);
+      const j = Math.floor(fj);
+      // Sharper than a plain blend, so patches keep their shape with a short soft edge.
+      const sharp = (f: number) => THREE.MathUtils.smoothstep(f, 0.2, 0.8);
+      const u = sharp(fi - i);
+      const w = sharp(fj - j);
+      c.setRGB(0, 0, 0);
+      const add = (ci: number, cj: number, k: number) => {
+        const p = colorOf(ci, cj);
+        c.r += p.r * k;
+        c.g += p.g * k;
+        c.b += p.b * k;
+      };
+      add(i, j, (1 - u) * (1 - w));
+      add(i + 1, j, u * (1 - w));
+      add(i, j + 1, (1 - u) * w);
+      add(i + 1, j + 1, u * w);
+      col[v] = c.r;
+      col[v + 1] = c.g;
+      col[v + 2] = c.b;
+    }
+  const idx: number[] = [];
+  for (let b = 0; b < n - 1; b++)
+    for (let a = 0; a < n - 1; a++) {
+      const p = b * n + a;
+      idx.push(p, p + n, p + 1, p + 1, p + n, p + n + 1);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTint: shared.uTint, uSunDir: shared.uSunDir, uShadow: shared.uShadow,
+      uFogColor: shared.uFogColor, uFogNear: shared.uFogNear, uFogFar: shared.uFogFar,
+    },
+    vertexShader: groundVertex,
+    fragmentShader: groundFragment,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.raycast = () => {};
+  m.userData.voxel = true;
+  return m;
 }

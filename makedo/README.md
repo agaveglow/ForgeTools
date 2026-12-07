@@ -23,7 +23,7 @@ It prints a **Network** address (like `http://192.168.1.20:5173`). Type that int
 - **Look around:** drag a finger anywhere else on the scene.
 - **Inspect mode:** flick the stick left/right to move round the rig, up/down to pick a check, **Check** to do it, **Look** to finish.
 
-To see the "3D pixel art" look test, add `?look=voxel` to the address (e.g. https://agaveglow.github.io/ForgeTools/?look=voxel).
+The game is drawn in "3D pixel art" (little cubes). To see the old flat Clear Line look, add `?look=clear` to the address.
 
 To try the phone controls on a PC, add `?touch` to the address (e.g. http://localhost:5173/?touch).
 
