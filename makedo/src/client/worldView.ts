@@ -6,6 +6,7 @@ import type { Block, MistBank, Npc, PaletteKey, Place, Station, Terrain, Vehicle
 import { heightAt } from '../sim/world/terrain';
 import { box, flat, gableRoof, groundPatch, hill, outlined } from './clearLine';
 import { PALETTE } from './palette';
+import { VOXEL_LOOK, voxelize, voxelizeStatic, voxelTerrain, VOXEL_WORLD } from './voxel';
 
 export interface WorldView {
   root: THREE.Group;
@@ -39,9 +40,11 @@ export function buildWorldView(world: World): WorldView {
     root.add(m);
   }
 
+  const fixed: THREE.Object3D[] = [];
   for (const b of world.blocks) {
     const obj = blockObject(b);
     root.add(obj);
+    if (!b.hideWhenInside) fixed.push(obj);
     if (b.hideWhenInside) hideables.push({ object: obj, placeId: b.hideWhenInside });
     else if (b.solid !== false && b.shape !== 'hill' && b.h > 1.6) occluders.push(obj);
   }
@@ -50,6 +53,7 @@ export function buildWorldView(world: World): WorldView {
     const so = stationObject(s);
     so.position.y = heightAt(world.terrain, s.x, s.z);
     root.add(so);
+    fixed.push(so);
   }
   for (const v of world.vehicles) {
     const vo = buildRig(v);
@@ -67,6 +71,17 @@ export function buildWorldView(world: World): WorldView {
 
   const mist = new THREE.MeshBasicMaterial({ color: '#F4F6F2', transparent: true, opacity: 0.32, depthWrite: false, fog: true });
   for (const m of world.mist) root.add(mistObject(m, mist));
+
+  if (VOXEL_LOOK) {
+    // The look test: the same world, re-drawn in little cubes (see voxel.ts).
+    terrain.visible = false;
+    root.add(voxelTerrain(world.terrain));
+    const cubes = voxelizeStatic(fixed);
+    if (cubes) root.add(cubes);
+    for (const h of hideables) voxelize(h.object, VOXEL_WORLD);
+    for (const v of vehicles) voxelize(v.object);
+    for (const n of npcs) voxelize(n.object);
+  }
 
   return { root, occluders, hideables, npcs, vehicles, mist };
 }

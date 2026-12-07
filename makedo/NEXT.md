@@ -35,6 +35,13 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).
 - No saving at all yet, so no profile/world split (steps 2 and 10).
 
+**Look test: "3D pixel art" (Teardown / Shadows of Doubt), 7 Dec.** Add `?look=voxel` to the address to see the same game drawn in little cubes (`src/client/voxel.ts`): rigs, people and parts in 12.5 cm cubes, the fixed world in 25 cm cubes, the ground in columns of 0.5 m / 1 m / 2 m cubes (smaller near the junkland). Sun-and-shadow shading plus corner shading; no rules changed. Waiting on the director's verdict. If it's a yes, the plan is:
+- [ ] Make the voxel look the default and update the art direction in CLAUDE.md (it replaces Clear Line).
+- [ ] Rigs and wrecks built as real voxel parts (not converted boxes), so cutting a panel off removes those cubes.
+- [ ] Physics on loose pieces: salvaged parts and cut-off chunks tumble and stack (Rapier is already in the game).
+- [ ] Phones: check load time and frame rate on a real phone; a quality setting with bigger cubes for slower phones.
+- [ ] Later, maybe PC-only at first: small-block destruction everywhere.
+
 0.1 is done when the van runs, at least three things have been built with the DIY tools, and Tomasz's job is complete. Then move on to 0.2 (see CLAUDE.md).
 
 ## Master prompt (paste into a new Claude Code session)

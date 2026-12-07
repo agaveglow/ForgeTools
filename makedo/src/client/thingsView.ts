@@ -7,6 +7,10 @@ import { MODULES, PARTS, type WheelDef } from '../sim/data/modules';
 import type { Sim } from '../sim/sim';
 import type { CarriedItem, Heap } from '../sim/types';
 import { box, outlined } from './clearLine';
+import { VOXEL_LOOK, voxelize } from './voxel';
+
+/** In the voxel look test, things are drawn in cubes too. */
+const look = (o: THREE.Object3D) => (VOXEL_LOOK ? voxelize(o) : o);
 
 /** A placeholder model for one thing, lying on the ground (its bottom at y = 0). */
 export function thingObject(t: CarriedItem): THREE.Object3D {
@@ -133,7 +137,7 @@ export class ThingsView {
     for (const pc of world.pieces) {
       live.add(pc.id);
       if (this.pieces.has(pc.id)) continue;
-      const o = thingObject(pc.thing);
+      const o = look(thingObject(pc.thing));
       o.position.set(pc.x, this.sim.groundY(pc.x, pc.z), pc.z);
       o.rotation.y = pc.rot;
       this.scene.add(o);
@@ -149,7 +153,7 @@ export class ThingsView {
       const cur = this.heaps.get(h.id);
       if (cur && cur.left === h.left) continue;
       if (cur) this.scene.remove(cur.obj);
-      const obj = heapObject(h);
+      const obj = look(heapObject(h));
       obj.position.set(h.x, this.sim.groundY(h.x, h.z), h.z);
       this.scene.add(obj);
       this.heaps.set(h.id, { left: h.left, obj });
@@ -162,7 +166,7 @@ export class ThingsView {
       this.handsObj = undefined;
       this.handsThing = hands;
       if (hands) {
-        this.handsObj = thingObject(hands);
+        this.handsObj = look(thingObject(hands));
         this.handsObj.position.set(0, 0.85, 0.45);
         if (isModuleId(hands.def)) this.handsObj.rotation.x = Math.PI / 2; // a wheel, held upright
         player.add(this.handsObj);

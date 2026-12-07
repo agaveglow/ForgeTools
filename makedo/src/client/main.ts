@@ -8,6 +8,7 @@ import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
 import { TouchControls } from './touch';
+import { VOXEL_LOOK, voxelize } from './voxel';
 import { InspectView, notebookHtml } from './inspectView';
 import { ThingsView } from './thingsView';
 import { TOOLS, TOOL_ORDER } from '../sim/data/tools';
@@ -102,6 +103,7 @@ async function start() {
   });
 
   const playerObj = personObject('terracotta');
+  if (VOXEL_LOOK) voxelize(playerObj);
   scene.add(playerObj);
 
   // ── HUD ───────────────────────────────────────────────────
@@ -295,6 +297,7 @@ async function start() {
         // A part or module was swapped: redraw this rig from its new parts.
         view.root.remove(vv.object);
         Object.assign(vv, buildRig(v));
+        if (VOXEL_LOOK) voxelize(vv.object);
         view.root.add(vv.object);
       }
       // Sit on the ground, tilted to the slope under the wheels.
