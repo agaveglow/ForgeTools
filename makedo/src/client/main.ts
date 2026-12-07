@@ -230,9 +230,15 @@ async function start() {
 
     // Look around.
     const m = input.takeMouse();
-    if (m.dx !== 0 || m.dy !== 0) lastMouseLook = now;
-    camYaw -= m.dx * MOUSE_SENS;
-    camPitch = Math.max(-0.15, Math.min(1.2, camPitch + m.dy * MOUSE_SENS));
+    const zoom = input.takeZoom();
+    if (inspect.active) {
+      // In inspect mode, dragging turns round the part and pinching zooms.
+      inspect.orbit(m.dx, m.dy, zoom);
+    } else {
+      if (m.dx !== 0 || m.dy !== 0) lastMouseLook = now;
+      camYaw -= m.dx * MOUSE_SENS;
+      camPitch = Math.max(-0.15, Math.min(1.2, camPitch + m.dy * MOUSE_SENS));
+    }
     if (input.held('turnLeft')) camYaw += 2.2 * dt;
     if (input.held('turnRight')) camYaw -= 2.2 * dt;
 

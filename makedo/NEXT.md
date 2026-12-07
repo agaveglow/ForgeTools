@@ -28,7 +28,9 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 **Found while checking (add to the list):**
 - [x] Touch controls and phone layout (done 6 Dec, ahead of the rest of step 2 because mobile is the priority): one input layer for keys, mouse and touch; a thumb-stick; Use/Look/Tow/Run/Brake buttons; tap the tool bar; drag to look; layouts for portrait and landscape; lower resolution on phones.
 - [x] Published to a web link, rebuilt on every push to main: https://agaveglow.github.io/forgetools/ (`.github/workflows/makedo-pages.yml`).
-- Still to do for mobile: pinch to zoom and drag to orbit in inspect mode; a graphics quality setting (props, view distance, frame cap); a pause/menu button on touch.
+- [x] Inspect mode on touch: drag to turn round the part, pinch (or mouse wheel) to zoom, tap the arrows and checks; compact panel on phones (7 Dec).
+- [x] Add to Home Screen: app name, icon, opens full screen (7 Dec).
+- Still to do for mobile: a graphics quality setting (props, view distance, frame cap); a pause/menu button on touch.
 - Actions don't carry a player ID yet; the sim has one `player`, not a list of players (step 2).
 - Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).
 - No saving at all yet, so no profile/world split (steps 2 and 10).

@@ -673,3 +673,45 @@ body.touch .notebook {
     top: 60px;
   }
 }
+
+/* Inspect panel: arrows and checks are tappable; touch gets its own help line. */
+.inspect .arrow,
+.inspect li {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.inspect .arrow {
+  display: inline-block;
+  min-width: 44px;
+  text-align: center;
+}
+.inspect .touch-help {
+  display: none;
+}
+body.touch .inspect .touch-help {
+  display: block;
+}
+body.touch .inspect .key-help {
+  display: none;
+}
+body.touch .inspect li {
+  min-height: 40px;
+}
+/* Phone sideways: the panel goes down the left, so the part you're looking at stays in view. */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.touch .inspect {
+    left: 8px;
+    right: auto;
+    width: 42%;
+    top: 8px;
+    max-height: calc(100% - 16px);
+    font-size: 0.9em;
+  }
+}
+/* Phone upright: the panel sits at the top, kept short. */
+@media (max-width: 520px) and (orientation: portrait) {
+  body.touch .inspect {
+    top: 8px;
+    max-height: 42%;
+  }
+}

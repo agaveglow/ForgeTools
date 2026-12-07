@@ -84,6 +84,8 @@ export class Input {
   /** Mouse movement since the last frame, in pixels. */
   mouseDX = 0;
   mouseDY = 0;
+  /** Zoom since the last frame: positive is closer (pinch out, or wheel up). */
+  zoomDelta = 0;
   locked = false;
   /** True on phones and tablets (or with ?touch in the address, to try it on a PC). */
   touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
@@ -119,15 +121,37 @@ export class Input {
       this.touch = true;
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
+    let pinch = 0;
+    const spread = () => {
+      const [a, b] = [...drags.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
     canvas.addEventListener('pointermove', (e) => {
       const d = drags.get(e.pointerId);
       if (!d) return;
+      if (drags.size >= 2) {
+        // Two fingers: pinch to zoom, no looking.
+        d.x = e.clientX;
+        d.y = e.clientY;
+        const now = spread();
+        if (pinch > 0) this.zoomDelta += (now - pinch) / 150;
+        pinch = now;
+        return;
+      }
+      pinch = 0;
       this.mouseDX += (e.clientX - d.x) * TOUCH_LOOK;
       this.mouseDY += (e.clientY - d.y) * TOUCH_LOOK;
       d.x = e.clientX;
       d.y = e.clientY;
     });
-    const end = (e: PointerEvent) => drags.delete(e.pointerId);
+    const end = (e: PointerEvent) => {
+      drags.delete(e.pointerId);
+      pinch = 0;
+    };
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.zoomDelta -= e.deltaY / 500;
+    }, { passive: false });
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     document.addEventListener('pointerlockchange', () => {
@@ -200,6 +224,13 @@ export class Input {
     if (this.touch && TOUCH_LABEL[c]) return TOUCH_LABEL[c]!;
     const code = this.keymap[c][0] ?? '?';
     return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/(Left|Right)$/, '') || code;
+  }
+
+  /** Read and reset the zoom. */
+  takeZoom() {
+    const z = this.zoomDelta;
+    this.zoomDelta = 0;
+    return z;
   }
 
   /** Read and reset the mouse movement. */

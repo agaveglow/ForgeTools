@@ -45,6 +45,21 @@ export class InspectView {
     this.marker.renderOrder = 10;
     this.marker.visible = false;
     scene.add(this.marker);
+
+    // Tap (or click) the arrows to change area, or a check to do it.
+    panel.addEventListener('pointerdown', (e) => {
+      const t = e.target as HTMLElement;
+      const arrow = t.closest('[data-step]') as HTMLElement | null;
+      const row = t.closest('[data-i]') as HTMLElement | null;
+      if (!arrow && !row) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
+      else if (row) {
+        this.checkIdx = Number(row.dataset.i);
+        this.control({ area: 0, check: 0, use: true });
+      }
+    });
   }
 
   get active() {
@@ -73,6 +88,7 @@ export class InspectView {
     });
     this.vehicleId = v.id;
     this.areaIdx = best;
+    this.resetOrbit();
     this.checkIdx = 0;
     this.message = '';
     // Start the camera move from wherever the camera is now.
@@ -95,6 +111,7 @@ export class InspectView {
     if (!v) return;
     if (step.area) {
       this.areaIdx = (this.areaIdx + step.area + AREA_ORDER.length) % AREA_ORDER.length;
+      this.resetOrbit();
       this.checkIdx = 0;
       this.message = '';
     }
@@ -110,6 +127,24 @@ export class InspectView {
     }
   }
 
+  /** Your own turn round the area (drag) and zoom (pinch or wheel), on top of the set view. */
+  private orbitYaw = 0;
+  private orbitPitch = 0;
+  private zoom = 1;
+
+  private resetOrbit() {
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.zoom = 1;
+  }
+
+  /** Drag to turn round the part; pinch or wheel to zoom. dx, dy in pixels. */
+  orbit(dx: number, dy: number, zoom: number) {
+    this.orbitYaw -= dx * 0.006;
+    this.orbitPitch = Math.max(-0.6, Math.min(0.9, this.orbitPitch + dy * 0.004));
+    this.zoom = Math.max(0.45, Math.min(1.8, this.zoom * (1 - zoom * 0.5)));
+  }
+
   /** Move the camera in on the current area. Returns false if inspect mode ended. */
   update(camera: THREE.PerspectiveCamera, dt: number): boolean {
     const v = this.vehicle;
@@ -122,6 +157,13 @@ export class InspectView {
     const base = this.sim.groundY(v.x, v.z);
     const at = toWorld(v, view.at, new THREE.Vector3(), base);
     const from = toWorld(v, view.from, new THREE.Vector3(), base);
+    // Swing the set view round the point you're looking at, and in or out.
+    const off = from.clone().sub(at);
+    const flat = Math.hypot(off.x, off.z);
+    const yaw = Math.atan2(off.x, off.z) + this.orbitYaw;
+    const pitch = Math.max(-0.2, Math.min(1.4, Math.atan2(off.y, flat) + this.orbitPitch));
+    const dist = off.length() * this.zoom;
+    from.set(at.x + Math.sin(yaw) * Math.cos(pitch) * dist, at.y + Math.sin(pitch) * dist, at.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     const k = Math.min(1, 5 * dt);
     this.camPos.lerp(from, k);
     this.camAt.lerp(at, k);
@@ -149,16 +191,17 @@ export class InspectView {
         const tool = missingTool(c, (id) => this.sim.carrying(id));
         const mark = note ? (note.problem ? '<span class="mark bad">&#10005;</span>' : '<span class="mark ok">&#10003;</span>') : '<span class="mark"></span>';
         const sel = i === this.checkIdx;
-        return `<li class="${sel ? 'sel' : ''}${tool ? ' off' : ''}">
+        return `<li data-i="${i}" class="${sel ? 'sel' : ''}${tool ? ' off' : ''}">
           <div class="row"><span class="pick">${sel ? '&#9654;' : ''}</span>${mark}<span>${CHECKS[c].label}${tool ? ` (needs a ${tool.toLowerCase()})` : ''}</span></div>
           ${note ? `<div class="found">${note.text}</div>` : ''}</li>`;
       })
       .join('');
     return `<div class="title">Inspecting ${called(v)}</div>
-      <h2><span class="arrow">&#9664;</span> ${AREA_NAMES[area]} <span class="arrow">&#9654;</span></h2>
+      <h2><span class="arrow" data-step="-1">&#9664;</span> ${AREA_NAMES[area]} <span class="arrow" data-step="1">&#9654;</span></h2>
       <ul>${rows}</ul>
       ${this.message ? `<div class="msg">${this.message}</div>` : ''}
-      <div class="keys">${kb('left')}${kb('right')} area &nbsp; ${kb('forward')}${kb('back')} choose &nbsp; ${kb('interact')} check &nbsp; ${kb('inspect')} done</div>`;
+      <div class="keys touch-help">Tap a check to do it &middot; drag to turn &middot; pinch to zoom &middot; ${kb('inspect')} when done</div>
+      <div class="keys key-help">${kb('left')}${kb('right')} area &nbsp; ${kb('forward')}${kb('back')} choose &nbsp; ${kb('interact')} check &nbsp; ${kb('inspect')} done</div>`;
   }
 }
 
