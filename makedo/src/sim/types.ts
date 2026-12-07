@@ -265,6 +265,8 @@ export interface Heap {
 export interface PlayerState {
   /** Stable id: every action, save and owned thing is keyed by it (see LOCAL_PLAYER in sim.ts). */
   id: string;
+  /** What others see you called (from your profile). */
+  name?: string;
   x: number;
   z: number;
   /** Heading the character body faces. */

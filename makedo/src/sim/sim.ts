@@ -11,6 +11,7 @@ import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectAr
 import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
 import { loadedPacks } from './content';
+import { SAVE_VERSION, copy, type ProfileSave, type WorldSave } from './save';
 import type { Action, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
@@ -123,12 +124,56 @@ export class Sim {
     return new Sim(seed);
   }
 
-  private constructor(seed: number) {
+  /** Carry on a saved world: rebuilt from its seed, then everything that changed put back. */
+  static async load(save: WorldSave): Promise<Sim> {
+    if (save.version !== SAVE_VERSION) throw new Error(`Save version ${save.version} isn't supported`);
+    await initPhysics();
+    return new Sim(save.seed, copy(save));
+  }
+
+  private constructor(seed: number, save?: WorldSave) {
     const world = generateWorld(seed);
     this.state = { world, packs: loadedPacks.map((p) => p.id), players: [], clock: RULES.startHour };
+    if (save) {
+      Object.assign(world, save.changed);
+      this.state.clock = save.clock;
+      this.dropCount = save.nextPiece;
+      const missing = save.packs.filter((id) => !this.state.packs.includes(id));
+      if (missing.length) console.warn(`This world was made with packs that aren't loaded: ${missing.join(', ')}`);
+    }
     this.statics = buildStaticColliders(world);
     this.physics = new Physics(world, this.statics, RULES.dt);
-    this.addPlayer(LOCAL_PLAYER);
+    if (save?.players.length) {
+      for (const wp of save.players) {
+        this.state.players.push({ ...wp, speed: 0 });
+        this.controls.set(wp.id, newControls());
+      }
+      this.as(save.players[0].id);
+    } else {
+      this.addPlayer(LOCAL_PLAYER);
+    }
+    if (save?.tow) this.hookUp(this.vehicle(save.tow.towing)!, this.vehicle(save.tow.towed)!);
+  }
+
+  /** The world half of a save (see save.ts). */
+  saveWorld(): WorldSave {
+    const { world, clock, tow, packs } = this.state;
+    return copy({
+      version: SAVE_VERSION,
+      seed: world.seed,
+      packs,
+      clock,
+      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots },
+      players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, notebook })),
+      tow: tow && { towing: tow.towing, towed: tow.towed, length: tow.length },
+      nextPiece: this.dropCount,
+    });
+  }
+
+  /** The profile half of a save: who this player is, in any world (see save.ts). */
+  saveProfile(id = LOCAL_PLAYER): ProfileSave {
+    const p = this.player(id);
+    return { version: SAVE_VERSION, id: p.id, name: p.name ?? 'You', skills: {}, blueprints: [], favours: [] };
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
@@ -660,10 +705,14 @@ export class Sim {
       return;
     }
     if (opt.kind !== 'hook') return;
-    const lt = rigStats(opt.towing).length / 2 + 0.05;
-    const lc = rigStats(opt.towed).length / 2 + 0.05;
-    this.physics.addRope(opt.towing.id, { x: 0, z: -lt }, opt.towed.id, { x: 0, z: lc }, RULES.ropeLength);
-    this.state.tow = { towing: opt.towing.id, towed: opt.towed.id, length: RULES.ropeLength, tension: 0 };
+    this.hookUp(opt.towing, opt.towed);
+  }
+
+  private hookUp(towing: Vehicle, towed: Vehicle) {
+    const lt = rigStats(towing).length / 2 + 0.05;
+    const lc = rigStats(towed).length / 2 + 0.05;
+    this.physics.addRope(towing.id, { x: 0, z: -lt }, towed.id, { x: 0, z: lc }, RULES.ropeLength);
+    this.state.tow = { towing: towing.id, towed: towed.id, length: RULES.ropeLength, tension: 0 };
   }
 
   /** Will this rig start, and can it move? For the dashboard. */
