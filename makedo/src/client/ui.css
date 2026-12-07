@@ -103,6 +103,7 @@ h2,
 }
 
 .click-to-play {
+  z-index: 5;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -714,4 +715,32 @@ body.touch .inspect li {
     top: 8px;
     max-height: 42%;
   }
+}
+
+/* The start / pause panel: graphics quality buttons. */
+.menu-options {
+  margin-top: 12px;
+  border-top: var(--line);
+  padding-top: 10px;
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.menu-row span {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.menu-row .tbtn {
+  border-radius: 0;
+  min-width: 72px;
+  min-height: 44px;
+}
+.quality-note {
+  max-width: 300px;
+  margin: 8px auto 0 !important;
+  font-size: 0.85em;
 }

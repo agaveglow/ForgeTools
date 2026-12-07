@@ -30,7 +30,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
 - [x] Published to a web link, rebuilt on every push to main: https://agaveglow.github.io/ForgeTools/ (`.github/workflows/makedo-pages.yml`).
 - [x] Inspect mode on touch: drag to turn round the part, pinch (or mouse wheel) to zoom, tap the arrows and checks; compact panel on phones (7 Dec).
 - [x] Add to Home Screen: app name, icon, opens full screen (7 Dec).
-- Still to do for mobile: a graphics quality setting (props, view distance, frame cap); a pause/menu button on touch.
+- [x] Pause menu and graphics setting (7 Dec): Esc (or ☰ on a phone) pauses the game and shows the menu; Graphics Low / Medium / High changes sharpness, view distance, a 30 fps cap on Low, and hides the mist on Low. Phones start on Medium; the choice is remembered (`src/client/quality.ts`). Later: bigger cubes on Low, text size and key remapping in the same menu.
 - Actions don't carry a player ID yet; the sim has one `player`, not a list of players (step 2).
 - Content is TypeScript tables in `src/sim/data/`, not a data pack folder (step 2).
 - No saving at all yet, so no profile/world split (steps 2 and 10).

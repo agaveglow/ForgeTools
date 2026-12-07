@@ -19,6 +19,8 @@ export interface WorldView {
   vehicles: ({ vehicle: Vehicle } & RigObject)[];
   /** The mist's material, so it can dim at night. */
   mist: THREE.MeshBasicMaterial;
+  /** Extras that are only for looks (mist banks, ground patches): hidden on Low graphics. */
+  props: THREE.Object3D[];
 }
 
 export function buildWorldView(world: World): WorldView {
@@ -27,6 +29,7 @@ export function buildWorldView(world: World): WorldView {
   const hideables: WorldView['hideables'] = [];
   const npcs: WorldView['npcs'] = [];
   const vehicles: WorldView['vehicles'] = [];
+  const props: THREE.Object3D[] = [];
 
   const terrain = terrainObject(world.terrain);
   root.add(terrain);
@@ -38,6 +41,7 @@ export function buildWorldView(world: World): WorldView {
     m.position.set(g.x, heightAt(world.terrain, g.x, g.z) + 0.03 + g.layer * 0.015, g.z);
     m.rotation.y = g.rot ?? 0;
     root.add(m);
+    props.push(m);
   }
 
   const fixed: THREE.Object3D[] = [];
@@ -70,7 +74,11 @@ export function buildWorldView(world: World): WorldView {
   }
 
   const mist = new THREE.MeshBasicMaterial({ color: '#F4F6F2', transparent: true, opacity: 0.32, depthWrite: false, fog: true });
-  for (const m of world.mist) root.add(mistObject(m, mist));
+  for (const m of world.mist) {
+    const o = mistObject(m, mist);
+    root.add(o);
+    props.push(o);
+  }
 
   if (VOXEL_LOOK) {
     // The look test: the same world, re-drawn in little cubes (see voxel.ts).
@@ -83,7 +91,7 @@ export function buildWorldView(world: World): WorldView {
     for (const n of npcs) voxelize(n.object);
   }
 
-  return { root, occluders, hideables, npcs, vehicles, mist };
+  return { root, occluders, hideables, npcs, vehicles, mist, props };
 }
 
 /**

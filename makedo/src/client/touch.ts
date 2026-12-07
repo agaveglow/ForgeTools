@@ -4,7 +4,7 @@
 //   left thumb  ─ a thumb-stick that appears wherever you put your thumb (walk / drive;
 //                 flick it to step through lists in inspect mode)
 //   right thumb ─ Use (hold, like E), Look (inspect), Tow, Run (toggle) or Brake (driving)
-//   top right   ─ Bag and Notes
+//   top right   ─ Bag, Notes and ☰ (pause menu)
 //   anywhere else on the scene ─ drag to look around
 // The tool bar is tappable too (see main.ts).
 
@@ -28,6 +28,7 @@ export class TouchControls {
       <div class="touch-top">
         <button class="tbtn" data-c="inventory">Bag</button>
         <button class="tbtn" data-c="notebook">Notes</button>
+        <button class="tbtn" data-c="menu" aria-label="Menu">&#9776;</button>
       </div>
       <div class="touch-actions">
         <button class="tbtn big" data-c="interact">Use</button>
@@ -92,9 +93,10 @@ export class TouchControls {
   }
 
   /** Show only the buttons that make sense right now. */
-  update(s: { driving: boolean; inspecting: boolean }) {
-    this.root.classList.toggle('hidden', !this.input.touch);
-    if (!this.input.touch) return;
+  update(s: { driving: boolean; inspecting: boolean; paused: boolean }) {
+    // While paused (or not started) the menu is up, so the controls step out of its way.
+    this.root.classList.toggle('hidden', !this.input.touch || s.paused);
+    if (!this.input.touch || s.paused) return;
     const show = (c: Control, on: boolean) => this.buttons.get(c)?.classList.toggle('hidden', !on);
     show('run', !s.driving && !s.inspecting);
     show('handbrake', s.driving);

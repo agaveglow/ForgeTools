@@ -7,6 +7,7 @@ import type { CarriedItem } from '../sim/types';
 import { RULES, Sim, clockParts } from '../sim/sim';
 import { shared } from './clearLine';
 import { Input } from './input';
+import { QUALITY_NAMES, loadQuality, qualitySettings, saveQuality, type QualityLevel } from './quality';
 import { TouchControls } from './touch';
 import { VOXEL_LOOK, voxelize, workDetail } from './voxel';
 import { InspectView, notebookHtml } from './inspectView';
@@ -78,8 +79,6 @@ async function start() {
 
   // ── Renderer, scene, camera ───────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  // Phones draw at a lower resolution so they keep a steady frame rate (a full quality setting comes later).
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   app.appendChild(renderer.domElement);
 
@@ -139,6 +138,11 @@ async function start() {
       <h1>Make Do</h1>
       <p>Get it running &middot; a junkland in a hollow on the moor &middot; prototype 0.1</p>
       <p><b class="start-text">Click to start</b></p>
+      <div class="menu-options">
+        <div class="menu-row"><span>Graphics</span>${(Object.keys(QUALITY_NAMES) as QualityLevel[])
+          .map((l) => `<button class="tbtn" data-quality="${l}">${QUALITY_NAMES[l]}</button>`).join('')}</div>
+        <p class="note quality-note"></p>
+      </div>
     </div>
   `;
   document.body.appendChild(hud);
@@ -157,8 +161,43 @@ async function start() {
   };
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') input.touch = true;
+    // Tapping the menu's own buttons changes a setting; it doesn't start the game.
+    if ((e.target as HTMLElement).closest('.menu-options')) return;
     startTouch();
   });
+
+  // ── Graphics quality (in the pause menu) ──────────────────
+  let quality = loadQuality();
+  let frameCap = 0;
+  const QUALITY_NOTE: Record<QualityLevel, string> = {
+    low: 'Low: softer picture, shorter view, 30 frames a second. Best for older phones and battery.',
+    medium: 'Medium: a bit softer picture and view distance. Good for most phones.',
+    high: 'High: sharpest picture and longest view.',
+  };
+  function applyQuality(level: QualityLevel) {
+    quality = level;
+    saveQuality(level);
+    const s = qualitySettings(level);
+    renderer.setPixelRatio(s.pixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    frameCap = s.fps;
+    shared.uFogNear.value = s.fogNear;
+    shared.uFogFar.value = s.fogFar;
+    const fog = scene.fog as THREE.Fog;
+    fog.near = s.fogNear;
+    fog.far = s.fogFar;
+    camera.far = s.fogFar + 30; // nothing past the haze is drawn at all
+    camera.updateProjectionMatrix();
+    for (const o of view.props) o.visible = s.props;
+    for (const b of hud.querySelectorAll<HTMLElement>('[data-quality]')) b.classList.toggle('on', b.dataset.quality === level);
+    q('.quality-note').textContent = QUALITY_NOTE[level];
+  }
+  hud.querySelector('.menu-options')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('[data-quality]') as HTMLElement | null;
+    if (b) applyQuality(b.dataset.quality as QualityLevel);
+  });
+  applyQuality(quality);
+  let everStarted = false;
   // Tap a tool on the tool bar to take it out (or click it with the mouse).
   elToolbarClick();
   function elToolbarClick() {
@@ -224,8 +263,15 @@ async function start() {
   const wanted = new THREE.Vector3();
   const tmp = new THREE.Vector3();
 
+  let lastDrawn = 0;
   function frame(now: number) {
     document.getElementById('boot')?.remove(); // the loading screen, once the game is drawing
+    // Low graphics caps the frame rate: skip this screen refresh if it's too soon.
+    if (frameCap > 0 && now - lastDrawn < 1000 / frameCap - 2) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastDrawn = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const p = sim.state.player;
@@ -281,10 +327,17 @@ async function start() {
     if (!inspect.active && input.pressed('tow')) sim.send({ type: 'tow' });
     if (input.pressed('notebook')) notebookOpen = !notebookOpen;
     if (input.pressed('inventory')) bagOpen = !bagOpen;
+    // The menu (Esc, or ☰ on a phone) pauses the game.
+    if (input.pressed('menu')) {
+      if (input.touch) input.started = false;
+      else document.exitPointerLock?.();
+    }
+    const paused = !input.active;
+    if (!paused) everStarted = true;
     input.endFrame();
 
-    // Run the sim in fixed steps so it behaves the same on any machine.
-    acc += dt;
+    // Run the sim in fixed steps so it behaves the same on any machine. Nothing moves while paused.
+    acc = paused ? 0 : acc + dt;
     while (acc >= RULES.dt) {
       sim.step();
       acc -= RULES.dt;
@@ -386,8 +439,9 @@ async function start() {
       lastPlace = placeName;
     }
     elClick.classList.toggle('hidden', input.active);
-    elClick.querySelector('.start-text')!.textContent = input.touch ? 'Tap to start' : 'Click to start';
-    touchControls.update({ driving: inCab, inspecting });
+    elClick.querySelector('h1')!.textContent = everStarted ? 'Paused' : 'Make Do';
+    elClick.querySelector('.start-text')!.textContent = `${input.touch ? 'Tap' : 'Click'} to ${everStarted ? 'carry on' : 'start'}`;
+    touchControls.update({ driving: inCab, inspecting, paused: !input.active });
     elWalkHelp.classList.toggle('hidden', inCab || inspecting);
     elDriveHelp.classList.toggle('hidden', !inCab);
 
