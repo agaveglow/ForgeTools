@@ -372,8 +372,11 @@ export class InspectView {
       const method = joint.method === 'bolt' ? 'Bolted' : joint.method === 'weld' ? 'Welded' : joint.method;
       return `<li><div class="row"><span>${this.escapeHtml(aName)} ↔ ${this.escapeHtml(bName)}</span><span class="kg">${this.escapeHtml(method)}</span>${undo}</div></li>`;
     }).join('');
+    const cutHint = visibleConnections.some((joint) => joint.method === 'weld')
+      ? '<div class="assembly-note">Cutting a weld requires a buzz-box welder and one scrap bundle.</div>'
+      : '';
     const connectionPanel = connectionRows
-      ? `<div class="assembly-connections"><b>Connections</b><ul>${connectionRows}</ul></div>`
+      ? `<div class="assembly-connections"><b>Connections</b><ul>${connectionRows}</ul>${cutHint}</div>`
       : '';
     const generator = assembly.function === 'generator' && !selectedId && !selectedComponent
       ? assessGenerator(assembly, MODULES)
