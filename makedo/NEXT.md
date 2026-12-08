@@ -28,7 +28,7 @@ Not built yet: freeform construction, generator power and battery charging, craf
 6. **Power:** the generator runs on fuel and charges the battery through a wire.
 7. **Crafting at the workbench:** a tow rope from salvaged straps.
 8. **Fuel:** siphon from wreck tanks into the fuel can, then fill the van.
-9. **Mags:** a simple trade screen with a balance meter (no money: goods and favours; 1 fuel can = 10 V). She mentions Tomasz.
+9. **Mags:** a simple trade screen with a barter comparison of goods and favours offered; no money or fixed conversion values. She mentions Tomasz.
 10. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, get paid in goods plus a small favour in the favour ledger.
 11. **Saving:** autosave and one manual slot.
 
@@ -81,4 +81,8 @@ Not built yet: freeform construction, generator power and battery charging, craf
 **Design direction agreed; implementation remains staged.** MakeDo is being developed as a connected post-war reconstruction life simulation, not a set of unrelated features. Settlements now have a deeper simulation brief covering households, resident routines and needs, food and farming, water, sanitation, power, roads and logistics, businesses, governance, resilience and visible growth. The wider world brief connects exploration, geography, weather, ecology, vehicles, character progression, NPC relationships, regional trade, contracts, combat and danger, social play, everyday life, animation, physics and multiplayer.
 
 Read `docs/living-world-systems.md` for the overarching system map and cross-system design tests, and `docs/settlements.md` for the detailed settlement simulation. These are design documents, not claims that the systems are already implemented. Keep the current playable slice focused and add each system through a testable vertical slice.
+
+
+ 
+**Economy correction — definitive design rule:** MakeDo has no money, currency, scrip, prices, cash balances, wages, rent or taxes. The entire economy is item/resource exchange, services and skill, favours/obligations, and status/reputation. Trades are contextual and negotiated; there are no fixed universal exchange rates. Replace the old Mags balance meter and fuel-can conversion with a clear barter-offer comparison and favour ledger. Businesses and settlements track actual stock, work, commitments, access and reputation, never monetary accounts. See the no-money economy section in `docs/living-world-systems.md`.
 
