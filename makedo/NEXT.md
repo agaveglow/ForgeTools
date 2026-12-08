@@ -19,11 +19,12 @@ The existing GitHub Pages build is available for manual testing:
 
 The first architecture/quality groundwork is now committed:
 - `ARCHITECTURE.md` defines the simulation/client boundary, command validation, stable identity, persistence contract, content-pack rules, reusable system order, mobile/rendering constraints and quality gates.
-- `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks and a production build on MakeDo branch pushes and pull requests.
+- `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks, unit tests and a production build on MakeDo branch pushes and pull requests.
+- `tests/building.test.mjs` adds six passing tests for assembly creation, transforms, connection validation, connected groups and disconnection.
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
 - Removed legacy fixed `value` fields from item, part and vehicle-module schemas and base/example content. Carryable items now expose only gameplay properties such as kind, name, weight and notes; no hidden barter conversion remains.
 
-These are guardrails, not proof that the underlying systems are complete. The validation workflow has passed for the current code baseline. Next: validate local save/load on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
+These are guardrails, not proof that the underlying systems are complete. The validation workflow has passed for the current code baseline, including all six assembly unit tests. Next: validate local save/load on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
 
 ## Persistence milestone — implemented, awaiting device QA
 
@@ -45,7 +46,7 @@ Not built yet: in-game freeform construction, generator power and battery chargi
 
 Follow the master priority flow above. The older detailed sequence has been reordered to protect the foundations:
 
-1. [x] **P0 — Baseline validation:** branch-level GitHub Actions now installs dependencies, type-checks and builds the production client. The checks pass; real desktop and phone playtesting remains outstanding.
+1. [x] **P0 — Baseline validation:** branch-level GitHub Actions now installs dependencies, type-checks and builds the production client. The TypeScript check, six unit tests and production build pass; real desktop and phone playtesting remains outstanding.
 2. [x] **P1 — Local persistence implementation:** IndexedDB world/profile snapshot, startup restore, 30-second autosave, page-hidden save and manual Save now control are implemented. Next acceptance gate is real-browser and phone QA, including reload restoration and interrupted/background behaviour.
 3. **P2 — Freeform building vertical slice:** assembly/component/connection types, world-save support and deterministic helper functions exist. They are not yet wired into gameplay. Connect Grab/Bolt/Weld actions to assembly creation and rendering, then build a workbench, trolley jack and generator frame from salvaged components. Brief: `docs/freeform-building.md`.
 4. **P3 — Connected resource and repair loop:** storage, tow-rope crafting, fuel recovery/refuelling, generator operation, charging and the first usable workshop functions. Make each resource physically present and persistent.
