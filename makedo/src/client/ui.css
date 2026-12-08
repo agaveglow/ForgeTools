@@ -75,11 +75,6 @@ h2,
   color: var(--slate);
   white-space: nowrap;
 }
-/* Existing clock mood rule continues below. */
-.clock .mood {
-  color: var(--slate);
-}
-
 .place {
   position: absolute;
   top: 14px;
