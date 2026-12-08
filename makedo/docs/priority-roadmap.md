@@ -1,0 +1,174 @@
+# MakeDo — project review and priority flow
+
+Updated 8 December 2026. This is the master delivery order for the project. It sits above individual system briefs and should be used to decide what to build next.
+
+## Executive review
+
+MakeDo has a useful playable prototype, a distinctive visual direction and a broad design identity. The foundations already support a lot of the intended direction: a simulation separate from rendering, player-keyed actions, content packs, split profile/world save structures, mobile controls, modular vehicles, salvage and hands-on repair.
+
+The main risk is **breadth outrunning the playable game**. The design now describes a large persistent life-simulation world, but the current playable slice is still the junkland repair sandbox. The next milestone should connect existing mechanics into one satisfying, persistent gameplay loop before adding more world systems.
+
+### Current state — do not confuse design with implementation
+
+| Area | Current position | Assessment |
+|---|---|---|
+| World and atmosphere | Hand-built Yorkshire moor hollow, landmarks, terrain, NPCs | Playable foundation |
+| Character and controls | Walking, running, inventory, notebook, inspect mode, mobile touch | Implemented first pass |
+| Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
+| Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
+| Freeform construction | Assembly data types and graph helpers; no in-game building yet | In progress; major blocker |
+| Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
+| NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
+| Saving | Profile/world serialisation and round-trip design; no device persistence yet | Critical gap |
+| Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
+| Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
+| Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
+| Build/test confidence | Scripts exist for type-check and production build; current branch has not been independently verified in this review | Must verify before relying on it |
+
+## Master priority flow
+
+```mermaid
+flowchart TD
+    A["0. Baseline audit<br/>Install · type-check · build · test on phone"] --> B["1. Persistent foundations<br/>Autosave · manual save · load · versioning"]
+    B --> C["2. Freeform building vertical slice<br/>Workbench · trolley jack · generator"]
+    C --> D["3. Connected resource loop<br/>Salvage · store · craft tow rope · fuel"]
+    D --> E["4. Repair and engineering loop<br/>Use jack · repair components · generate power"]
+    E --> F["5. Social/economy loop<br/>Mags barter · goods/services/favours"]
+    F --> G["6. First proper job<br/>Find Tomasz · tow · repair · resolve favour"]
+    G --> H["7. Finish 0.1<br/>Onboarding · feedback · mobile QA · save/load QA"]
+    H --> I["8. Expand the local world<br/>More discoverable sites · restoration opportunities"]
+    I --> J["9. First settlement slice<br/>Claim land · shared build permissions · one resident"]
+    J --> K["10. Multiplayer vertical slice<br/>Authoritative server · sync · reconnect · persistence"]
+    K --> L["11. Shared world expansion<br/>Settlements · households · factions · regional systems"]
+    L --> M["12. Long-term depth<br/>Community blueprints · invention · advanced detail · wider simulation"]
+```
+
+## Delivery phases and acceptance gates
+
+### P0 — Establish a trustworthy baseline
+
+Before changing gameplay, check the active branch and the actual project state.
+
+- Run `npm install`, `npm run check` and `npm run build` from `makedo/`.
+- Fix existing errors before adding new systems.
+- Run the current prototype on desktop and a real phone.
+- Record load time, frame rate, memory/thermal behaviour where possible, and any touch-control problems.
+- Keep changes inside `makedo/`; work on the feature branch; do not merge or deploy without approval.
+
+**Gate:** the existing prototype builds, launches and can be played on desktop and phone. Known issues are recorded.
+
+### P1 — Make progress persistent
+
+Implement device persistence for the existing profile/world save model. Add autosave, one manual slot, safe handling of interrupted writes, clear save feedback and a version/migration strategy. Test new game, save, reload, manual save, autosave and corrupted/missing save behaviour.
+
+**Gate:** a player can leave and return without losing the van, parts, inventory, world changes or progress. Loading never duplicates entities.
+
+### P2 — Complete freeform building as a real gameplay feature
+
+Finish the current assembly foundation and expose it through the existing tools. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
+
+Build three functional creations from loose components:
+- a workbench for repair/crafting;
+- a trolley jack for lifting a vehicle;
+- a generator for producing power.
+
+Do not start with an enormous universal construction editor. Prove the shared physical assembly model with these useful creations first.
+
+**Gate:** all three creations can be built, moved, used, dismantled and restored after reload. Their functions come from their components and connections, not hard-coded appearance alone.
+
+### P3 — Connect the resource and engineering loop
+
+Build a dependency chain, not isolated buttons:
+
+1. Salvage useful parts and raw materials from wrecks and sites.
+2. Carry, store and organise those materials.
+3. Craft a tow rope from recovered straps at the workbench.
+4. Siphon fuel safely from wrecks into a fuel can and refill the van.
+5. Run the generator on fuel and connect it to a battery through a cable.
+6. Use the jack and workbench to enable deeper vehicle repair.
+
+**Gate:** a player can obtain materials in the world and turn them into useful tools, power and repairs without debug shortcuts.
+
+### P4 — Finish the first social and trade loop
+
+Mags should offer contextual barter, not a shop with prices. Compare the actual goods, services and favours offered by each side; do not create universal conversion values or hidden currency.
+
+Tomasz's job should then make the systems work together: locate him, diagnose the problem, discover that a jump-start is not enough, craft/use the tow equipment, bring him back, repair his vehicle and resolve the agreed exchange/favour.
+
+**Gate:** the player completes a meaningful job whose solution uses exploration, diagnosis, salvage, construction/repair, driving and social exchange. The result persists.
+
+### P5 — Finish 0.1 and validate it
+
+Add a short onboarding path that teaches the controls and core interactions without a wall of instructions. Check clarity, interaction prompts, failure recovery, mobile layout and performance. Test the full loop from a clean save and from a reload.
+
+**0.1 exit criteria:**
+- the van can be made roadworthy through normal gameplay;
+- at least three functional creations can be built from loose parts;
+- fuel, power and crafting are connected;
+- Mags's barter and Tomasz's job work;
+- autosave and manual save work;
+- the complete experience is playable on a real phone at an acceptable frame rate.
+
+Do not call 0.1 complete until all of these are tested.
+
+### P6 — Grow the local world before the whole region
+
+Add a small number of meaningful locations and restoration opportunities around the moor. Each new location should introduce or deepen a system: an abandoned workshop, a damaged substation, a blocked road, a farm, a radio site or a small group of survivors.
+
+Build one resident story as the first population slice: discover one survivor, solve a practical problem, earn trust, invite them to join, assign a useful role and persist their state. Expand into households and factions only after this works.
+
+**Gate:** the player has reasons to leave the hollow and reasons to return; the first resident contributes visibly without becoming a disposable worker.
+
+### P7 — Prove multiplayer technically before scaling settlements
+
+Player IDs are useful groundwork, but they are not multiplayer networking. Before shared settlements or a large persistent world, build a tiny authoritative multiplayer test:
+
+- two real clients connect to one authoritative simulation;
+- players see each other and the same world changes;
+- ownership and permissions are checked by the server;
+- disconnect/reconnect restores the correct player and world state;
+- saves do not duplicate or overwrite conflicting changes;
+- basic latency and mobile-network behaviour are measured.
+
+**Gate:** two separate devices can reliably share and change one small world. Only then scale into shared settlement building and population.
+
+### P8 — Expand the simulation in dependency order
+
+Once the core loop and multiplayer foundation are proven, expand:
+1. shared plots, communal land and build permissions;
+2. residents, households, needs, roles and settlement services;
+3. power, water, food, sanitation, roads and logistics at settlement scale;
+4. specialist knowledge, restoration projects and community invention;
+5. factions, captivity/rescue, regional relationships and larger events;
+6. deeper vehicle engineering, progressive micro-detail and wider world simulation.
+
+Each system must connect to existing play and pass a small vertical-slice test before its scope expands.
+
+## What to deliberately defer
+
+These are good long-term ideas, but should not displace the current playable loop:
+
+- full city/settlement simulation with many households;
+- a large procedural region and complex world events;
+- advanced faction warfare, combat and prisoner systems;
+- public blueprint libraries and community invention networks;
+- continuous micro-voxel detail across every object;
+- broad manufacturing chains and every type of restored infrastructure;
+- complex NPC schedules for distant settlements.
+
+Keep their design notes, but do not build them ahead of the gates above.
+
+## Cross-cutting rules for every phase
+
+- **No-money economy:** no currency, cash prices, wages, rent, taxes, scrip or disguised spendable tokens. Use items/resources, services/skills, favours/obligations and status/reputation.
+- **Mobile-first:** every new feature must be usable by touch and remain within the performance budget. PC and mobile share the same game rules.
+- **One simulation:** gameplay rules live in the simulation, not in Three.js view code. Rendering displays state; it does not decide outcomes.
+- **Data-driven content:** use content packs for tunable parts, recipes, faults, jobs and items where practical.
+- **Persistence:** every meaningful player/world change must have a defined save owner and stable identity.
+- **Multiplayer safety:** never trust client-side claims about ownership, inventory, building permissions or rewards.
+- **Vertical slices:** make one complete, playable example before generalising a system.
+- **Honest status:** mark a feature as designed, scaffolded, implemented or tested. These are different states.
+
+## Immediate next task
+
+Start P0 with a clean build/type-check and a short desktop/phone playtest. Fix only blockers found there. Then implement P1 device persistence before the player can invest time in constructions and longer jobs.
