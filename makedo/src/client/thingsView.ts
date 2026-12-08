@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { isModuleId, isPartId } from '../sim/data/items';
 import { MODULES, PARTS, type WheelDef } from '../sim/data/modules';
+import { componentAssemblyPosition } from '../sim/building';
 import type { Sim } from '../sim/sim';
 import type { CarriedItem, Heap } from '../sim/types';
 import { box, outlined } from './clearLine';
@@ -203,7 +204,9 @@ export class ThingsView {
         const object = look(thingObject(component.thing));
         object.rotation.order = 'YXZ';
         object.rotation.set(component.tilt?.[0] ?? 0, component.rot, component.tilt?.[1] ?? 0);
-        object.position.set(component.x, component.y + lowestCorner(object), component.z);
+        const local = componentAssemblyPosition(assembly, component);
+        object.position.set(local.x, local.y + lowestCorner(object), local.z);
+        object.rotation.y = local.rot;
         root.add(object);
       }
       const componentById = new Map(assembly.components.map((component) => [component.id, component]));
@@ -211,8 +214,10 @@ export class ThingsView {
         const a = componentById.get(connection.a);
         const b = componentById.get(connection.b);
         if (!a || !b) continue;
-        const start = new THREE.Vector3(a.x, a.y + 0.2, a.z);
-        const end = new THREE.Vector3(b.x, b.y + 0.2, b.z);
+        const aLocal = componentAssemblyPosition(assembly, a);
+        const bLocal = componentAssemblyPosition(assembly, b);
+        const start = new THREE.Vector3(aLocal.x, aLocal.y + 0.2, aLocal.z);
+        const end = new THREE.Vector3(bLocal.x, bLocal.y + 0.2, bLocal.z);
         const colour = connection.method === 'weld' ? 0x9b6347 : 0x66727a;
         const line = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints([start, end]),
