@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isBuildAssemblySnapshot } from '../src/sim/save.ts';
 import {
   addPieceToAssembly,
   assemblyFromPieces,
@@ -313,6 +314,43 @@ test('recogniseAssembly identifies a connected trolley jack frame', () => {
   assert.equal(recogniseAssembly(assembly, { brennanSteel15: { slot: 'wheel' } }), 'trolleyJack');
 });
 
+
+test('saved construction validation accepts valid and legacy flat assemblies', () => {
+  const assembly = connectedAssembly('save-valid', [piece('a', 0, 0), piece('b', 1, 0)]);
+  assert.equal(isBuildAssemblySnapshot(assembly), true);
+  const legacy = { ...assembly };
+  delete legacy.sections;
+  assert.equal(isBuildAssemblySnapshot(legacy), true);
+});
+
+test('saved construction validation rejects dangling references and cyclic section trees', () => {
+  const assembly = connectedAssembly('save-invalid', [piece('a', 0, 0), piece('b', 1, 0)]);
+  const [a, b] = assembly.components;
+  const withSection = {
+    ...assembly,
+    sections: [
+      { id: 'outer', parentId: null, name: 'Outer', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+      { id: 'inner', parentId: 'outer', name: 'Inner', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+    ],
+    components: [{ ...a, parentId: 'inner' }, b],
+  };
+  assert.equal(isBuildAssemblySnapshot(withSection), true);
+  assert.equal(isBuildAssemblySnapshot({
+    ...withSection,
+    components: [{ ...a, parentId: 'missing' }, b],
+  }), false);
+  assert.equal(isBuildAssemblySnapshot({
+    ...withSection,
+    sections: [
+      { ...withSection.sections[0], parentId: 'inner' },
+      withSection.sections[1],
+    ],
+  }), false);
+  assert.equal(isBuildAssemblySnapshot({
+    ...assembly,
+    connections: [{ id: 'bad-joint', a: a.id, b: 'missing', method: 'bolt' }],
+  }), false);
+});
 
 test('new assemblies begin with explicit hierarchy metadata for their components', () => {
   const assembly = assemblyFromPieces('nested-start', 'p1', [piece('a', 0, 0), piece('b', 1, 0)]);
