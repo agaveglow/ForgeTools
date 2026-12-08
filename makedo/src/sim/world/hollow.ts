@@ -352,6 +352,7 @@ export function buildHollow(seed: number): World {
     mist,
     heaps,
     pieces,
+    assemblies: [],
     // Dropped off beside the van, looking at it.
     spawn: { x: -5, z: 8, rot: Math.PI + 0.4 },
   };
