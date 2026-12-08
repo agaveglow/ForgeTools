@@ -138,6 +138,10 @@ export class Sim {
     this.state = { world, packs: loadedPacks.map((p) => p.id), players: [], clock: RULES.startHour };
     if (save) {
       Object.assign(world, save.changed);
+      // Early snapshots may predate player constructions or their nested inspection tree.
+      // Keep those worlds loadable and normalise absent hierarchy metadata in memory.
+      world.assemblies ??= [];
+      for (const assembly of world.assemblies) assembly.sections ??= [];
       // Older snapshots predate the explicit counter. Derive a safe next id from saved
       // assemblies so loading them can never reuse an existing construction id.
       world.nextAssemblyId = nextAssemblySequence(world.assemblies, world.nextAssemblyId);
