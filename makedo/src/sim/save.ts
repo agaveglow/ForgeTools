@@ -67,7 +67,12 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
     if (!component || typeof component !== 'object'
       || typeof component.id !== 'string' || !component.id || componentIds.has(component.id)
       || !component.thing || typeof component.thing.def !== 'string'
-      || !finite(component.thing.condition)
+      || !finite(component.thing.condition) || component.thing.condition < 0 || component.thing.condition > 1
+      || (component.thing.charge !== undefined
+        && (!finite(component.thing.charge) || component.thing.charge < 0 || component.thing.charge > 1))
+      || (component.tilt !== undefined
+        && (!Array.isArray(component.tilt) || component.tilt.length !== 2 || !component.tilt.every(finite)))
+      || (component.parentId != null && typeof component.parentId !== 'string')
       || !finite(component.x) || !finite(component.y) || !finite(component.z) || !finite(component.rot)) return false;
     componentIds.add(component.id);
   }
@@ -82,7 +87,7 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
       || (section.parentId !== null && typeof section.parentId !== 'string')
       || typeof section.name !== 'string'
       || !finite(section.x) || !finite(section.y) || !finite(section.z) || !finite(section.rot)
-      || !finite(section.condition)) return false;
+      || !finite(section.condition) || section.condition < 0 || section.condition > 1) return false;
     sectionById.set(section.id, { parentId: section.parentId });
   }
   for (const component of assembly.components) {
