@@ -355,8 +355,7 @@ function salvageTarget(sim: Sim): ToolTarget | undefined {
       order: -2,
       run: () => {
         for (const component of assembly.components) {
-          const at = componentWorldPosition(assembly, component);
-          sim.dropNear(component.thing, at, 0.25, 0.35);
+          sim.restoreAssemblyComponent(assembly, component);
         }
         sim.state.world.assemblies = sim.state.world.assemblies.filter((item) => item.id !== assembly.id);
         p.said = { text: 'The construction has been dismantled into its parts.', at: sim.state.clock };
