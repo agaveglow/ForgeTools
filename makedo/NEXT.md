@@ -31,12 +31,13 @@ These are guardrails, not proof that the underlying systems are complete. The va
 - The client now restores the last world on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and exposes **Save now** in the pause menu.
 - The HUD reports load/save status. Storage errors are surfaced rather than silently claiming a save succeeded.
 - The world/profile save format remains version 1; no existing save fields were changed.
-- **Verified in GitHub Actions:** dependency installation, TypeScript check and production build passed on commit `8bb91ae` after the save integration and unreadable-save protection.
+- Added [`docs/persistence-testing.md`](docs/persistence-testing.md) with repeatable desktop, phone, content-pack and failure-path checks.
+- **Verified in GitHub Actions:** dependency installation, TypeScript check and production build passed on commit `daaf535` after strengthening save validation and read-transaction handling.
 - **Not yet verified:** browser IndexedDB behaviour, real phone background/close behaviour, reload restoration, quota/private-mode errors and mobile usability. Do not treat local persistence as fully proven until these are tested.
 
 ## Where 0.1 is up to (from the README)
 
-Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data; local IndexedDB save/load implementation with autosave, manual save and startup restore. Local persistence still needs real-browser and phone QA.
+Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data; local IndexedDB save/load implementation with autosave, manual save and startup restore. Local persistence still needs real-browser and phone QA; follow `docs/persistence-testing.md`.
 
 Not built yet: in-game freeform construction, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's barter screen, Tomasz's job and favour ledger. Local save/load is implemented but not yet device-tested.
 
