@@ -217,6 +217,8 @@ export interface MistBank {
  */
 export interface BuildComponent {
   id: string;
+  /** Parent section id; omitted/null means directly under the assembly root. */
+  parentId?: string | null;
   thing: CarriedItem;
   x: number;
   y: number;
@@ -234,6 +236,20 @@ export interface BuildConnection {
   method: 'bolt' | 'weld' | 'hinge' | 'axle' | 'rope' | 'wire';
 }
 
+/** An independently inspectable group inside a construction. Transforms are parent-local. */
+export interface BuildSection {
+  id: string;
+  /** Parent section; null means directly under the assembly root. */
+  parentId: string | null;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  /** 0 (failed) to 1 (healthy). */
+  condition: number;
+}
+
 /** A player-owned construction made from real components and explicit connections. */
 export interface BuildAssembly {
   id: string;
@@ -243,6 +259,8 @@ export interface BuildAssembly {
   z: number;
   rot: number;
   components: BuildComponent[];
+  /** Nested inspectable sections. Empty/absent is valid for older saves. */
+  sections?: BuildSection[];
   connections: BuildConnection[];
   function: 'unclassified' | 'workbench' | 'trolleyJack' | 'generator';
   /** Incremented whenever a component or connection changes. */
