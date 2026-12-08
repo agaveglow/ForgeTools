@@ -10,7 +10,7 @@
 // Both are plain data (JSON), keyed by stable ids. Storing them (on the device, in the
 // cloud) is the client's job; the sim only makes and reads them.
 
-import type { NoteEntry, PlayerState, TowLink, World } from './types';
+import type { BuildAssembly, NoteEntry, PlayerState, TowLink, World } from './types';
 
 export const SAVE_VERSION = 1;
 
@@ -44,6 +44,73 @@ export interface WorldSave {
   tow?: Omit<TowLink, 'tension'>;
   /** Counter for new piece ids, so loaded and new pieces never share one. */
   nextPiece: number;
+}
+
+/**
+ * Validate a saved construction before it enters the live simulation.
+ * Missing sections remain valid for older snapshots; malformed parent trees and
+ * dangling component/connection references are rejected before rendering or editing.
+ */
+export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly {
+  if (!value || typeof value !== 'object') return false;
+  const assembly = value as Partial<BuildAssembly>;
+  const finite = (number: unknown) => typeof number === 'number' && Number.isFinite(number);
+  if (typeof assembly.id !== 'string' || !assembly.id
+    || typeof assembly.owner !== 'string'
+    || !finite(assembly.x) || !finite(assembly.y) || !finite(assembly.z) || !finite(assembly.rot)
+    || !finite(assembly.rev)
+    || !['unclassified', 'workbench', 'trolleyJack', 'generator'].includes(assembly.function ?? '')
+    || !Array.isArray(assembly.components) || !Array.isArray(assembly.connections)) return false;
+
+  const componentIds = new Set<string>();
+  for (const component of assembly.components) {
+    if (!component || typeof component !== 'object'
+      || typeof component.id !== 'string' || !component.id || componentIds.has(component.id)
+      || !component.thing || typeof component.thing.def !== 'string'
+      || !finite(component.thing.condition)
+      || !finite(component.x) || !finite(component.y) || !finite(component.z) || !finite(component.rot)) return false;
+    componentIds.add(component.id);
+  }
+
+  const sections = assembly.sections ?? [];
+  if (!Array.isArray(sections)) return false;
+  const sectionById = new Map<string, { parentId: string | null }>();
+  for (const section of sections) {
+    if (!section || typeof section !== 'object'
+      || typeof section.id !== 'string' || !section.id || sectionById.has(section.id)
+      || componentIds.has(section.id)
+      || (section.parentId !== null && typeof section.parentId !== 'string')
+      || typeof section.name !== 'string'
+      || !finite(section.x) || !finite(section.y) || !finite(section.z) || !finite(section.rot)
+      || !finite(section.condition)) return false;
+    sectionById.set(section.id, { parentId: section.parentId });
+  }
+  for (const component of assembly.components) {
+    if (component.parentId != null && !sectionById.has(component.parentId)) return false;
+  }
+  for (const [id, section] of sectionById) {
+    const seen = new Set<string>([id]);
+    let parentId = section.parentId;
+    while (parentId) {
+      if (seen.has(parentId)) return false;
+      seen.add(parentId);
+      const parent = sectionById.get(parentId);
+      if (!parent) return false;
+      parentId = parent.parentId;
+    }
+  }
+
+  const connectionIds = new Set<string>();
+  for (const connection of assembly.connections) {
+    if (!connection || typeof connection !== 'object'
+      || typeof connection.id !== 'string' || !connection.id || connectionIds.has(connection.id)
+      || typeof connection.a !== 'string' || typeof connection.b !== 'string'
+      || connection.a === connection.b
+      || !componentIds.has(connection.a) || !componentIds.has(connection.b)
+      || !['bolt', 'weld', 'hinge', 'axle', 'rope', 'wire'].includes(connection.method)) return false;
+    connectionIds.add(connection.id);
+  }
+  return true;
 }
 
 /** A deep copy through JSON: what's saved is exactly what would be written to disk. */
