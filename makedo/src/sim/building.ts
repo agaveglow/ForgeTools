@@ -20,6 +20,7 @@ export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): 
       y: (piece.y ?? 0) - (root.y ?? 0),
       z: dx * s + dz * c,
       rot: piece.rot - root.rot,
+      tilt: piece.tilt,
     };
   });
   return {
@@ -115,6 +116,7 @@ export function addPieceToAssembly(
     y: (piece.y ?? assembly.y) - assembly.y,
     z: dx * s + dz * c,
     rot: piece.rot - assembly.rot,
+    tilt: piece.tilt,
   };
   const connectionId = `${assembly.id}-joint-${nextConnectionNumber(assembly)}`;
   return {
