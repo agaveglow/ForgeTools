@@ -1,4 +1,4 @@
-import { isBuildAssemblySnapshot, type ProfileSave, type WorldSave } from '../sim/save';
+import { validateSavedAssemblies, type ProfileSave, type WorldSave } from '../sim/save';
 
 export interface SaveBundle {
   /** Version of this storage envelope, separate from the simulation save format. */
@@ -111,7 +111,6 @@ function isSaveBundle(value: unknown): value is SaveBundle {
     && Array.isArray(bundle.world.players)
     && !!bundle.world.changed && typeof bundle.world.changed === 'object'
     && ((bundle.world.changed as Partial<WorldSave['changed']>).assemblies === undefined
-      || (Array.isArray((bundle.world.changed as Partial<WorldSave['changed']>).assemblies)
-        && (bundle.world.changed as Partial<WorldSave['changed']>).assemblies!.every(isBuildAssemblySnapshot)))
+      || validateSavedAssemblies((bundle.world.changed as Partial<WorldSave['changed']>).assemblies))
     && typeof bundle.world.nextPiece === 'number' && Number.isFinite(bundle.world.nextPiece);
 }
