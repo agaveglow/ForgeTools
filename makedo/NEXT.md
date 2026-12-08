@@ -1,6 +1,6 @@
 # Make Do: what happens next
 
-Updated 8 Dec 2026, after the repair milestone and the start of freeform-building work. The freeform-building implementation brief is in `docs/freeform-building.md`. After the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md`, `ARCHITECTURE.md`, `NEXT.md` and `docs/priority-roadmap.md` first. `design-doc.md` is an early historical design reference; current rules in the brief and architecture override it. Concept drawings are in `docs/concepts/`.
+Updated 8 Dec 2026, during the freeform-building vertical slice. The freeform-building implementation brief is in `docs/freeform-building.md`. After the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md`, `ARCHITECTURE.md`, `NEXT.md` and `docs/priority-roadmap.md` first. `design-doc.md` is an early historical design reference; current rules in the brief and architecture override it. Concept drawings are in `docs/concepts/`.
 
 
 ## Master project priority flow
@@ -20,11 +20,11 @@ The existing GitHub Pages build is available for manual testing:
 The first architecture/quality groundwork is now committed:
 - `ARCHITECTURE.md` defines the simulation/client boundary, command validation, stable identity, persistence contract, content-pack rules, reusable system order, mobile/rendering constraints and quality gates.
 - `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks, unit tests and a production build on MakeDo branch pushes and pull requests.
-- `tests/building.test.mjs` adds ten passing tests for assembly creation, transforms, connection validation, connected groups and disconnection.
+- `tests/building.test.mjs` contains eighteen tests for assembly creation, transforms, connection validation, connected groups, spatial clustering, component orientation and basic functional recognition.
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
 - Removed legacy fixed `value` fields from item, part and vehicle-module schemas and base/example content. Carryable items now expose only gameplay properties such as kind, name, weight and notes; no hidden barter conversion remains.
 
-These are guardrails, not proof that the underlying systems are complete. The validation workflow has passed for the current code baseline, including all ten assembly unit tests. Next: validate local save/load on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
+These are guardrails, not proof that the underlying systems are complete. The previous automated baseline passed; the latest construction and salvage changes are awaiting a fresh TypeScript/test/build run. Device persistence and responsive layouts still need real-browser and phone QA.
 
 ## Persistence milestone — implemented, awaiting device QA
 
@@ -40,15 +40,15 @@ These are guardrails, not proof that the underlying systems are complete. The va
 
 Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls with orientation-aware responsive layout, dynamic visual-viewport resize handling and safe-area spacing; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data; local IndexedDB save/load implementation with autosave, manual save and startup restore. Local persistence still needs real-browser and phone QA; follow `docs/persistence-testing.md`.
 
-Not built yet: complete freeform construction (the first Bolt/Weld assembly interaction is now present, but assemblies are static and cannot yet be edited or dismantled in-game), functional workbench/jack/generator recognition, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's barter screen, Tomasz's job and favour ledger. Local save/load is implemented but not yet device-tested.
+Not built yet: operational use of recognised workbench/jack/generator assemblies, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's barter screen, Tomasz's job and favour ledger. Freeform building now has a first playable interaction layer (connect, carry, extend, unbolt, dismantle and recognise basic functions), but still needs hands-on validation and deeper gameplay integration. Local save/load is implemented but not yet device-tested.
 
 ## Do these next, in order
 
 Follow the master priority flow above. The older detailed sequence has been reordered to protect the foundations:
 
-1. [x] **P0 — Baseline validation:** branch-level GitHub Actions now installs dependencies, type-checks and builds the production client. The TypeScript check, ten unit tests and production build pass; real desktop and phone playtesting remains outstanding.
+1. [x] **P0 — Baseline validation:** branch-level GitHub Actions now installs dependencies, type-checks and builds the production client. The previous TypeScript check, ten unit tests and production build passed; the latest eighteen-test construction update is awaiting CI. Real desktop and phone playtesting remains outstanding.
 2. [x] **P1 — Local persistence implementation:** IndexedDB world/profile snapshot, startup restore, 30-second autosave, page-hidden save and manual Save now control are implemented. Next acceptance gate is real-browser and phone QA, including reload restoration and interrupted/background behaviour.
-3. **P2 — Freeform building vertical slice:** the first in-game step now lets Bolt or Weld connect a nearby cluster of settled loose parts into a saved assembly. The component models and visible connection links render in the world. The underlying helpers cover assembly creation, adding/removing components, unique connections, connected groups and transforms, with ten unit tests. Assemblies are currently static: placement, adding/removing parts in-game, moving as one, dismantling and functional recognition remain to do. Connect Grab/Bolt/Weld actions to assembly creation and rendering, then build a workbench, trolley jack and generator frame from salvaged components. Brief: `docs/freeform-building.md`.
+3. **P2 — Freeform building vertical slice (in progress):** Bolt/Weld now connect a deliberate nearby cluster; assemblies render their component models and visible joints. Grab carries a player-owned assembly as one object; Bolt/Weld can add a loose part while carrying it; Bolt can undo mechanical joints and split disconnected groups; Salvage dismantles an assembly. The simulation recognises basic workbench, trolley-jack and generator-frame arrangements. Engine and alternator salvage has been added to wrecks to support the generator frame. Eighteen pure tests cover the construction helpers and recognition rules. Still required: confirm the full interactions in the running game, verify save/reload of edited assemblies, check mobile controls, and tune recognition against real arrangements. Brief: `docs/freeform-building.md`.
 4. **P3 — Connected resource and repair loop:** storage, tow-rope crafting, fuel recovery/refuelling, generator operation, charging and the first usable workshop functions. Make each resource physically present and persistent.
 5. **P4 — Social exchange and first job:** Mags gets a contextual barter-offer interface for goods, services and favours (no prices or balance meter); complete Tomasz's discovery, tow and repair job with a reciprocal commitment.
 6. **P5 — Finish 0.1:** onboarding, feedback, desktop/mobile regression checks, save/load checks and a complete playable start-to-finish loop.

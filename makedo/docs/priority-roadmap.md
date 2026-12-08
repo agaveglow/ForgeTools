@@ -16,14 +16,14 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Character and controls | Walking, running, inventory, notebook, inspect mode, mobile touch | Implemented first pass |
 | Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
 | Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
-| Freeform construction | Bolt/Weld can turn nearby settled loose pieces into a saved, rendered assembly; helpers and ten tests cover component edits | First playable step; movement/editing/function recognition still missing |
+| Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces; unbolt/split; dismantle; basic workbench/jack/generator recognition; engine/alternator salvage | First interaction slice implemented; gameplay and device QA still outstanding |
 | Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
 | Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, ten assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, eighteen assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes ten pure assembly unit tests and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes eighteen pure assembly unit tests and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
@@ -66,7 +66,7 @@ Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, c
 
 ### P2 — Complete freeform building as a real gameplay feature
 
-The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers, covered by ten unit tests. A first in-game interaction now connects a nearby cluster of settled loose pieces with Bolt or Weld and renders the assembly with visible links. Finish the remaining integration: move assemblies as one, add/remove components in-game, dismantle them and recognise useful functions. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
+The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers. In-game, Bolt/Weld connect a deliberate cluster of settled parts; Grab carries the assembly as one object; Bolt/Weld add a loose component while carrying it; Bolt undoes mechanical joints and splits disconnected groups; Salvage dismantles the construction. The simulation recognises basic workbench, trolley-jack and generator-frame arrangements. Eighteen pure tests cover the helpers and recognition rules. The remaining P2 work is hands-on validation, tuning recognition with real arrangements, and proving edited assemblies survive save/reload.
 
 Build three functional creations from loose components:
 - a workbench for repair/crafting;
@@ -172,4 +172,4 @@ Keep their design notes, but do not build them ahead of the gates above.
 
 ## Immediate next task
 
-Complete the outstanding P0/P1 desktop and real-phone checks using `docs/persistence-testing.md`. Do not merge or deploy for testing. Once persistence and the existing prototype behave correctly on-device, start P2: wire the existing assembly helpers into Grab/Bolt/Weld and the world renderer, then prove the workbench, trolley jack and generator-frame slice.
+Finish the P2 gameplay verification and save/reload round-trip for assemblies, then proceed to P3: connected resource storage, tow-rope crafting, fuel recovery/refuelling and generator power. Keep the outstanding P0/P1 real-device checks visible; do not merge or deploy merely to test.

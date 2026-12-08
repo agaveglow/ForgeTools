@@ -1,8 +1,8 @@
 # Make Do: freeform building, first pass
 
-Status: implementation brief, 8 December 2026
+Status: implementation brief, updated 8 December 2026
 
-Current code status: assembly/component/connection data is saved with the world. Pure helpers support creating assemblies from loose pieces, adding/removing components, connecting/disconnecting parts, finding connected groups and converting local/world transforms. Ten automated tests cover these helper rules. In-game, Bolt and Weld can now connect up to six nearby settled loose pieces into an assembly; component models and visible connection links render in the world. Assemblies are static: in-game placement/editing, moving as one, dismantling and functional recognition are not implemented yet.  
+Current code status: assembly/component/connection data is saved with the world. Bolt/Weld connect a deliberate cluster of up to six settled loose pieces; Grab carries a player-owned assembly as one object; Bolt/Weld can add a loose piece while carrying it; Bolt can undo mechanical joints and split disconnected groups; Salvage dismantles an assembly. Component pitch/roll and visible joints render with the assembly. Basic physical recognition covers a workbench, trolley jack and generator frame; wreck engines and alternators can now be salvaged. Eighteen pure unit tests cover construction helpers, spatial clustering, orientation and recognition. This is an implementation slice, not yet a verified playable milestone: full in-game interaction, save/reload round-trip, mobile usability and function-specific gameplay still require validation.  
 Scope: `makedo/` only. This is the next 0.1 milestone.
 
 ## Player-facing goal
@@ -11,9 +11,9 @@ The player should be able to turn scavenged objects into useful workshop equipme
 
 The first three useful outcomes are:
 
-- **Workbench:** a stable, mostly level top at roughly waist height, supported by legs or a frame. It becomes a place to work on parts and craft.
-- **Trolley jack:** a stable wheeled or footed base with a lifting screw/column. It can later raise a vehicle enough to remove a wheel.
-- **Generator frame:** a stable base carrying an engine and alternator. It becomes a generator when the power milestone is added.
+- **Workbench:** a stable, mostly level top at roughly waist height, supported by legs or a frame. Recognition is implemented; using it for repair and crafting is part of the resource/engineering milestone.
+- **Trolley jack:** a stable wheeled or footed base with a lifting screw/column. Recognition is implemented; physically lifting a vehicle is a later engineering task.
+- **Generator frame:** a stable base carrying a recovered engine and alternator. Recognition and salvage inputs are implemented; producing power is part of the next milestone.
 
 ## Design rules
 
@@ -56,14 +56,15 @@ The first three useful outcomes are:
 - A recognised function should be shown in-world and in the interaction prompt.
 
 ### E. First-pass acceptance tests
-- Join two pieces with Bolt and see a visible, persistent connection.
-- Join two pieces with Weld and see a visibly different, non-removable connection.
-- Move or rotate the assembly without its parts separating.
-- Detach a bolted component; welded components require dismantling or cutting.
+- Join two or more settled pieces with Bolt and see a visible, persistent connection.
+- Join pieces with Weld and see a visibly different, non-removable connection.
+- Pick up and move an assembly without its parts separating.
+- Add a loose part to a carried assembly.
+- Undo a bolted joint and verify disconnected groups separate correctly; welded constructions require dismantling.
 - Build at least one valid workbench from more than one arrangement.
 - Build a trolley jack and generator frame from salvaged components.
 - Invalid or unstable arrangements do not become usable stations.
-- Save, reload, and verify every component, connection, transform and recognised function is unchanged.
+- Save, reload, and verify every component, connection, transform and recognised function is unchanged. (Not yet verified in a live browser.)
 - Verify a second player cannot modify an assembly they do not own.
 - Verify keyboard, mouse and touch can complete the same basic workflow.
 
