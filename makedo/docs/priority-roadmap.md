@@ -23,7 +23,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, thirty-five construction unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, thirty-six construction unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
