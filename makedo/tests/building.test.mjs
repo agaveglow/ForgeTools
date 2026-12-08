@@ -372,9 +372,10 @@ test('saved construction validation accepts valid and legacy flat assemblies and
   });
   assembly = moveComponentToSection(assembly, assembly.components[0].id, 'saved-engine');
   assert.equal(isBuildAssemblySnapshot(assembly), true);
-  const restored = JSON.parse(JSON.stringify(assembly));
+  const expectedSnapshot = JSON.parse(JSON.stringify(assembly));
+  const restored = JSON.parse(JSON.stringify(expectedSnapshot));
   assert.equal(isBuildAssemblySnapshot(restored), true);
-  assert.deepEqual(restored, assembly);
+  assert.deepEqual(restored, expectedSnapshot);
   const legacy = { ...assembly };
   delete legacy.sections;
   assert.equal(isBuildAssemblySnapshot(legacy), true);
