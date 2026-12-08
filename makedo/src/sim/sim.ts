@@ -3,6 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
+import { assemblyFromPieces, connectComponents } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -12,7 +13,7 @@ import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
 import { loadedPacks } from './content';
 import { SAVE_VERSION, copy, type ProfileSave, type WorldSave } from './save';
-import type { Action, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
+import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
@@ -174,6 +175,41 @@ export class Sim {
   saveProfile(id = LOCAL_PLAYER): ProfileSave {
     const p = this.player(id);
     return { version: SAVE_VERSION, id: p.id, name: p.name ?? 'You', skills: {}, blueprints: [], favours: [] };
+  }
+
+  /**
+   * Turn a deliberately arranged cluster of settled loose pieces into one connected assembly.
+   * Called only by the tool layer; validation and world mutation stay inside the simulation.
+   */
+  createAssemblyFromPieces(pieceIds: string[], method: Extract<BuildConnection['method'], 'bolt' | 'weld'>): BuildAssembly {
+    const ids = [...new Set(pieceIds)];
+    if (ids.length < 2) throw new Error('An assembly needs at least two loose pieces');
+    const world = this.state.world;
+    const pieces = ids.map((id) => world.pieces.find((piece) => piece.id === id));
+    if (pieces.some((piece) => !piece)) throw new Error('One or more loose pieces are no longer available');
+    const selected = pieces as Piece[];
+    if (selected.some((piece) => piece.vel)) throw new Error('Let the pieces settle before connecting them');
+    if (selected.some((piece) => Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4)) {
+      throw new Error('Move closer to the pieces before connecting them');
+    }
+    const grounded = selected.map((piece) => ({
+      ...piece,
+      y: piece.y ?? this.groundY(piece.x, piece.z),
+    }));
+    const id = `assembly-${world.seed}-${world.assemblies.length + 1}`;
+    let assembly = assemblyFromPieces(id, this.me.id, grounded);
+    for (let i = 1; i < assembly.components.length; i++) {
+      assembly = connectComponents(
+        assembly,
+        assembly.components[i - 1].id,
+        assembly.components[i].id,
+        method,
+      );
+    }
+    const selectedIds = new Set(ids);
+    world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
+    world.assemblies.push(assembly);
+    return assembly;
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
