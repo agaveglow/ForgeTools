@@ -17,7 +17,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
 | Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
 | Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces to nearest component; nested sections; drill-down inspection; safe component removal; bolt undo/splitting; welder-and-scrap component repair; workbench/jack/generator recognition | Hierarchy and first engineering actions implemented; component replacement, operational functions and device QA remain |
-| Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
+| Crafting, fuel and power | Vehicle refuelling from fuel cans is implemented, including partial-can retention; fuel recovery, storage, generator power and charging remain planned | Partial first slice |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
 | Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
@@ -84,7 +84,7 @@ Build a dependency chain, not isolated buttons:
 1. Salvage useful parts and raw materials from wrecks and sites.
 2. Carry, store and organise those materials.
 3. Craft a tow rope from recovered straps at the workbench.
-4. Siphon fuel safely from wrecks into a fuel can and refill the van.
+4. Siphon fuel safely from wrecks into a fuel can (refuelling the van from cans is implemented).
 5. Run the generator on fuel and connect it to a battery through a cable.
 6. Use the jack and workbench to enable deeper vehicle repair.
 
