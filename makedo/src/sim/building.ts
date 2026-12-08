@@ -156,6 +156,19 @@ export function connectedGroups(assembly: BuildAssembly): BuildComponent[][] {
   return groups;
 }
 
+/**
+ * Recover a monotonic assembly sequence from a saved world. This also supports snapshots
+ * created before the counter was explicitly persisted.
+ */
+export function nextAssemblySequence(assemblies: BuildAssembly[], candidate = 1): number {
+  const highest = assemblies.reduce((max, assembly) => {
+    const suffix = Number(assembly.id.slice(assembly.id.lastIndexOf('-') + 1));
+    return Number.isSafeInteger(suffix) ? Math.max(max, suffix) : max;
+  }, 0);
+  const safeCandidate = Number.isSafeInteger(candidate) && candidate > 0 ? candidate : 1;
+  return Math.max(safeCandidate, highest + 1);
+}
+
 /** Transform a component's local position into world space. */
 export function componentWorldPosition(assembly: BuildAssembly, part: BuildComponent) {
   const c = Math.cos(assembly.rot);
