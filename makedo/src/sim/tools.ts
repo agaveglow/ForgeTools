@@ -661,6 +661,34 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
       });
     }
   }
+  for (const assembly of sim.state.world.assemblies) {
+    if (assembly.owner !== p.id) continue;
+    for (const component of assembly.components) {
+      const kind = carryDef(component.thing.def).kind;
+      if (kind !== 'material' && kind !== 'part' && kind !== 'module') continue;
+      const condition = typeof component.thing.condition === 'number' ? component.thing.condition : 1;
+      if (condition >= 0.999) continue;
+      const pose = componentWorldPosition(assembly, component);
+      const blocked = !sim.carrying('buzzWelder')
+        ? 'needs a welder'
+        : scrapToHand(sim) < 1 ? 'needs a scrap bundle in your bag, hands or on the ground' : undefined;
+      all.push({
+        key: `assembly:repair:${assembly.id}:${component.id}`,
+        text: `Weld-repair the ${thingName(component.thing.def)}`,
+        seconds: 4,
+        blocked,
+        x: pose.x,
+        z: pose.z,
+        order: -1,
+        run: () => {
+          useScrap(sim, 1);
+          const changed = sim.repairAssemblyComponent(assembly.id, component.id, 0.25, p.id);
+          const repaired = changed.components.find((part) => part.id === component.id);
+          p.said = { text: `Repaired to ${Math.round((repaired?.thing.condition ?? 0) * 100)}% condition.`, at: sim.state.clock };
+        },
+      });
+    }
+  }
   const build = assemblyCandidate(sim, 'weld');
   if (build) all.push(build);
   return choose(all, p);
