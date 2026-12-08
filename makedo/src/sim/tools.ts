@@ -9,7 +9,7 @@ import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
 import type { BuildAssembly, CarriedItem, Fixed, PartRef, Vehicle } from './types';
-import { componentWorldPosition } from './building';
+import { componentWorldPosition, nearbyPieceCluster } from './building';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -121,10 +121,14 @@ function consumeCarriedScrap(sim: Sim, count: number) {
  */
 function assemblyCandidate(sim: Sim, method: 'bolt' | 'weld'): Candidate | undefined {
   const p = sim.me;
-  const pieces = sim.state.world.pieces
-    .filter((piece) => !piece.vel && Math.hypot(piece.x - p.x, piece.z - p.z) <= BUILD_REACH)
-    .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))
-    .slice(0, MAX_BUILD_PIECES);
+  const pieces = nearbyPieceCluster(
+    sim.state.world.pieces,
+    p.x,
+    p.z,
+    BUILD_REACH,
+    1.45,
+    MAX_BUILD_PIECES,
+  );
   if (pieces.length < 2) return undefined;
   const joins = pieces.length - 1;
   const blocked = method === 'bolt'
