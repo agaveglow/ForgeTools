@@ -30,6 +30,7 @@ export class InspectView {
   assemblyId?: string;
   private sectionStack: string[] = [];
   private selectedComponentId?: string;
+  private assemblyCursor = 0;
   private areaIdx = 0;
   private checkIdx = 0;
   /** A message for a check that couldn't be done (missing tool). */
@@ -86,11 +87,14 @@ export class InspectView {
       } else if (section) {
         this.selectedComponentId = undefined;
         this.sectionStack.push(section.dataset.section!);
+        this.assemblyCursor = 0;
       } else if (component) {
         this.selectedComponentId = component.dataset.component;
+        this.assemblyCursor = 0;
       } else if (back) {
         if (this.selectedComponentId) this.selectedComponentId = undefined;
         else this.sectionStack.pop();
+        this.assemblyCursor = 0;
       } else if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
       else if (row) {
         this.checkIdx = Number(row.dataset.i);
@@ -137,6 +141,7 @@ export class InspectView {
     this.assemblyId = assembly?.id;
     this.sectionStack = [];
     this.selectedComponentId = undefined;
+    this.assemblyCursor = 0;
     this.areaIdx = best;
     this.resetOrbit();
     this.checkIdx = 0;
@@ -153,6 +158,7 @@ export class InspectView {
     this.assemblyId = undefined;
     this.sectionStack = [];
     this.selectedComponentId = undefined;
+    this.assemblyCursor = 0;
     this.marker.visible = false;
     this.panel.classList.add('hidden');
     this.lastHtml = '';
@@ -161,7 +167,11 @@ export class InspectView {
   /** Step through areas (left/right) and checks (up/down), and do the chosen check. */
   control(step: { area: number; check: number; use: boolean }) {
     const v = this.vehicle;
-    if (!v) return;
+    if (!v) {
+      const assembly = this.assembly;
+      if (assembly) this.controlAssembly(step, assembly);
+      return;
+    }
     if (step.area) {
       this.areaIdx = (this.areaIdx + step.area + AREA_ORDER.length) % AREA_ORDER.length;
       this.resetOrbit();
@@ -178,6 +188,36 @@ export class InspectView {
       this.message = r.done ? '' : r.text;
       if (!r.done && r.text === 'Too far away.') this.close();
     }
+  }
+
+  /** Keyboard/gamepad navigation through the currently open construction hierarchy. */
+  private controlAssembly(step: { area: number; check: number; use: boolean }, assembly: BuildAssembly) {
+    if (step.area < 0) {
+      if (this.selectedComponentId) this.selectedComponentId = undefined;
+      else this.sectionStack.pop();
+      this.assemblyCursor = 0;
+      this.lastHtml = '';
+      return;
+    }
+    const parentId = this.sectionStack[this.sectionStack.length - 1] ?? null;
+    const sections = (assembly.sections ?? []).filter((section) => section.parentId === parentId);
+    const components = this.selectedComponentId
+      ? []
+      : assembly.components.filter((part) => (part.parentId ?? null) === parentId);
+    const entries = [
+      ...sections.map((section) => ({ type: 'section' as const, id: section.id })),
+      ...components.map((part) => ({ type: 'component' as const, id: part.id })),
+    ];
+    if (step.check && entries.length) {
+      this.assemblyCursor = (this.assemblyCursor + step.check + entries.length) % entries.length;
+    }
+    if (step.area > 0 || step.use) {
+      const entry = entries[this.assemblyCursor];
+      if (entry?.type === 'section') this.sectionStack.push(entry.id);
+      else if (entry?.type === 'component') this.selectedComponentId = entry.id;
+      this.assemblyCursor = 0;
+    }
+    this.lastHtml = '';
   }
 
   /** Your own turn round the area (drag) and zoom (pinch or wheel), on top of the set view. */
