@@ -23,7 +23,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, six assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, ten assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes six pure assembly unit tests and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes ten pure assembly unit tests and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
@@ -66,7 +66,7 @@ Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, c
 
 ### P2 — Complete freeform building as a real gameplay feature
 
-Finish the current assembly foundation and expose it through the existing tools. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
+The data foundation now includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers, covered by ten unit tests. Finish the remaining integration and expose it through the existing tools. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
 
 Build three functional creations from loose components:
 - a workbench for repair/crafting;
