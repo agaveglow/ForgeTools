@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -308,6 +308,38 @@ export class Sim {
       split.push(partAssembly);
     });
     world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId).concat(split);
+  }
+
+  /**
+   * Remove one fitted component and return it to the world as a loose part.
+   * Refuse a removal that would leave multiple disconnected groups: the player must
+   * undo the relevant bolts first so every resulting object has an explicit identity.
+   */
+  removeAssemblyComponent(assemblyId: string, componentId: string) {
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const component = assembly.components.find((item) => item.id === componentId);
+    if (!component) throw new Error('That component is no longer fitted');
+    const pose = componentWorldPosition(assembly, component);
+    if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) {
+      throw new Error('Move closer to the component before removing it');
+    }
+    const changed = removeComponentFromAssembly(assembly, componentId);
+    if (changed.components.length > 1 && connectedGroups(changed).length > 1) {
+      throw new Error('Undo the surrounding bolt connections first so the remaining parts stay together');
+    }
+    this.restoreAssemblyComponent(assembly, component);
+    if (changed.components.length < 2) {
+      for (const remaining of changed.components) this.restoreAssemblyComponent(changed, remaining);
+      world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId);
+      return undefined;
+    }
+    changed.function = recogniseAssembly(changed, MODULES);
+    let next = changed;
+    if (next.function === 'generator') next = organiseGeneratorSections(next, MODULES);
+    world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? next : item);
+    return next;
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
