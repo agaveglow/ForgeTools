@@ -745,7 +745,7 @@ function siphonTarget(sim: Sim): Candidate | undefined {
   const z = p.z + (dz / centreDistance) * wreck.distance;
   return {
     key: `siphon:${wreck.vehicle.id}`,
-    text: `Siphon fuel from ${wreck.vehicle.name}`,
+    text: `Siphon fuel from ${wreck.vehicle.name} (${wreck.vehicle.fuel.toFixed(1)} can left)`,
     seconds: 4,
     blocked,
     x,
