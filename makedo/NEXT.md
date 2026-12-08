@@ -7,6 +7,15 @@ Updated 8 Dec 2026, after the repair milestone and the start of freeform-buildin
 
 Use [`docs/priority-roadmap.md`](docs/priority-roadmap.md) as the top-level delivery order. It reviews the whole project, separates implemented foundations from unbuilt systems, defines phase gates and shows the dependency flow. The immediate sequence is: **P0 baseline build and phone QA → P1 device save/load → P2 playable freeform building → P3 connected resource/power/repair loop → P4 Mags barter and Tomasz job → P5 complete and validate 0.1 → P6 first local-world and settler slice → P7 prove real networked multiplayer → P8 expand settlements and the wider simulation.** Detailed system briefs remain subordinate to this order; do not build long-term systems ahead of their gates.
 
+## Development foundations added
+
+The first architecture/quality groundwork is now committed:
+- `ARCHITECTURE.md` defines the simulation/client boundary, command validation, stable identity, persistence contract, content-pack rules, reusable system order, mobile/rendering constraints and quality gates.
+- `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks and a production build on MakeDo branch pushes and pull requests.
+- `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
+
+These are guardrails, not proof that the underlying systems are complete. The validation workflow must run successfully before the code baseline is considered verified. Next: run the new branch checks, inspect any failures, then audit and implement device persistence before expanding gameplay.
+
 ## Where 0.1 is up to (from the README)
 
 Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data. Save data serialisation exists, but it is not yet persisted to the device.
