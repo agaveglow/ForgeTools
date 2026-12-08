@@ -1,12 +1,12 @@
 # Make Do: what happens next
 
-Updated 6 Dec 2026, after the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md` (the brief) and `design-doc.md` (the full design) first. Concept drawings are in `docs/concepts/`.
+Updated 8 Dec 2026, after the repair milestone and the start of freeform-building work. The freeform-building implementation brief is in `docs/freeform-building.md`. After the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md` (the brief) and `design-doc.md` (the full design) first. Concept drawings are in `docs/concepts/`.
 
 ## Where 0.1 is up to (from the README)
 
-Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road), walking, the bag and weight, the job notebook, inspect mode, the dead box-van rig made of modules, wrecks to strip, Mags and Tomasz placed, four DIY tools (Salvage, Grab, Weld, Bolt), driving and towing with a rope.
+Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data. Save data serialisation exists, but it is not yet persisted to the device.
 
-Not built yet: the rest of the hands-on repair, building things freeform, the generator and battery charging, crafting the tow rope, the trade screen with Mags, Tomasz's job, the favour ledger, saving.
+Not built yet: freeform construction, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's trade screen, Tomasz's job and favour ledger, and device autosave/manual save.
 
 ## Do these next, in order
 
@@ -17,7 +17,7 @@ Not built yet: the rest of the hands-on repair, building things freeform, the ge
    - all content (parts, modules, recipes, faults) lives in a data pack folder, not code;
    - saves split into a player profile and a world save.
 3. [x] **Finish the hands-on repair on the van** (done 7 Dec, see below): the four faults (dead battery, missing front wheel, seized brakes, holed exhaust and empty tank) fixable with Salvage, Bolt and Weld, with hold-to-undo bolt groups and the torque moment.
-4. **Freeform building, first pass:** Grab, Weld and Bolt can join any parts. The game recognises what a creation does (a flat top at bench height on legs = workbench; a frame with a lifting screw = jack; an engine plus alternator on a frame = generator), not what it looks like. Build a workbench, a trolley jack and a generator frame from junk.
+4. **Freeform building, first pass:** Grab, Weld and Bolt can join any parts. The game recognises what a creation does (a flat top at bench height on legs = workbench; a frame with a lifting screw = jack; an engine plus alternator on a frame = generator), not what it looks like. Build a workbench, a trolley jack and a generator frame from junk. Implementation brief and acceptance tests: `docs/freeform-building.md`.
 5. **Power:** the generator runs on fuel and charges the battery through a wire.
 6. **Crafting at the workbench:** a tow rope from salvaged straps.
 7. **Fuel:** siphon from wreck tanks into the fuel can, then fill the van.
