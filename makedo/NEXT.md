@@ -76,6 +76,10 @@ Not built yet: freeform construction, generator power and battery charging, craf
 
 
 
+## Settlers and population
+
+**Design agreed; implementation queued.** Population grows through discovery, practical recovery and voluntary recruitment. Residents bring skills, knowledge, relationships and their own goals; households, trust, housing and services shape whether they stay. Captivity and prisoner encounters are separate from recruitment, with rescue, negotiation, release and consequential long-term choices. The first playable slice is one survivor who needs help, can be invited to join, takes a useful role and persists through save/load. Full design: `docs/settlers-and-population.md`.
+
 ## Whole-world systems expansion
 
 **Design direction agreed; implementation remains staged.** MakeDo is being developed as a connected post-war reconstruction life simulation, not a set of unrelated features. Settlements now have a deeper simulation brief covering households, resident routines and needs, food and farming, water, sanitation, power, roads and logistics, businesses, governance, resilience and visible growth. The wider world brief connects exploration, geography, weather, ecology, vehicles, character progression, NPC relationships, regional trade, contracts, combat and danger, social play, everyday life, animation, physics and multiplayer.
