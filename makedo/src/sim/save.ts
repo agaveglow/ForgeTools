@@ -120,6 +120,29 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
   return true;
 }
 
+/** Validate carried-item state in player inventories before loading a world. */
+export function validateSavedInventories(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  const validItem = (item: unknown): boolean => {
+    if (!item || typeof item !== 'object') return false;
+    const carried = item as Record<string, unknown>;
+    return typeof carried.def === 'string'
+      && finite(carried.condition) && carried.condition >= 0 && carried.condition <= 1
+      && (carried.charge === undefined || (finite(carried.charge) && carried.charge >= 0 && carried.charge <= 1))
+      && (carried.fuel === undefined || (finite(carried.fuel) && carried.fuel >= 0 && carried.fuel <= 1))
+      && (carried.seized === undefined || typeof carried.seized === 'boolean')
+      && (carried.holed === undefined || typeof carried.holed === 'boolean')
+      && (carried.paint === undefined || typeof carried.paint === 'string');
+  };
+  return value.every((player) => {
+    if (!player || typeof player !== 'object') return false;
+    const state = player as Record<string, unknown>;
+    return Array.isArray(state.bag)
+      && state.bag.every(validItem)
+      && (state.hands === undefined || state.hands === null || validItem(state.hands));
+  });
+}
+
 /** Validate all saved constructions together before a world is allowed into the simulation. */
 export function validateSavedAssemblies(value: unknown): boolean {
   if (!Array.isArray(value)) return false;
