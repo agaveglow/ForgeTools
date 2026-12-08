@@ -2,7 +2,6 @@
 // Keeping construction rules here makes them deterministic for multiplayer and save/load.
 
 import type { BuildAssembly, BuildComponent, BuildConnection, BuildSection, Piece } from './types';
-import { PARTS } from './data/modules.ts';
 
 /** Convert loose pieces into one assembly while preserving their world positions. */
 export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): BuildAssembly {
@@ -208,7 +207,7 @@ export function recogniseAssembly(
 
   // Generator: a recovered engine and alternator mounted to a connected timber/scrap base.
   const engine = parts.some((part) => modules[part.thing.def]?.slot === 'engine');
-  const alternator = parts.some((part) => PARTS[part.thing.def]?.slot === 'alternator');
+  const alternator = parts.some((part) => part.thing.def === 'alternator');
   const base = parts.some((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
   if (engine && alternator && base && parts.length >= 3) return 'generator';
 
@@ -238,7 +237,7 @@ export function assessGenerator(
   modules: Record<string, { slot: string }> = {},
 ): GeneratorAssessment {
   const engines = assembly.components.filter((part) => modules[part.thing.def]?.slot === 'engine');
-  const alternators = assembly.components.filter((part) => PARTS[part.thing.def]?.slot === 'alternator');
+  const alternators = assembly.components.filter((part) => part.thing.def === 'alternator');
   const mounts = assembly.components.filter((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
   // Only rigid fixing methods count as structural support. A cable or rope may
   // connect systems, but it cannot secure an engine and alternator to the frame.
@@ -328,7 +327,7 @@ export function organiseGeneratorSections(
   for (const part of [...next.components]) {
     const target = modules[part.thing.def]?.slot === 'engine'
       ? engineSection
-      : PARTS[part.thing.def]?.slot === 'alternator'
+      : part.thing.def === 'alternator'
         ? alternatorSection
         : mountingSection;
     if (part.parentId !== target) next = moveComponentToSection(next, part.id, target);
