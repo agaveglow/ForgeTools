@@ -2,7 +2,7 @@
 
 Status: implementation brief, 8 December 2026
 
-Current code status: assembly/component/connection data is saved with the world. Pure helpers now support creating assemblies from loose pieces, adding/removing components, connecting/disconnecting parts, finding connected groups and converting local/world transforms. Ten automated tests cover these helper rules. No in-game building controls, assembly physics or assembly rendering are implemented yet.  
+Current code status: assembly/component/connection data is saved with the world. Pure helpers support creating assemblies from loose pieces, adding/removing components, connecting/disconnecting parts, finding connected groups and converting local/world transforms. Ten automated tests cover these helper rules. In-game, Bolt and Weld can now connect up to six nearby settled loose pieces into an assembly; component models and visible connection links render in the world. Assemblies are static: in-game placement/editing, moving as one, dismantling and functional recognition are not implemented yet.  
 Scope: `makedo/` only. This is the next 0.1 milestone.
 
 ## Player-facing goal
