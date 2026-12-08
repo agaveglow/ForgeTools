@@ -28,6 +28,7 @@ test('invalid fuel amounts are rejected', () => {
   assert.throws(() => refuelFromCan(-1, 4), /Fuel amounts/);
   assert.throws(() => refuelFromCan(5, 4), /Fuel amounts/);
   assert.throws(() => refuelFromCan(0, 4, Number.NaN), /Fuel amounts/);
+  assert.throws(() => refuelFromCan(0, 4, 1.1), /Fuel amounts/);
 });
 
 test('siphoning transfers fuel from a wreck without exceeding the can capacity', () => {
