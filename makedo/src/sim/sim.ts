@@ -18,6 +18,7 @@ import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hi
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
+import { refuelFromCan } from './fuel';
 
 export const RULES = {
   walkSpeed: 3.4, // m/s
@@ -802,15 +803,20 @@ export class Sim {
     const v = this.nearestDrivable();
     if (v) {
       const fuelCapacity = rigStats(v).fuelCapacity;
-      const fuelIndex = p.bag.findIndex((item) => item.def === 'fuelCan');
-      const hasFuelCan = p.hands?.def === 'fuelCan' || fuelIndex >= 0;
-      if (hasFuelCan && v.fuel < fuelCapacity) {
-        if (p.hands?.def === 'fuelCan') p.hands = undefined;
-        else p.bag.splice(fuelIndex, 1);
-        const added = Math.min(1, fuelCapacity - v.fuel);
-        v.fuel = Math.min(fuelCapacity, v.fuel + 1);
+      const fuelIndex = p.bag.findIndex((item) => item.def === 'fuelCan' && (item.fuel ?? 1) > 0);
+      const fuelCan = p.hands?.def === 'fuelCan' && (p.hands.fuel ?? 1) > 0
+        ? p.hands
+        : p.bag[fuelIndex]?.def === 'fuelCan' ? p.bag[fuelIndex] : undefined;
+      if (fuelCan && v.fuel < fuelCapacity) {
+        const transfer = refuelFromCan(v.fuel, fuelCapacity, fuelCan.fuel ?? 1);
+        fuelCan.fuel = transfer.remaining;
+        if (transfer.remaining <= 1e-9) {
+          if (p.hands === fuelCan) p.hands = undefined;
+          else p.bag.splice(fuelIndex, 1);
+        }
+        v.fuel = transfer.fuel;
         v.rev++;
-        p.said = { text: `Added ${added.toFixed(1)} can of fuel to ${called(v)}.`, at: this.state.clock };
+        p.said = { text: `Added ${transfer.added.toFixed(1)} can of fuel to ${called(v)}.${transfer.remaining > 1e-9 ? ` ${transfer.remaining.toFixed(1)} remains in the can.` : ''}`, at: this.state.clock };
         return;
       }
       p.inVehicle = v.id;
