@@ -45,7 +45,7 @@ The game is set about 20 years from now in a fictional, Yorkshire-inspired regio
 
 - **The land:** dales and moors, drystone walls, stone market towns, farms and barns, with a river running out to an estuary and old docks (the nod to Hull). All place names are invented; every player's first town is Graft.
 - **The war:** fictional and ending. A ceasefire is holding and the region is rebuilding. It shows up as checkpoints on some roads, ration and permit papers, damaged districts under repair, restricted zones full of military wrecks, and supply convoys. The war itself is the backdrop, not the gameplay; fighting is scrappy melee against gangs and in lawless zones (see Combat).
-- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and trade values swing. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
+- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and exchange availability and relative desirability change. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
 - **The tech layer, a slight breach into the future:** cars and tools are mostly familiar. On top of that come holographic shop signs, phone screens and diagnostic overlays; car computers that can be tuned or hacked; delivery drones; and ex-military parts and vehicles.
 - **Hacking:** a legal trade (tuning car computers, fitting security systems, repairing electronics) with an underground side (unlocking cars with no papers, wiping trackers, cracking military tech) that raises heat like the illegal car route.
 - **Tone:** quiet, strange and a bit rogue, but hopeful. It's a story of rebuilding, not grimdark.
@@ -60,11 +60,11 @@ Every new game builds its world from a **seed**, a number or word. The same seed
 
 | The seed decides | Stays the same in every world |
 | --- | --- |
-| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts shop and a rival garage |
+| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts supplier and a rival garage |
 | Where towns and villages sit, their layout and the road network | The tutorial jobs and the first few customers |
 | Farms, barns, wrecks and hidden salvage | The look, the businesses on offer and the rules |
 | Which areas are war-damaged, restricted or under repair |  |
-| NPC businesses, their stock and prices |  |
+| NPC businesses, their stock and exchange preferences |  |
 | The timeline of events: convoys, shortages, districts reopening |  |
 
 - **How it's built:** hand-made building blocks (street pieces, stone terraces, farms, barns, checkpoints, wreck sites) placed by rules on generated terrain. That's more reliable than pure randomness and keeps the Clear Line look consistent.
@@ -80,7 +80,7 @@ Every player arrives with little and joins a **shared settlement** in a living r
 
 - **Arrival:** you get off a convoy truck or a rail halt in your starting vehicle with a bag, a few cans of fuel, ration papers and a few hand tools.
 - **First foothold:** the world seed determines the settlement's location and character: perhaps a damaged town edge, abandoned farmstead cluster, railway lock-ups or an old depot. The first playable area can still begin in the junkland hollow.
-- **First hours:** contribute to a communal hub or claim an available work plot, establish shelter and a basic workshop, and take part-time work to fund further development. Players can specialise, collaborate or establish competing businesses within the shared economy.
+- **First hours:** contribute to a communal hub or claim an available work plot, establish shelter and a basic workshop, and take part-time work to obtain the goods, services and support needed for further development. Players can specialise, collaborate or establish competing businesses within the shared economy.
 
 ### Character creation
 
@@ -802,3 +802,9 @@ Do not penalise normal progression merely for using a community blueprint. Balan
 The detailed design, blueprint permissions, world types, assisted invention and multiplayer safeguards are in [Community invention and shared creations](docs/community-invention.md).
 
 **Driving is a core gameplay pillar**, not just transport between activities. Vehicles enable exploration, salvage, recovery, hauling, deliveries, business and access to remote areas. Their weight, power, gearing, traction, suspension, condition and cargo should materially affect how they drive and what work they can perform.
+
+ 
+## Economy rule: no money
+
+MakeDo has no money or currency. There are no cash balances, coins, prices, banks, wages, rent, taxes, scrip or monetary wealth progression. All exchange is direct and contextual: items and resources, services and skills, favours and obligations, status and reputation. See `docs/living-world-systems.md` for the full exchange model. Remove any older references to money, prices, monetary balances or fixed barter conversions; those are superseded by this rule.
+
