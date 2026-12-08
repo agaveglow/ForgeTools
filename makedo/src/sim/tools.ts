@@ -8,7 +8,8 @@ import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, CUT_RADIUS, HEAPS, SALVAGE_JOBS,
 import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
-import type { CarriedItem, Fixed, PartRef, Vehicle } from './types';
+import type { BuildAssembly, CarriedItem, Fixed, PartRef, Vehicle } from './types';
+import { componentWorldPosition } from './building';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -290,6 +291,26 @@ function salvageTarget(sim: Sim): ToolTarget | undefined {
     if (!v.wreck && v.owner !== sim.me.id) continue;
     if (Math.hypot(v.x - p.x, v.z - p.z) > rigStats(v).length + REACH) continue;
     all.push(...rigCandidates(sim, v));
+  }
+  for (const assembly of sim.state.world.assemblies) {
+    if (assembly.owner !== p.id || p.holdingAssembly === assembly.id) continue;
+    if (Math.hypot(assembly.x - p.x, assembly.z - p.z) > REACH) continue;
+    all.push({
+      key: `assembly:dismantle:${assembly.id}:${assembly.rev}`,
+      text: `Dismantle ${assembly.components.length} connected parts`,
+      x: assembly.x,
+      z: assembly.z,
+      seconds: Math.max(1.5, assembly.components.length * 0.8),
+      order: -2,
+      run: () => {
+        for (const component of assembly.components) {
+          const at = componentWorldPosition(assembly, component);
+          sim.dropNear(component.thing, at, 0.25, 0.35);
+        }
+        sim.state.world.assemblies = sim.state.world.assemblies.filter((item) => item.id !== assembly.id);
+        p.said = { text: 'The construction has been dismantled into its parts.', at: sim.state.clock };
+      },
+    });
   }
   for (const h of sim.state.world.heaps) {
     if (h.left <= 0) continue;
@@ -573,6 +594,26 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
 
 function grabTarget(sim: Sim): ToolTarget | undefined {
   const p = sim.me;
+  if (p.holdingAssembly) {
+    const assembly = sim.state.world.assemblies.find((item) => item.id === p.holdingAssembly && item.owner === p.id);
+    if (!assembly) {
+      p.holdingAssembly = undefined;
+      return undefined;
+    }
+    return {
+      key: `putdown-assembly:${assembly.id}`,
+      seconds: 0,
+      text: 'Put down the construction',
+      run: () => {
+        assembly.x = p.x + Math.sin(p.rot) * 1.15;
+        assembly.z = p.z + Math.cos(p.rot) * 1.15;
+        assembly.y = sim.groundY(assembly.x, assembly.z);
+        assembly.rot = p.rot;
+        p.holdingAssembly = undefined;
+        p.said = { text: 'Construction put down.', at: sim.state.clock };
+      },
+    };
+  }
   const held = p.hands;
   if (held) {
     return {
@@ -580,6 +621,22 @@ function grabTarget(sim: Sim): ToolTarget | undefined {
       run: () => {
         p.hands = undefined;
         sim.dropNear(held, { x: p.x + Math.sin(p.rot) * 0.8, z: p.z + Math.cos(p.rot) * 0.8 }, 0, 0.6);
+      },
+    };
+  }
+  const assembly = sim.state.world.assemblies
+    .filter((item) => item.owner === p.id)
+    .map((item) => ({ item, d: Math.hypot(item.x - p.x, item.z - p.z) }))
+    .filter(({ d }) => d < GRAB_REACH)
+    .sort((a, b) => a.d - b.d)[0]?.item;
+  if (assembly) {
+    return {
+      key: `grab-assembly:${assembly.id}`,
+      seconds: 0,
+      text: `Pick up the ${assembly.components.length}-part construction`,
+      run: () => {
+        p.holdingAssembly = assembly.id;
+        p.said = { text: 'You are carrying the construction as one object.', at: sim.state.clock };
       },
     };
   }
