@@ -36,6 +36,35 @@ export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): 
   };
 }
 
+/**
+ * Find the nearest settled cluster of loose pieces. Pieces must be close enough to a neighbour
+ * to form a deliberate physical group; unrelated salvage nearby is left alone.
+ */
+export function nearbyPieceCluster(
+  pieces: Piece[],
+  x: number,
+  z: number,
+  reach = 1.8,
+  linkReach = 1.45,
+  maxPieces = 6,
+): Piece[] {
+  const candidates = pieces
+    .filter((piece) => !piece.vel && Math.hypot(piece.x - x, piece.z - z) <= reach)
+    .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z) || a.id.localeCompare(b.id));
+  if (!candidates.length) return [];
+  const cluster = [candidates[0]];
+  const included = new Set([candidates[0].id]);
+  while (cluster.length < maxPieces) {
+    const next = candidates.find((piece) =>
+      !included.has(piece.id)
+      && cluster.some((member) => Math.hypot(piece.x - member.x, piece.z - member.z) <= linkReach));
+    if (!next) break;
+    cluster.push(next);
+    included.add(next.id);
+  }
+  return cluster;
+}
+
 /** Add an explicit bolt or weld link. Existing links are never duplicated. */
 export function connectComponents(
   assembly: BuildAssembly,
