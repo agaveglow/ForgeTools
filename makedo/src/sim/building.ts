@@ -272,6 +272,51 @@ export function addBuildSection(
   return { ...assembly, sections: [...sections, { ...section }], rev: assembly.rev + 1 };
 }
 
+/** Update a section's own physical condition (0 failed, 1 healthy). */
+export function setBuildSectionCondition(
+  assembly: BuildAssembly,
+  sectionId: string,
+  condition: number,
+): BuildAssembly {
+  if (!Number.isFinite(condition)) throw new Error('Condition must be a finite number');
+  const sections = assembly.sections ?? [];
+  if (!sections.some((section) => section.id === sectionId)) throw new Error('Section must belong to this assembly');
+  const value = Math.max(0, Math.min(1, condition));
+  return {
+    ...assembly,
+    sections: sections.map((section) => section.id === sectionId ? { ...section, condition: value } : section),
+    rev: assembly.rev + 1,
+  };
+}
+
+/**
+ * Effective section condition combines its own condition with the average condition
+ * of its direct components and child sections. This gives damage a predictable,
+ * local consequence without making unrelated sections inherit it.
+ */
+export function effectiveSectionCondition(assembly: BuildAssembly, sectionId: string): number {
+  const sections = assembly.sections ?? [];
+  const section = sections.find((entry) => entry.id === sectionId);
+  if (!section) throw new Error('Section must belong to this assembly');
+  const descendants = [
+    ...assembly.components
+      .filter((part) => part.parentId === sectionId)
+      .map((part) => clampCondition(part.thing.condition)),
+    ...sections
+      .filter((child) => child.parentId === sectionId)
+      .map((child) => effectiveSectionCondition(assembly, child.id)),
+  ];
+  if (!descendants.length) return clampCondition(section.condition);
+  const mean = descendants.reduce((sum, value) => sum + value, 0) / descendants.length;
+  return clampCondition(section.condition) * mean;
+}
+
+function clampCondition(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.min(1, value))
+    : 1;
+}
+
 /** Move a component under a section without changing its world-space placement. */
 export function moveComponentToSection(
   assembly: BuildAssembly,
