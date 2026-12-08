@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -242,11 +242,14 @@ export class Sim {
     if (Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4) throw new Error('Move closer to the loose part');
     let number = 1;
     while (assembly.components.some((component) => component.id === `${assembly.id}-part-${number}`)) number++;
+    const groundedPiece = { ...piece, y: piece.y ?? this.groundY(piece.x, piece.z) };
+    const target = nearestAssemblyComponent(assembly, groundedPiece);
+    if (!target) throw new Error('That construction has no fitted components to connect to');
     let changed = addPieceToAssembly(
       assembly,
-      { ...piece, y: piece.y ?? this.groundY(piece.x, piece.z) },
+      groundedPiece,
       `${assembly.id}-part-${number}`,
-      assembly.components[0].id,
+      target.id,
       method,
     );
     changed.function = recogniseAssembly(changed, MODULES);
