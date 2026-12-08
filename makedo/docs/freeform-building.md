@@ -1,8 +1,8 @@
-# Make Do: freeform building, first pass
+# Make Do: hierarchical freeform building and engineering
 
 Status: implementation brief, updated 8 December 2026
 
-Current code status: assembly/component/connection data is saved with the world. Bolt/Weld connect a deliberate cluster of up to six settled loose pieces; Grab carries a player-owned assembly as one object; Bolt/Weld can add a loose piece while carrying it; Bolt can undo mechanical joints and split disconnected groups; Salvage dismantles an assembly. Component pitch/roll and visible joints render with the assembly. Basic physical recognition covers a workbench, trolley jack and generator frame; wreck engines and alternators can now be salvaged. Eighteen pure unit tests cover construction helpers, spatial clustering, orientation and recognition. This is an implementation slice, not yet a verified playable milestone: full in-game interaction, save/reload round-trip, mobile usability and function-specific gameplay still require validation.  
+Current code status: the nested object → section → component model is implemented for player-built assemblies. Bolt/Weld connect a deliberate cluster of up to six settled loose pieces; Grab carries a player-owned assembly as one object; Bolt/Weld can add a loose piece while carrying it; new parts connect to the nearest fitted component; Bolt can undo mechanical joints and split disconnected groups; Salvage dismantles an assembly. Generator assemblies are grouped into Power Unit, Engine, Alternator and Mounting Frame sections. Inspection supports section and component drill-down, camera focus, keyboard/touch navigation, effective condition display, component removal and bolt undo. Generator assessment checks component condition and rigid bolt/weld connectivity; it does not yet simulate fuel, wiring or power output. Save validation rejects broken section trees and dangling references while legacy flat assemblies remain loadable. Thirty-six pure tests cover transforms, hierarchy, save validation, topology, component removal and generator assessment. GitHub Actions passes type-check, tests and production build. Browser save/reload, actual phone usability and end-to-end playtesting remain unverified.
 Scope: `makedo/` only. This is the next 0.1 milestone.
 
 ## Player-facing goal
@@ -77,9 +77,9 @@ The first three useful outcomes are:
 - Keep performance suitable for phones: update only changed assemblies and avoid rebuilding every component every frame.
 
 
-## Hierarchical object specification — required before expanding the build UI
+## Hierarchical object model — implemented foundation and remaining scope
 
-The flat assembly list above is an initial interaction prototype. It is not sufficient for MakeDo's intended object model: objects may contain independently inspectable sections, and sections may contain their own components and internal parts.
+The original flat assembly list was the first interaction prototype. The object → section → component hierarchy described here is now implemented for constructions. Older flat assemblies are treated as root-level components and remain compatible with existing saves. This is the foundation, not the complete final object model: nested sections are supported, but detachable section subassemblies, deep internal engine parts, vehicle/building reuse and micro-detail simulation remain future work.
 
 ### Object structure
 
@@ -90,7 +90,7 @@ Use a single nested model:
 - **Components:** the actual functional pieces inside a section. An engine may contain a crankshaft, pistons, cylinder head, bearings, starter, alternator drive and wiring.
 - **Micro-detail:** close visual/material detail, with only selected features promoted to individually simulated components when their state matters.
 
-Each simulation-level node has stable identity, parent/child membership, a local transform, definition/type, condition/state and typed connections. Sections can be opened for inspection and detached as a unit. Their children retain identity and local arrangement. Reattaching a section restores its relationships; replacing a component changes the appropriate connections and can alter the section/object's function.
+Components and sections have stable IDs, parent membership, local transforms and condition. Components retain their own definitions and typed connections. Sections can be opened for inspection; components can be removed while preserving their world position and orientation. Bolt undo splits disconnected groups into distinct constructions or loose parts. Detaching an entire section as a unit, reattaching sections, replacing components and connection-aware repair are not implemented yet.
 
 ### Functional and damage relationships
 
@@ -103,7 +103,7 @@ Each simulation-level node has stable identity, parent/child membership, a local
 
 ### Progressive inspection
 
-The player moves between world view, object inspection, section inspection, component inspection and optional micro-detail. Deeper inspection reveals more of the same object, not a duplicate. Tools and actions operate at the selected level: inspect, test, loosen, disconnect, remove, repair, replace and reconnect. The view should make parent/child navigation obvious on touch and desktop.
+The player can move between world view, object inspection, section inspection and component inspection. Deeper inspection reveals more of the same object, not a duplicate. Current controls support touch/click drill-down and keyboard navigation; the camera focuses on the selected section or component. Current actions include inspect, remove and undo a bolted connection. Testing, repair, replacement, reconnecting typed services and micro-detail remain future work.
 
 ### Visual detail versus simulation detail
 
@@ -111,12 +111,20 @@ Voxel/micro-voxel geometry supplies the appearance and material surface. It is n
 
 ### First proof: a serviceable generator
 
-Build a nested generator that demonstrates:
-1. The complete generator is one persistent object.
-2. It contains separately inspectable engine, alternator, fuel and control/electrical sections.
-3. The engine/alternator sections contain removable internal components with stable IDs and local transforms.
-4. The player can inspect a section, remove a component, see the relevant functional state change, replace it and reconnect it.
-5. Save/reload preserves the complete hierarchy and any in-progress repair state.
+**Structural inspection foundation implemented:**
+1. The complete generator is one persistent assembly.
+2. It contains separately inspectable Power Unit, Engine, Alternator and Mounting Frame sections.
+3. Existing engine, alternator and frame components retain stable IDs and nested local transforms.
+4. The player can inspect a section/component, remove a component while preserving its placement, and undo bolted connections.
+5. Structural assessment responds to component/section condition and requires rigid bolt/weld connectivity.
+6. Save validation checks the hierarchy and legacy flat assemblies remain compatible.
 
-This proof precedes a general-purpose construction UI. Once it works, apply the same model to a vehicle engine and then structural building sections (house → rooms → wall/floor/roof/service assemblies → framing, insulation, wiring and pipes).
+**Still required before calling the generator operational:**
+- Add fuel and control/electrical sections with real components and state.
+- Add internal engine/alternator parts only where their condition changes gameplay.
+- Implement repair, replacement and service reconnection.
+- Connect fuel consumption, mechanical operation, electrical output and battery charging.
+- Verify full save/reload on desktop and phone.
+
+This proof precedes a general-purpose construction UI. Once the generator loop works, apply the same model to a vehicle engine and then structural building sections (house → rooms → wall/floor/roof/service assemblies → framing, insulation, wiring and pipes).
 
