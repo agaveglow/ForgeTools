@@ -28,7 +28,7 @@ export interface ProfileSave {
 }
 
 /** One player as they are in one world. */
-export type WorldPlayer = Pick<PlayerState, 'id' | 'x' | 'z' | 'rot' | 'inVehicle' | 'bag' | 'hands' | 'tool'> & {
+export type WorldPlayer = Pick<PlayerState, 'id' | 'x' | 'z' | 'rot' | 'inVehicle' | 'bag' | 'hands' | 'tool' | 'holdingAssembly'> & {
   notebook: NoteEntry[];
 };
 
