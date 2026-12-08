@@ -18,7 +18,7 @@ import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hi
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
-import { refuelFromCan } from './fuel';
+import { refuelFromCan, siphonIntoCan } from './fuel';
 
 export const RULES = {
   walkSpeed: 3.4, // m/s
@@ -768,6 +768,29 @@ export class Sim {
     body.setAngvel({ x: 0, y: av + (yawRate - av) * load.steerHold, z: 0 }, true);
     body.setLinvel({ x: fx * vF + rx * vR, y: 0, z: fz * vF + rz * vR }, true);
     v.speed = vF;
+  }
+
+  /** Transfer a measured amount of fuel from a nearby wreck into a reusable can. */
+  siphonFuelFromWreck(wreckId: string, requested = 0.25, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
+    if (this.me.tool !== 'siphon' || !this.carrying('siphonHose')) {
+      throw new Error('Select and carry the siphon hose to recover fuel');
+    }
+    const wreck = this.vehicle(wreckId);
+    if (!wreck?.wreck) throw new Error('That vehicle is not a salvageable wreck');
+    if (distanceToBox(this.me.x, this.me.z, vehicleBox(wreck)) > RULES.reachInspect) {
+      throw new Error('Move closer to the wreck before siphoning fuel');
+    }
+    const fuelCan = this.me.hands?.def === 'fuelCan' && (this.me.hands.fuel ?? 1) < 1
+      ? this.me.hands
+      : this.me.bag.find((item) => item.def === 'fuelCan' && (item.fuel ?? 1) < 1);
+    if (!fuelCan) throw new Error('You need an empty or partly filled fuel can');
+    const transfer = siphonIntoCan(fuelCan.fuel ?? 1, 1, wreck.fuel, requested);
+    if (transfer.transferred <= 0) throw new Error('There is no fuel left to recover here, or your can is full');
+    fuelCan.fuel = transfer.canFuel;
+    wreck.fuel = transfer.sourceFuel;
+    wreck.rev++;
+    return transfer;
   }
 
   /** Ground height at a point. */
