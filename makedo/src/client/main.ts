@@ -127,18 +127,41 @@ async function start() {
 
   // ── Renderer, scene, camera ───────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
   app.appendChild(renderer.domElement);
 
+  // Mobile browsers change the visible viewport as their address bars appear/disappear.
+  // Listen to both the layout and visual viewport so rotation and browser chrome never
+  // leave the camera or drawing buffer stuck at the previous dimensions.
+  const viewport = () => {
+    const visual = window.visualViewport;
+    const width = Math.max(1, Math.round(visual?.width ?? window.innerWidth));
+    const height = Math.max(1, Math.round(visual?.height ?? window.innerHeight));
+    return { width, height };
+  };
+  const initialViewport = viewport();
+  renderer.setSize(initialViewport.width, initialViewport.height);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xdceff0, shared.uFogNear.value, shared.uFogFar.value);
-  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  const camera = new THREE.PerspectiveCamera(55, initialViewport.width / initialViewport.height, 0.1, 600);
+  let resizeFrame = 0;
+  const syncViewport = () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const { width, height } = viewport();
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    });
+  };
+  window.addEventListener('resize', syncViewport, { passive: true });
+  window.addEventListener('orientationchange', syncViewport, { passive: true });
+  window.visualViewport?.addEventListener('resize', syncViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncViewport, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const appResizeObserver = new ResizeObserver(syncViewport);
+    appResizeObserver.observe(app);
+  }
 
   const view = buildWorldView(sim.state.world);
   scene.add(view.root);
@@ -271,7 +294,7 @@ async function start() {
     saveQuality(level);
     const s = qualitySettings(level);
     renderer.setPixelRatio(s.pixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    syncViewport();
     frameCap = s.fps;
     shared.uFogNear.value = s.fogNear;
     shared.uFogFar.value = s.fogFar;
