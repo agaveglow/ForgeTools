@@ -173,6 +173,19 @@ test('nearbyPieceCluster honours its maximum component count', () => {
   assert.equal(nearbyPieceCluster(pieces, 0, 0, 2, 1, 4).length, 4);
 });
 
+test('componentWorldPosition preserves pitch and roll when restoring a built part', () => {
+  const tipped = { ...piece('tipped', 1, 2, 0.4), tilt: [Math.PI / 2, -0.2] };
+  const assembly = assemblyFromPieces('build-restore-tilt', 'p1', [
+    piece('base', 0, 0, Math.PI / 2),
+    tipped,
+  ]);
+  const pose = componentWorldPosition(assembly, assembly.components[1]);
+  assert.ok(Math.abs(pose.x - 1) < 1e-9);
+  assert.ok(Math.abs(pose.z - 2) < 1e-9);
+  assert.ok(Math.abs(pose.rot - 0.4) < 1e-9);
+  assert.deepEqual(pose.tilt, [Math.PI / 2, -0.2]);
+});
+
 test('assembly creation preserves loose-piece pitch and roll', () => {
   const tipped = { ...piece('tipped', 1, 2, 0.4), tilt: [Math.PI / 2, 0.2] };
   const assembly = assemblyFromPieces('build-tilt', 'p1', [
