@@ -74,3 +74,11 @@ Not built yet: freeform construction, generator power and battery charging, craf
 
 **Design agreed; staged implementation.** Found technology should be useful, not decorative. Players can diagnose, repair, restore, dismantle, recycle, reverse-engineer and reproduce scrap machinery. Repair rewards include goods, components, favours, reputation, skill and technical knowledge. Blueprints can be found, pieced together, reverse-engineered or created from scratch; they describe designs but never grant free materials or finished objects. Manufacturing follows real input chains and requires appropriate stations, power, tools, skills and maintenance. Larger restoration projects can bring infrastructure and services back to whole settlements. Keep this as a connected progression, not a giant recipe menu. Full design and staged acceptance criteria: `docs/restoration-engineering-manufacturing.md`.
 
+
+
+## Whole-world systems expansion
+
+**Design direction agreed; implementation remains staged.** MakeDo is being developed as a connected post-war reconstruction life simulation, not a set of unrelated features. Settlements now have a deeper simulation brief covering households, resident routines and needs, food and farming, water, sanitation, power, roads and logistics, businesses, governance, resilience and visible growth. The wider world brief connects exploration, geography, weather, ecology, vehicles, character progression, NPC relationships, regional trade, contracts, combat and danger, social play, everyday life, animation, physics and multiplayer.
+
+Read `docs/living-world-systems.md` for the overarching system map and cross-system design tests, and `docs/settlements.md` for the detailed settlement simulation. These are design documents, not claims that the systems are already implemented. Keep the current playable slice focused and add each system through a testable vertical slice.
+
