@@ -16,14 +16,14 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Character and controls | Walking, running, inventory, notebook, inspect mode, mobile touch | Implemented first pass |
 | Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
 | Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
-| Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces; unbolt/split; dismantle; basic workbench/jack/generator recognition; engine/alternator salvage | First interaction slice implemented; gameplay and device QA still outstanding |
+| Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces to nearest component; nested sections; drill-down component inspection; safe component removal; bolt undo/splitting; workbench/jack/generator recognition | Hierarchy and first engineering inspection/actions implemented; repair, replacement, operational functions and device QA remain |
 | Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
 | Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, nineteen assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, thirty-five construction unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes nineteen pure assembly unit tests and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes thirty-five pure construction unit tests and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
@@ -66,7 +66,7 @@ Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, c
 
 ### P2 — Complete freeform building as a real gameplay feature
 
-The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers. In-game, Bolt/Weld connect a deliberate cluster of settled parts; Grab carries the assembly as one object; Bolt/Weld add a loose component while carrying it; Bolt undoes mechanical joints and splits disconnected groups; Salvage dismantles the construction. The simulation recognises basic workbench, trolley-jack and generator-frame arrangements. Eighteen pure tests cover the helpers and recognition rules. Dismantling and splitting now restore loose parts at their original world positions and orientations. The next P2 design gate is to replace the flat-only description with a nested object → section/subassembly → component hierarchy, while preserving current flat assemblies. Prove this with a generator whose engine, alternator, fuel and control sections can be inspected and whose internal components can be removed/replaced with meaningful condition and functional consequences. Then expose the hierarchy through a touch/desktop inspection and construction workflow. Hands-on validation, recognition tuning and save/reload proof remain required.
+The construction model now supports nested object → section/subassembly → component hierarchy while preserving older flat assemblies. Generator assemblies are automatically grouped into Power Unit, Engine, Alternator and Mounting Frame sections. Inspection drills into sections and individual components, focuses the camera on the selected item, and reports structural generator condition based on component and section health plus physical connectivity. Owned components can be removed back into the world at their original transforms. Removal refuses to silently split a remaining construction; players can undo bolted connections from inspection, which separates disconnected groups into distinct constructions or loose parts. New components attach to the nearest fitted component using composed section transforms. Save validation rejects missing parents, cycles and dangling component/connection references; old flat snapshots remain valid and are normalised on load. Thirty-five pure tests now cover construction transforms, hierarchy, save validation, component removal topology and generator assessment. Still outstanding: repair/replacement actions, generator fuel and electrical operation, device save/reload QA, real phone playtesting and tuning against hands-on arrangements. Structural assessment is not a running-power simulation.
 
 Build three functional creations from loose components:
 - a workbench for repair/crafting;
