@@ -279,6 +279,16 @@ export class Sim {
     if (!assembly) throw new Error('That construction is not yours to alter');
     const connection = assembly.connections.find((item) => item.id === connectionId);
     if (!connection) throw new Error('That connection no longer exists');
+    const a = assembly.components.find((part) => part.id === connection.a);
+    const b = assembly.components.find((part) => part.id === connection.b);
+    if (!a || !b) throw new Error('That connection no longer has two fitted components');
+    const poseA = componentWorldPosition(assembly, a);
+    const poseB = componentWorldPosition(assembly, b);
+    const reach = Math.min(
+      Math.hypot(poseA.x - this.me.x, poseA.z - this.me.z),
+      Math.hypot(poseB.x - this.me.x, poseB.z - this.me.z),
+    );
+    if (reach > RULES.reachInspect + 0.3) throw new Error('Move closer to the connection before undoing it');
     if (connection.method !== 'bolt') throw new Error('A welded joint must be cut or the whole construction dismantled');
     const changed = disconnectComponents(assembly, connectionId);
     const groups = connectedGroups(changed);
