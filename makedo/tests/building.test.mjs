@@ -376,7 +376,7 @@ test('saved construction validation accepts valid and legacy flat assemblies and
   const restored = JSON.parse(JSON.stringify(expectedSnapshot));
   assert.equal(isBuildAssemblySnapshot(restored), true);
   assert.deepEqual(restored, expectedSnapshot);
-  const legacy = { ...assembly };
+  const legacy = connectedAssembly('save-valid-legacy', [piece('old-a', 0, 0), piece('old-b', 1, 0)]);
   delete legacy.sections;
   assert.equal(isBuildAssemblySnapshot(legacy), true);
 });
