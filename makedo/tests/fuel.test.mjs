@@ -2,12 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { refuelFromCan, siphonIntoCan } from '../src/sim/fuel.ts';
 
+const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+
 test('a full fuel can adds one unit when the tank has room', () => {
   assert.deepEqual(refuelFromCan(1.5, 4), { fuel: 2.5, added: 1, remaining: 0 });
 });
 
 test('a partly empty can is retained when the tank needs less than one can', () => {
-  assert.deepEqual(refuelFromCan(3.6, 4), { fuel: 4, added: 0.3999999999999999, remaining: 0.6000000000000001 });
+  const transfer = refuelFromCan(3.6, 4);
+  close(transfer.fuel, 4);
+  close(transfer.added, 0.4);
+  close(transfer.remaining, 0.6);
 });
 
 test('an empty tank can be filled by the exact remaining can amount', () => {
@@ -30,9 +35,10 @@ test('siphoning transfers fuel from a wreck without exceeding the can capacity',
 });
 
 test('siphoning stops when the can is full or the wreck tank is empty', () => {
-  assert.deepEqual(siphonIntoCan(0.9, 1, 0.8, 0.25), {
-    canFuel: 1, sourceFuel: 0.7, transferred: 0.09999999999999998,
-  });
+  const partial = siphonIntoCan(0.9, 1, 0.8, 0.25);
+  close(partial.canFuel, 1);
+  close(partial.sourceFuel, 0.7);
+  close(partial.transferred, 0.1);
   assert.deepEqual(siphonIntoCan(0, 1, 0, 0.25), {
     canFuel: 0, sourceFuel: 0, transferred: 0,
   });
