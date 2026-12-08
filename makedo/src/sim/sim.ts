@@ -762,7 +762,11 @@ export class Sim {
     let best: BuildAssembly | undefined;
     let bestD = RULES.reachInspect;
     for (const assembly of this.state.world.assemblies) {
-      const d = Math.hypot(p.x - assembly.x, p.z - assembly.z);
+      let d = Infinity;
+      for (const component of assembly.components) {
+        const pose = componentWorldPosition(assembly, component);
+        d = Math.min(d, Math.hypot(p.x - pose.x, p.z - pose.z));
+      }
       if (d < bestD) {
         best = assembly;
         bestD = d;
