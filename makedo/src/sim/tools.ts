@@ -753,7 +753,7 @@ function siphonTarget(sim: Sim): ToolTarget | undefined {
     order: -1,
     run: () => {
       const transfer = sim.siphonFuelFromWreck(wreck.vehicle.id, 0.25, p.id);
-      const remaining = can ? (can.fuel ?? 1) + transfer.transferred : transfer.transferred;
+      const remaining = can?.fuel ?? transfer.transferred;
       p.said = {
         text: `Recovered ${transfer.transferred.toFixed(2)} can of fuel. Container now holds ${remaining.toFixed(2)}.`,
         at: sim.state.clock,
