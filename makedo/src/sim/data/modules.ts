@@ -2,7 +2,7 @@
 // Rig modules: A rig is a frame with an engine, drivetrain, body and wheels
 // bolted on, plus small parts (battery, exhaust, brakes) and up to five mods.
 // Old makes (Kestrel, Halden, Brennan, Varrick) survive only as parts and badges.
-// Sizes in metres, mass in kg, force in newtons, speed in m/s. Value in V (1 fuel can = 10 V).
+// Sizes in metres, mass in kg, force in newtons, speed in m/s.
 
 import type { PaletteKey } from '../types';
 import baseModules from '../../../packs/base/modules.json';
@@ -29,7 +29,6 @@ export interface FrameDef {
   maxSteer: number;
   /** Wheels only fit if their bolt pattern matches the hubs. */
   boltPattern: string;
-  value: number;
 }
 
 export interface EngineDef {
@@ -40,7 +39,6 @@ export interface EngineDef {
   mass: number;
   /** Fuel use multiplier: 1 = about one can per 15 minutes of driving. */
   thirst: number;
-  value: number;
 }
 
 export interface DrivetrainDef {
@@ -49,7 +47,6 @@ export interface DrivetrainDef {
   topSpeed: number;
   reverseSpeed: number;
   mass: number;
-  value: number;
 }
 
 export type BodyStyle = 'boxVan' | 'pickupCab' | 'hatch' | 'estate' | 'lorryCab' | 'mule' | 'buggyCage';
@@ -62,7 +59,6 @@ export interface BodyDef {
   width: number;
   height: number;
   mass: number;
-  value: number;
 }
 
 export interface WheelDef {
@@ -75,7 +71,6 @@ export interface WheelDef {
   boltPattern: string;
   /** Hub colour: steel, alloy, etc. */
   hub: PaletteKey;
-  value: number;
 }
 
 export type ModuleDef = FrameDef | EngineDef | DrivetrainDef | BodyDef | WheelDef;
@@ -92,7 +87,6 @@ export interface PartDef {
   name: string;
   /** Carry weight, kg. */
   weight: number;
-  value: number;
 }
 export type PartSlot = 'battery' | 'exhaust' | 'brakePads' | 'caliper';
 
