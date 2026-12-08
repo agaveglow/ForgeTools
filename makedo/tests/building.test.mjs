@@ -144,6 +144,40 @@ test('removeComponentFromAssembly removes attached links and invalidates the rec
   assert.equal(removeComponentFromAssembly(removed, 'missing'), removed);
 });
 
+test('removing a leaf component preserves the world transform of the returned part and one connected remainder', () => {
+  const assembly = connectedAssembly('remove-leaf', [
+    piece('base', 10, 20),
+    piece('middle', 10.5, 20),
+    piece('outer', 11, 20),
+  ]);
+  const removed = assembly.components[0];
+  const pose = componentWorldPosition(assembly, removed);
+  const changed = removeComponentFromAssembly(assembly, removed.id);
+  assert.equal(changed.components.length, 2);
+  assert.equal(connectedGroups(changed).length, 1);
+  assert.deepEqual(pose, componentWorldPosition(assembly, removed));
+  assert.equal(changed.connections.length, 1);
+});
+
+test('removing a bridge component is detected before a construction can be split implicitly', () => {
+  const assembly = connectedAssembly('remove-bridge', [
+    piece('left', 0, 0),
+    piece('bridge', 0.5, 0),
+    piece('right', 1, 0),
+  ]);
+  const changed = removeComponentFromAssembly(assembly, assembly.components[1].id);
+  assert.equal(changed.components.length, 2);
+  assert.equal(connectedGroups(changed).length, 2);
+  assert.deepEqual(changed.connections, []);
+});
+
+test('removing one part from a two-component assembly leaves one loose component to restore', () => {
+  const assembly = connectedAssembly('remove-final', [piece('a', 0, 0), piece('b', 1, 0)]);
+  const changed = removeComponentFromAssembly(assembly, assembly.components[0].id);
+  assert.equal(changed.components.length, 1);
+  assert.equal(connectedGroups(changed).length, 1);
+});
+
 test('nextAssemblySequence never reuses an id already present in a saved world', () => {
   const assemblies = [
     { id: 'assembly-1-1' },
