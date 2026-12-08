@@ -1364,7 +1364,7 @@ export class Sim {
 /** What you arrive with: a bag, 1 fuel can, 1 food crate and basic hand tools. */
 function startingKit(): CarriedItem[] {
   return [
-    { def: 'fuelCan', condition: 1 },
+    { def: 'fuelCan', condition: 1, fuel: 1 },
     { def: 'foodCrate', condition: 1 },
     { def: 'wheelBrace', condition: 0.8 },
     { def: 'socketSet', condition: 0.7 },
