@@ -33,19 +33,20 @@ export class IndexedDbSaveStore implements SaveStore {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly');
       const request = tx.objectStore(STORE).get(CURRENT_SAVE);
+      let result: SaveBundle | undefined;
+      let invalid = false;
       request.onsuccess = () => {
         const value: unknown = request.result;
-        if (value === undefined) {
-          resolve(undefined);
-          return;
-        }
-        if (!isSaveBundle(value)) {
-          reject(new Error('The saved MakeDo data is not recognised. The existing data has been left untouched.'));
-          return;
-        }
-        resolve(value);
+        if (value === undefined) result = undefined;
+        else if (isSaveBundle(value)) result = value;
+        else invalid = true;
       };
       request.onerror = () => reject(request.error ?? new Error('Could not read the MakeDo save.'));
+      tx.oncomplete = () => {
+        if (invalid) reject(new Error('The saved MakeDo data is not recognised. The existing data has been left untouched.'));
+        else resolve(result);
+      };
+      tx.onerror = () => reject(tx.error ?? new Error('Could not read the MakeDo save.'));
       tx.onabort = () => reject(tx.error ?? new Error('The MakeDo save read was interrupted.'));
     });
   }
@@ -93,10 +94,21 @@ function isSaveBundle(value: unknown): value is SaveBundle {
   if (!value || typeof value !== 'object') return false;
   const bundle = value as Partial<SaveBundle>;
   return bundle.version === 1
-    && typeof bundle.savedAt === 'number'
+    && typeof bundle.savedAt === 'number' && Number.isFinite(bundle.savedAt)
     && !!bundle.profile && typeof bundle.profile === 'object'
+    && bundle.profile.version === 1
+    && typeof bundle.profile.id === 'string'
+    && typeof bundle.profile.name === 'string'
+    && !!bundle.profile.skills && typeof bundle.profile.skills === 'object'
+    && Array.isArray(bundle.profile.blueprints)
+    && Array.isArray(bundle.profile.favours)
     && !!bundle.world && typeof bundle.world === 'object'
     && bundle.world.version === 1
+    && typeof bundle.world.seed === 'number' && Number.isFinite(bundle.world.seed)
+    && typeof bundle.world.clock === 'number' && Number.isFinite(bundle.world.clock)
+    && Array.isArray(bundle.world.packs)
+    && bundle.world.packs.every((id) => typeof id === 'string')
     && Array.isArray(bundle.world.players)
-    && !!bundle.world.changed && typeof bundle.world.changed === 'object';
+    && !!bundle.world.changed && typeof bundle.world.changed === 'object'
+    && typeof bundle.world.nextPiece === 'number' && Number.isFinite(bundle.world.nextPiece);
 }
