@@ -171,3 +171,12 @@ test('nearbyPieceCluster honours its maximum component count', () => {
   const pieces = [0, 0.5, 1, 1.5, 2, 2.5, 3].map((x, i) => piece(String(i), x, 0));
   assert.equal(nearbyPieceCluster(pieces, 0, 0, 2, 1, 4).length, 4);
 });
+
+test('assembly creation preserves loose-piece pitch and roll', () => {
+  const tipped = { ...piece('tipped', 1, 2, 0.4), tilt: [Math.PI / 2, 0.2] };
+  const assembly = assemblyFromPieces('build-tilt', 'p1', [
+    piece('base', 0, 0),
+    tipped,
+  ]);
+  assert.deepEqual(assembly.components[1].tilt, [Math.PI / 2, 0.2]);
+});
