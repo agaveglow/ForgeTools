@@ -332,6 +332,8 @@ export interface PlayerState {
   bag: CarriedItem[];
   /** Something big held in both hands (a wheel, a battery). */
   hands?: CarriedItem;
+  /** A player-owned construction being carried as one object. */
+  holdingAssembly?: string;
   /** The DIY tool you have out, if any. */
   tool?: ToolId;
   /**
