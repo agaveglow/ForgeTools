@@ -23,7 +23,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, 39 construction tests, 8 fuel-transfer tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, 39 construction tests, 9 fuel-transfer and inventory-validation tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes 39 construction tests and 8 fuel-transfer tests, and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes 39 construction tests and 9 fuel-transfer and inventory-validation tests, and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
