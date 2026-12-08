@@ -222,6 +222,8 @@ export interface BuildComponent {
   y: number;
   z: number;
   rot: number;
+  /** Pitch/roll inherited from how the loose piece was stacked or tipped. */
+  tilt?: [number, number];
 }
 
 /** A deliberate physical connection between two components. */
