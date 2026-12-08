@@ -47,6 +47,12 @@
     "weight": 0.5,
     "note": "Measures battery voltage."
   },
+  "siphonHose": {
+    "kind": "tool",
+    "name": "Siphon hose",
+    "weight": 0.4,
+    "note": "Moves fuel from a wreck's tank into a reusable fuel can."
+  },
   "buzzWelder": {
     "kind": "tool",
     "name": "Buzz-box welder",
