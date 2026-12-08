@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { AREA_NAMES, AREA_ORDER, CHECKS, areaChecks, areaView, missingTool } from '../sim/inspect';
 import { carryDef } from '../sim/data/items';
-import { componentAssemblyPosition, sectionAssemblyPosition } from '../sim/building';
+import { sectionAssemblyPosition } from '../sim/building';
 import { Sim, called } from '../sim/sim';
 import type { BuildAssembly, NoteEntry, Vehicle } from '../sim/types';
 import { PALETTE } from './palette';
@@ -93,14 +93,17 @@ export class InspectView {
     const tmp = new THREE.Vector3();
     let best = 0;
     let bestD = Infinity;
-    if (v) AREA_ORDER.forEach((a, i) => {
-      toWorld(v, areaView(v, a).at, tmp);
-      const d = Math.hypot(tmp.x - p.x, tmp.z - p.z);
-      if (d < bestD) {
-        best = i;
-        bestD = d;
-      }
-    });
+    const vehicle = v;
+    if (vehicle) {
+      AREA_ORDER.forEach((a, i) => {
+        toWorld(vehicle, areaView(vehicle, a).at, tmp);
+        const d = Math.hypot(tmp.x - p.x, tmp.z - p.z);
+        if (d < bestD) {
+          best = i;
+          bestD = d;
+        }
+      });
+    }
     this.vehicleId = v?.id;
     this.assemblyId = assembly?.id;
     this.sectionStack = [];
