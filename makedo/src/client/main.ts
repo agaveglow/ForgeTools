@@ -112,10 +112,12 @@ async function start() {
   const saveStore = new IndexedDbSaveStore();
   let loadedSave: SaveBundle | undefined;
   let saveWarning = '';
+  let saveBlocked = false;
   try {
     loadedSave = await saveStore.load();
   } catch (error) {
     saveWarning = error instanceof Error ? error.message : 'Local save storage is unavailable.';
+    saveBlocked = true;
     console.warn('MakeDo could not load its local save:', error);
   }
   const sim = loadedSave ? await Sim.load(loadedSave.world) : await Sim.create(SEED);
@@ -204,7 +206,8 @@ async function start() {
   let saving = false;
   let saveQueued = false;
   let saveElapsed = 0;
-  const saveGame = async () => {
+  const saveGame = async (manual = false) => {
+    if (saveBlocked && !manual) return;
     if (saving) { saveQueued = true; return; }
     saving = true;
     elSaveState.textContent = 'Saving…';
@@ -214,6 +217,7 @@ async function start() {
         const player = sim.player();
         profile = { ...profile, id: player.id, name: player.name ?? profile.name };
         await saveStore.save({ version: 1, savedAt: Date.now(), profile, world: sim.saveWorld() });
+        saveBlocked = false;
       } while (saveQueued);
       const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       elSaveState.textContent = `Saved ${savedAt}`;
@@ -232,7 +236,7 @@ async function start() {
   hud.querySelector('.save-now')!.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    void saveGame();
+    void saveGame(true);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void saveGame();
