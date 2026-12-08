@@ -184,7 +184,7 @@ export function recogniseAssembly(
   if (wheels.length >= 1 && upright && head && parts.length >= 3) return 'trolleyJack';
 
   // Generator: a recovered engine and alternator mounted to a connected timber/scrap base.
-  const engine = parts.some((part) => MODULES[part.thing.def]?.slot === 'engine');
+  const engine = parts.some((part) => modules[part.thing.def]?.slot === 'engine');
   const alternator = parts.some((part) => part.thing.def === 'alternator');
   const base = parts.some((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
   if (engine && alternator && base && parts.length >= 3) return 'generator';
