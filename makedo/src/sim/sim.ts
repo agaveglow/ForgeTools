@@ -417,6 +417,7 @@ export class Sim {
     if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) return undefined;
     return this.state.world.pieces
       .filter((piece) => !piece.vel
+        && piece.thing.def !== component.thing.def
         && this.replacementCompatible(component.thing.def, piece.thing.def)
         && Math.hypot(piece.x - this.me.x, piece.z - this.me.z) <= RULES.reachInspect
         && Math.hypot(piece.x - pose.x, piece.z - pose.z) <= RULES.reachInspect)
