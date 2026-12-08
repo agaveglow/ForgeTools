@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, connectComponents, nextAssemblySequence } from './building';
+import { assemblyFromPieces, componentWorldPosition, connectComponents, nextAssemblySequence } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -168,7 +168,7 @@ export class Sim {
       packs,
       clock,
       changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots, assemblies: world.assemblies, nextAssemblyId: world.nextAssemblyId },
-      players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, notebook })),
+      players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, holdingAssembly, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, holdingAssembly, notebook })),
       tow: tow && { towing: tow.towing, towed: tow.towed, length: tow.length },
       nextPiece: this.dropCount,
     });
@@ -376,6 +376,18 @@ export class Sim {
       const target = Math.atan2(this.c.wantX, this.c.wantZ);
       const diff = Math.atan2(Math.sin(target - p.rot), Math.cos(target - p.rot));
       p.rot += diff * Math.min(1, RULES.turnRate * dt);
+    }
+
+    // A construction is carried as one rigid group in front of its owner.
+    if (p.holdingAssembly) {
+      const assembly = s.world.assemblies.find((item) => item.id === p.holdingAssembly && item.owner === p.id);
+      if (!assembly) p.holdingAssembly = undefined;
+      else {
+        assembly.x = p.x + Math.sin(p.rot) * 1.15;
+        assembly.z = p.z + Math.cos(p.rot) * 1.15;
+        assembly.y = this.groundY(assembly.x, assembly.z);
+        assembly.rot = p.rot;
+      }
     }
   }
 
