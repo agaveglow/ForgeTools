@@ -42,12 +42,13 @@ The game should support partial repairs and imperfect work. A machine might run 
 Rewards should reflect the value of the work, not just a generic currency payout:
 
 - Repaired equipment or components retained by the player.
-- Goods, trade value, fuel, materials or replacement parts.
+- Agreed goods, fuel, materials or replacement parts.
+- Services, favours, referrals or access to facilities.
 - Favour, reputation and trust with an owner or settlement.
 - Practical skill progress and technical knowledge.
 - Access to contacts, contracts, facilities or specialist work.
 - Recovered documentation, part specifications or blueprint data.
-- Business income when work is performed for a customer.
+- business stock and reciprocal exchange when work is performed for a customer.
 
 A job's reward should consider difficulty, scarcity, quality, time, risk, material costs and whether the player returns the machine in working order. Players should be able to quote for work and decide whether to repair, replace or recommend scrapping.
 
@@ -190,3 +191,9 @@ Do not attempt the entire industrial simulation at once. Each stage should end i
 ## Design principle
 
 **MakeDo should reward understanding how things work.** The player who can diagnose, repair, adapt and manufacture has a valuable place in the recovering world. The player who discovers an unusual machine should be able to imagine more than one future for it.
+
+ 
+## No-money exchange rule
+
+Repair and manufacturing rewards must never be cash or a monetary equivalent. A customer can provide replacement parts, useful materials, food, fuel, access to equipment, a service in return, a favour or a reputation opportunity. A contract specifies the actual goods or work exchanged and any agreed obligations. Do not assign a fixed currency value to the job or its components.
+
