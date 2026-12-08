@@ -680,6 +680,10 @@ export class Sim {
     if (tow) out.push({ control: 'tow', text: tow.text });
     const look = this.inspectTarget();
     if (look) out.push({ control: 'inspect', text: `Inspect ${called(look)}` });
+    else {
+      const construction = this.inspectAssemblyTarget();
+      if (construction) out.push({ control: 'inspect', text: 'Inspect construction' });
+    }
     return out;
   }
 
@@ -694,6 +698,22 @@ export class Sim {
       const d = distanceToBox(p.x, p.z, vehicleBox(v));
       if (d < bestD) {
         best = v;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** The nearest player-built construction within reach, for close inspection. */
+  inspectAssemblyTarget(): BuildAssembly | undefined {
+    const p = this.me;
+    if (p.inVehicle) return undefined;
+    let best: BuildAssembly | undefined;
+    let bestD = RULES.reachInspect;
+    for (const assembly of this.state.world.assemblies) {
+      const d = Math.hypot(p.x - assembly.x, p.z - assembly.z);
+      if (d < bestD) {
+        best = assembly;
         bestD = d;
       }
     }
