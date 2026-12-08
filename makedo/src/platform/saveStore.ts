@@ -1,4 +1,4 @@
-import { validateSavedAssemblies, type ProfileSave, type WorldSave } from '../sim/save';
+import { validateSavedAssemblies, validateSavedInventories, type ProfileSave, type WorldSave } from '../sim/save';
 
 export interface SaveBundle {
   /** Version of this storage envelope, separate from the simulation save format. */
@@ -111,7 +111,7 @@ function isSaveBundle(value: unknown): value is SaveBundle {
     && typeof bundle.world.clock === 'number' && Number.isFinite(bundle.world.clock)
     && Array.isArray(bundle.world.packs)
     && bundle.world.packs.every((id) => typeof id === 'string')
-    && Array.isArray(bundle.world.players)
+    && validateSavedInventories(bundle.world.players)
     && !!bundle.world.changed && typeof bundle.world.changed === 'object'
     && ((bundle.world.changed as Partial<WorldSave['changed']>).assemblies === undefined
       || validateSavedAssemblies((bundle.world.changed as Partial<WorldSave['changed']>).assemblies))
