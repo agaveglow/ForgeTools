@@ -211,6 +211,42 @@ export interface MistBank {
   y: number;
 }
 
+/**
+ * One salvaged item incorporated into a player-built assembly. Its transform is relative
+ * to the assembly origin, so the whole construction can move as one saved object.
+ */
+export interface BuildComponent {
+  id: string;
+  thing: CarriedItem;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+}
+
+/** A deliberate physical connection between two components. */
+export interface BuildConnection {
+  id: string;
+  a: string;
+  b: string;
+  method: 'bolt' | 'weld' | 'hinge' | 'axle' | 'rope' | 'wire';
+}
+
+/** A player-owned construction made from real components and explicit connections. */
+export interface BuildAssembly {
+  id: string;
+  owner: Owner;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  components: BuildComponent[];
+  connections: BuildConnection[];
+  function: 'unclassified' | 'workbench' | 'trolleyJack' | 'generator';
+  /** Incremented whenever a component or connection changes. */
+  rev: number;
+}
+
 export interface World {
   seed: number;
   name: string;
