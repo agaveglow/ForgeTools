@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes 39 construction tests and 5 fuel-transfer tests, and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes 39 construction tests and 8 fuel-transfer tests, and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
@@ -172,4 +172,4 @@ Keep their design notes, but do not build them ahead of the gates above.
 
 ## Immediate next task
 
-Finish the P2 gameplay verification and save/reload round-trip for assemblies, then proceed to P3: connected resource storage, tow-rope crafting, fuel recovery/refuelling and generator power. Keep the outstanding P0/P1 real-device checks visible; do not merge or deploy merely to test.
+Finish the P2 gameplay verification and save/reload round-trip for assemblies, then proceed to P3: connected resource storage, tow-rope crafting, generator operation and battery charging. Keep the outstanding P0/P1 real-device checks visible; do not merge or deploy merely to test.
