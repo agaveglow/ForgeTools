@@ -39,5 +39,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Type-check
         run: npm run check
+      - name: Unit tests
+        run: npm test
       - name: Build
         run: npm run build
