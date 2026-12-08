@@ -140,7 +140,7 @@ Automated checks run in GitHub Actions for MakeDo changes. A green build does no
 The project already has a TypeScript/Three.js/Vite client, a simulation module, Rapier physics, player IDs, content-pack foundations, seeded world generation, profile/world serialisation and initial freeform assembly data structures.
 
 Important gaps remain:
-- A branch-level GitHub Actions validation workflow now runs dependency installation, TypeScript checks, six pure assembly unit tests and a production build. Automated persistence adapter tests and broader simulation integration tests are still missing.
+- A branch-level GitHub Actions validation workflow now runs dependency installation, TypeScript checks, ten pure assembly unit tests and a production build. Automated persistence adapter tests and broader simulation integration tests are still missing.
 - Local IndexedDB persistence is implemented, but still needs real-browser and phone verification.
 - Content packs cover only part of the intended game content and need stronger validation/version handling.
 - The freeform assembly helpers are not yet wired into in-game building and rendering.
