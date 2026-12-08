@@ -86,9 +86,10 @@ interface Candidate extends ToolTarget {
  * Where you reach a part from, on the rig's outline: the battery from the front, the exhaust
  * from the middle of whichever side you're on, brakes and wheels at their corner.
  */
-function partSpot(sim: Sim, v: Vehicle, slot: 'battery' | 'exhaust') {
+function partSpot(sim: Sim, v: Vehicle, slot: 'battery' | 'exhaust' | 'alternator') {
   const s = rigStats(v);
   if (slot === 'battery') return sim.rigPoint(v, { x: 0, z: s.length / 2 - 0.2 });
+  if (slot === 'alternator') return sim.rigPoint(v, { x: 0.35, z: s.length / 2 - 0.7 });
   const p = sim.me;
   // Which side of the rig you're on: the rig's +X is its left.
   const side = Math.sign((p.x - v.x) * Math.cos(v.rot) - (p.z - v.z) * Math.sin(v.rot)) || 1;
@@ -195,6 +196,24 @@ function rigCandidates(sim: Sim, v: Vehicle): Candidate[] {
       v.rev++;
     });
   });
+  const engine = v.engine;
+  if (engine) {
+    const pos = sim.rigPoint(v, { x: 0, z: rigStats(v).length / 2 - 0.9 });
+    job('engine', 'engine', 'Unbolt the engine', pos, () => {
+      v.engine = null;
+      sim.dropNear({ def: engine.def, condition: engine.condition }, pos, 0.8, 1.0);
+      v.rev++;
+    });
+  }
+  const alternator = v.parts.alternator;
+  if (alternator) {
+    const pos = partSpot(sim, v, 'alternator');
+    job('alternator', 'alternator', 'Unbolt the alternator', pos, () => {
+      v.parts.alternator = null;
+      sim.dropNear(bare(alternator), pos, 0.5, 0.8);
+      v.rev++;
+    });
+  }
   const bat = v.parts.battery;
   if (bat) {
     const pos = partSpot(sim, v, 'battery');
