@@ -1,6 +1,6 @@
 # Make Do: what happens next
 
-Updated 8 Dec 2026, after the repair milestone and the start of freeform-building work. The freeform-building implementation brief is in `docs/freeform-building.md`. After the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md` (the brief) and `design-doc.md` (the full design) first. Concept drawings are in `docs/concepts/`.
+Updated 8 Dec 2026, after the repair milestone and the start of freeform-building work. The freeform-building implementation brief is in `docs/freeform-building.md`. After the design session that settled the junkland start, DIY sandbox building, community mods, and mobile- and multiplayer-ready rules. Read `CLAUDE.md`, `ARCHITECTURE.md`, `NEXT.md` and `docs/priority-roadmap.md` first. `design-doc.md` is an early historical design reference; current rules in the brief and architecture override it. Concept drawings are in `docs/concepts/`.
 
 
 ## Master project priority flow
@@ -21,9 +21,9 @@ The first architecture/quality groundwork is now committed:
 - `ARCHITECTURE.md` defines the simulation/client boundary, command validation, stable identity, persistence contract, content-pack rules, reusable system order, mobile/rendering constraints and quality gates.
 - `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks and a production build on MakeDo branch pushes and pull requests.
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
-- **Known legacy cleanup:** the current item/module/part data shapes still carry unused `value` fields inherited from the old barter-value model. They must be removed from schemas and base content before implementing the exchange UI; do not use them as prices or hidden conversion values.
+- Removed legacy fixed `value` fields from item, part and vehicle-module schemas and base/example content. Carryable items now expose only gameplay properties such as kind, name, weight and notes; no hidden barter conversion remains.
 
-These are guardrails, not proof that the underlying systems are complete. The validation workflow must run successfully before the code baseline is considered verified. Next: validate the local save/load flow on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
+These are guardrails, not proof that the underlying systems are complete. The validation workflow has passed for the current code baseline. Next: validate local save/load on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
 
 ## Persistence milestone — implemented, awaiting device QA
 
@@ -31,14 +31,14 @@ These are guardrails, not proof that the underlying systems are complete. The va
 - The client now restores the last world on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and exposes **Save now** in the pause menu.
 - The HUD reports load/save status. Storage errors are surfaced rather than silently claiming a save succeeded.
 - The world/profile save format remains version 1; no existing save fields were changed.
-- **Verified in GitHub Actions:** dependency installation, TypeScript check and production build all passed on commit `a9d745b` after restoring the missing construction type definitions.
+- **Verified in GitHub Actions:** dependency installation, TypeScript check and production build passed on commit `8bb91ae` after the save integration and unreadable-save protection.
 - **Not yet verified:** browser IndexedDB behaviour, real phone background/close behaviour, reload restoration, quota/private-mode errors and mobile usability. Do not treat local persistence as fully proven until these are tested.
 
 ## Where 0.1 is up to (from the README)
 
-Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data. Save data serialisation exists, but it is not yet persisted to the device.
+Built: the junkland hollow on a heightmap (Hob Tor, the beck and ford, drystone walls, mist, the old moor road); walking, bag and weight, job notebook and inspect mode; the modular dead box-van and wrecks; Mags and Tomasz; Salvage, Grab, Weld and Bolt; driving and towing; hands-on repair of the van (battery, wheel, brakes, exhaust and fuel faults); the fine voxel look; loose-piece bounce, stacking and shoving; mobile controls and responsive layout; pause/graphics settings; player IDs and sim actions; content packs; split profile/world save data; local IndexedDB save/load implementation with autosave, manual save and startup restore. Local persistence still needs real-browser and phone QA.
 
-Not built yet: freeform construction, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's trade screen, Tomasz's job and favour ledger, and device autosave/manual save.
+Not built yet: in-game freeform construction, generator power and battery charging, crafting the tow rope, fuel siphoning/refuelling, Mags's barter screen, Tomasz's job and favour ledger. Local save/load is implemented but not yet device-tested.
 
 ## Do these next, in order
 
@@ -62,7 +62,7 @@ Not built yet: freeform construction, generator power and battery charging, craf
 8. **Fuel:** siphon from wreck tanks into the fuel can, then fill the van.
 9. **Mags:** a simple trade screen with a barter comparison of goods and favours offered; no money or fixed conversion values. She mentions Tomasz.
 10. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, receive goods in exchange and record a reciprocal favour in the favour ledger.
-11. **Saving:** autosave and one manual slot.
+11. [x] **Local saving implementation:** IndexedDB world/profile snapshot, automatic and manual save, restore on startup. Awaiting desktop and real-phone QA.
 
 **Hands-on repair (step 3, 7 Dec):** every fault on the van can be swapped or patched with parts from the wrecks: the front-left wheel (Brennan pickup wreck), brake pads and a good caliper (same wreck), an exhaust (same wreck, or weld a patch with scrap), and a battery (the Halden's is part-charged; charging comes with the generator, step 5). Holding Salvage undoes a part's fixings one after another ("2 of 4 wheel nuts out"). Bolting a part on puts it on hand-tight; then each fixing gets a **torque moment**: hold Use, the marker climbs, let go in the green. Too early leaves it loose, too late strips the thread (go again). Loose fixings show up on the test drive: a loose wheel shakes the steering and the dash says so; once you've felt it, Bolt offers "Go round the wheel nuts again". Fixings and torque numbers are data (`packs/base/jobs.json`). Cutting a wreck's body now comes after the parts near you.
 - Still to do here: the jack before a wheel comes off (step 4 builds it); cleaning a seized caliper at the workbench (steps 4 and 6); a "relaxed torque" setting (wider green, already in the data) in the pause menu; a parts tray.
@@ -75,7 +75,7 @@ Not built yet: freeform construction, generator power and battery charging, craf
 - [x] Pause menu and graphics setting (7 Dec): Esc (or ☰ on a phone) pauses the game and shows the menu; Graphics Low / Medium / High changes sharpness, view distance, a 30 fps cap on Low, and hides the mist on Low. Phones start on Medium; the choice is remembered (`src/client/quality.ts`). Later: bigger cubes on Low, text size and key remapping in the same menu.
 - [x] Player IDs (7 Dec): the world holds a list of players (`state.players`), each with an id (`p1` is you) and their own bag, tool and notebook. Every action is sent with the id of who sent it (`sim.send(action, playerId)`), and the sim runs each player's keys, tools and walking in turn. Owners are player ids too (your van and patch belong to `p1`), so another player can't drive your van. Tested with a second player walking and salvaging alongside the first. Later: a second player on screen (the shared-world test after 0.2).
 - [x] Content packs (7 Dec): items, rig modules, parts, mods, stations, salvage/bolt/weld jobs, junk heaps and piece sizes now live in `packs/base/*.json`; the code only gives them their shape. Mod packs go in `public/packs/<name>/`, switch on with `?packs=<name>` or `public/packs/index.json`, and can add new things or replace base ones (`src/sim/content.ts`, guide in `packs/README.md`). Each world records which packs it was made with. Try `?packs=example`. Still in code, to move later: the rigs and wrecks in the hollow (`world/rigs.ts`), the inspect checks and faults (`inspect.ts`), and the tuning numbers (`RULES`).
-- [x] Saves split (7 Dec): `sim.saveProfile(id)` gives who you are (name; skills, blueprints and favours to come) and `sim.saveWorld()` gives one world: its seed, packs, clock, the tow rope and everything that changes (rigs, loose pieces, heaps, stations, plots), plus each player's spot, bag, tool and notebook in it. `Sim.load(save)` rebuilds the land from the seed and puts the changes back (`src/sim/save.ts`). Tested: save, load and save again gives exactly the same save (about 5 KB). Nothing writes saves to the device yet: that's step 10.
+- [x] Saves split (7 Dec): `sim.saveProfile(id)` gives who you are (name; skills, blueprints and favours to come) and `sim.saveWorld()` gives one world: its seed, packs, clock, the tow rope and everything that changes (rigs, loose pieces, heaps, stations, plots), plus each player's spot, bag, tool and notebook in it. `Sim.load(save)` rebuilds the land from the seed and puts the changes back (`src/sim/save.ts`). Tested: save, load and save again gives exactly the same save (about 5 KB). Local IndexedDB storage is now wired into the client; see the persistence milestone above for behaviour and outstanding device QA.
 
 **Look test: "3D pixel art" (Teardown / Shadows of Doubt), 7 Dec.** Add `?look=voxel` to the address to see the same game drawn in little cubes (`src/client/voxel.ts`): rigs, people and parts in cubes, the fixed world in slightly bigger cubes, the ground in columns of cubes (smaller near the junkland). Sun-and-shadow shading plus corner shading; no rules changed. Director's verdict (7 Dec): the look works, but finer. Done: every cube is now half the size (rigs and people 6.25 cm, the world 12.5 cm, ground 0.25 m near the junkland), and the rig you're inspecting switches to cubes 3× finer still (about 2 cm) so its parts show in detail. To keep phones smooth, flat runs of same-coloured cubes are drawn as one face and the colour wobble is worked out on the graphics card. Next, if it stays a yes:
 - [x] The voxel look is the default (7 Dec); `?look=clear` shows the old look. Art direction updated in CLAUDE.md.
@@ -91,13 +91,13 @@ Not built yet: freeform construction, generator power and battery charging, craf
 
 ## Master prompt (paste into a new Claude Code session)
 
-> This repo has two folders. Work only in `makedo/` (Make Do, my game); leave `forgetools/` alone. Read `makedo/CLAUDE.md`, `makedo/design-doc.md` and `makedo/NEXT.md` before changing anything, and look at the drawings in `makedo/docs/concepts/`.
+> This repo has two folders. Work only in `makedo/` (Make Do, my game); leave `forgetools/` alone. Read `makedo/CLAUDE.md`, `makedo/ARCHITECTURE.md`, `makedo/NEXT.md` and `makedo/docs/priority-roadmap.md` before changing anything. Treat `makedo/design-doc.md` as historical where it conflicts with current rules.
 >
 > Then:
 > 1. Tell me in plain words where 0.1 "Get it running in the junkland" is up to, and anything in the current build that goes against the latest direction: a barren, natural moor with very few buildings and only Mags and Tomasz; freeform DIY building like Garry's Mod; content as data packs; multiplayer-ready (player IDs, actions as messages to the sim); and mobile-ready (one input layer, responsive UI, split saves).
 > 2. Work through the "Do these next" list in NEXT.md in order, in small steps. After each step, tell me what changed and how to try it.
 > 3. Keep NEXT.md up to date as you go: tick off what's done and add anything new.
-> 4. Commit and push to main when a step works. If you have to use a branch, tell me so I can merge it.
+> 4. Commit changes only to `feature/makedo-freeform-building`. Never merge to `main` or deploy without explicit approval.
 >
 > I'm not an experienced coder, so keep explanations simple and tell me exactly how to run and test each change.
 
