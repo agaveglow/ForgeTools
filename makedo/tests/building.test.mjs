@@ -13,6 +13,7 @@ import {
   recogniseAssembly,
   assessGenerator,
   nextAssemblySequence,
+  nearestAssemblyComponent,
 } from '../src/sim/building.ts';
 
 function piece(id, x, z, rot = 0, y = 0) {
@@ -109,6 +110,20 @@ test('addPieceToAssembly preserves the new piece world transform and links it to
   assert.deepEqual(componentWorldPosition(added, added.components[2]), {
     x: 12, y: 1.4, z: 22, rot: Math.PI / 2,
   });
+});
+
+test('nearestAssemblyComponent uses composed section transforms rather than component array order', async () => {
+  const { addBuildSection, moveComponentToSection } = await import('../src/sim/building.ts');
+  let assembly = assemblyFromPieces('nearest-part', 'p1', [
+    piece('far', 0, 0),
+    piece('near', 8, 0),
+  ]);
+  assembly = addBuildSection(assembly, {
+    id: 'offset', parentId: null, name: 'Offset', x: 8, y: 0, z: 0, rot: 0, condition: 1,
+  });
+  assembly = moveComponentToSection(assembly, assembly.components[1].id, 'offset');
+  const nearest = nearestAssemblyComponent(assembly, { x: 8, y: 0, z: 0 });
+  assert.equal(nearest.id, assembly.components[1].id);
 });
 
 test('addPieceToAssembly rejects duplicate ids and invalid connection targets', () => {
