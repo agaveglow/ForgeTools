@@ -313,6 +313,11 @@ test('generator assessment propagates component and nested section damage withou
   assert.ok(Math.abs(assessment.engineCondition - 0.45) < 1e-9);
   assert.ok(assessment.reasons[0].includes('repair'));
   assert.equal(assessment.structuralCondition, 0.45);
+  const engine = assembly.components.find((part) => part.thing.def === 'halden20Petrol');
+  const repaired = repairAssemblyComponent(assembly, engine.id, 0.25);
+  const afterRepair = assessGenerator(repaired, modules);
+  assert.equal(afterRepair.engineCondition, 0.5);
+  assert.ok(afterRepair.structuralCondition > assessment.structuralCondition);
 });
 
 test('recogniseAssembly rejects disconnected arrangements', () => {
