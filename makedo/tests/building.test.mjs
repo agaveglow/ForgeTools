@@ -9,6 +9,7 @@ import {
   disconnectComponents,
   removeComponentFromAssembly,
   nearbyPieceCluster,
+  recogniseAssembly,
   nextAssemblySequence,
 } from '../src/sim/building.ts';
 
@@ -179,4 +180,41 @@ test('assembly creation preserves loose-piece pitch and roll', () => {
     tipped,
   ]);
   assert.deepEqual(assembly.components[1].tilt, [Math.PI / 2, 0.2]);
+});
+
+function connectedAssembly(id, components) {
+  let assembly = assemblyFromPieces(id, 'p1', components);
+  for (let i = 1; i < assembly.components.length; i++) {
+    assembly = connectComponents(assembly, assembly.components[i - 1].id, assembly.components[i].id, 'bolt');
+  }
+  return assembly;
+}
+
+test('recogniseAssembly identifies a connected workbench from a level top and two upright supports', () => {
+  const assembly = connectedAssembly('bench', [
+    { ...piece('top', 0, 0), thing: { def: 'timber', condition: 1 }, y: 0.75 },
+    { ...piece('leg-a', -0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+    { ...piece('leg-b', 0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+  ]);
+  assert.equal(recogniseAssembly(assembly), 'workbench');
+});
+
+test('recogniseAssembly identifies a connected generator frame with engine and alternator', () => {
+  const assembly = connectedAssembly('generator', [
+    { ...piece('engine', 0, 0), thing: { def: 'halden20Petrol', condition: 0.7 } },
+    { ...piece('alternator', 0.5, 0), thing: { def: 'alternator', condition: 0.8 } },
+    { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
+  ]);
+  assert.equal(recogniseAssembly(assembly), 'generator');
+});
+
+test('recogniseAssembly rejects disconnected arrangements', () => {
+  const assembly = assemblyFromPieces('loose-bench', [
+    'p1',
+  ][0], [
+    { ...piece('top', 0, 0), thing: { def: 'timber', condition: 1 }, y: 0.75 },
+    { ...piece('leg-a', -0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+    { ...piece('leg-b', 0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+  ]);
+  assert.equal(recogniseAssembly(assembly), 'unclassified');
 });
