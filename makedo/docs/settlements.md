@@ -354,3 +354,139 @@ The existing freeform assembly work remains a parallel construction foundation. 
 - Advanced electricity/fluid physics.
 - Destructive PvP or unrestricted demolition.
 - Separate instanced settlements that fragment the shared world.
+
+
+## 11. Deeper settlement simulation: a community, not a building counter
+
+The settlement should feel like a place people depend on. Its condition emerges from connected systems; avoid a single settlement-level XP bar or arbitrary population multiplier.
+
+### 11.1 Residents, households and daily life
+
+Residents are persistent world agents with lightweight schedules and needs. They do not need expensive full human simulation at all times. Use simulation tiers: nearby residents receive visible routines and interactions; distant residents use abstract schedule and needs updates.
+
+A resident may have:
+- identity, household and relationships;
+- home, workplace, skills and role;
+- needs such as food, water, shelter, warmth, safety, healthcare and social contact;
+- current activity, destination and schedule;
+- preferences, trust, reputation and personal history;
+- goods or wages they can contribute to local demand.
+
+Households create demand for housing, food, utilities, repairs and services. Residents arrive when the settlement offers suitable housing, essential supplies, safety and work. They may leave when conditions remain poor, but avoid arbitrary instant population swings. Show why residents arrive, stay, struggle or leave.
+
+NPCs should have believable visible routines: opening a shop, travelling to work, tending a plot, using a workshop, visiting a market, repairing a fence or gathering in a public place. Their actions can be simplified when off-screen, but should remain consistent when the player returns.
+
+### 11.2 Needs, services and quality of life
+
+Track practical supply and access, not just a hidden happiness number:
+- housing capacity, quality, occupancy and condition;
+- food availability, variety, storage and spoilage;
+- clean water, distribution, treatment and reliability;
+- electricity availability and outage history;
+- heating, sanitation and waste handling;
+- healthcare, repair, education and specialist services;
+- safety, lighting, access and emergency response;
+- public spaces, recreation, culture and social activity.
+
+A derived wellbeing indicator can summarise these factors, but the underlying reasons must be inspectable. Players should be able to see that food is scarce because farms are unproductive, transport is cut off or storage has failed.
+
+### 11.3 Food, farming and land use
+
+Farms, allotments, greenhouses, livestock and food processing can support residents and trade. Farming should connect to soil, water, weather, seasons, seed, tools, machinery, labour, storage and transport.
+
+Possible production chain:
+- prepare land and improve soil;
+- plant suitable crops and manage water;
+- grow and harvest according to seasons and conditions;
+- process, preserve, cook or package produce;
+- store and transport goods to homes, shops and markets.
+
+Livestock and animal systems can be added later with welfare and resource requirements. Food should be a meaningful local economy without forcing every player into survival micromanagement.
+
+### 11.4 Water, sanitation and waste
+
+Water is a network and a service, not just a consumable item. Sources include wells, streams, reservoirs, captured rain and restored mains. Pumps, pipes, tanks, filters and treatment determine capacity, quality and coverage.
+
+Waste systems can begin with simple collection and disposal, then expand to recycling, composting, salvage sorting and industrial waste handling. Poorly managed waste can reduce local cleanliness or create contamination risks. Keep the simulation legible and avoid turning routine play into tedious chores.
+
+### 11.5 Power and energy economy
+
+Power is produced, stored, distributed and consumed. Different sources have trade-offs:
+- diesel generators: dependable, fuel-hungry and noisy;
+- wind: variable output, exposed siting and maintenance;
+- solar: daytime/weather-dependent, storage needed;
+- hydro: location-dependent, requires water infrastructure;
+- recovered batteries: useful storage with condition and capacity limits;
+- legacy grid connections: valuable but damaged, restricted or unreliable.
+
+Track generation, demand, storage, network capacity, fuel and faults. Players can prioritise critical services during shortages. Power availability changes what businesses and workshops can operate.
+
+### 11.6 Roads, logistics and public infrastructure
+
+Roads, paths, bridges, rail remnants, docks, depots and loading areas shape the settlement economy. Infrastructure has condition, capacity, access and maintenance requirements.
+
+A damaged bridge can isolate a farm. A repaired road can make deliveries cheaper and bring new NPC customers. A restored rail siding or dock can unlock bulk trade. Vehicle size, weight, traction and cargo affect which routes are practical.
+
+Public works are multi-stage projects: survey, source materials, prepare the site, build/repair, inspect and maintain. Players can contribute labour, materials, vehicles, specialist equipment or funding/trade goods.
+
+### 11.7 Businesses, jobs and local markets
+
+Businesses have premises, operators, staff, stock, inputs, outputs, service quality, operating hours, reputation and costs. They can be player-owned, group-operated or NPC-run.
+
+Local demand comes from residents, businesses, projects, travellers and regional trade. Supply depends on production, imports, storage and transport. Prices and trade values respond to scarcity, distance, quality and reliability rather than a single global price list.
+
+Businesses can:
+- post jobs and hire players or NPCs;
+- request materials and components;
+- accept repair, production and delivery contracts;
+- set opening hours and stock policies;
+- specialise, cooperate or compete;
+- expand, relocate, change operator or close.
+
+Avoid NPC businesses becoming either invincible competitors or useless props. They provide a dependable baseline service; players can win through quality, specialisation, speed, relationships or better supply.
+
+### 11.8 Governance, land use and community projects
+
+Governance should emerge only when settlements become large enough to need it. Start with simple roles and transparent permissions. Later communities may set:
+- public access and building rules;
+- shared storage and contribution policies;
+- land-use plans and plot allocation;
+- upkeep contributions and service priorities;
+- project approvals and public works;
+- emergency priorities and dispute processes.
+
+Avoid mandatory taxes or politics in the early game. Governance should create meaningful choices, not administrative chores. Community policies must be visible, reversible where practical and protected against unilateral theft or griefing.
+
+### 11.9 Events and resilience
+
+Settlements face disruptions that test their systems:
+- severe weather, floods, snow and road closures;
+- generator failures, water contamination or equipment breakdown;
+- supply shortages, delayed convoys and market shocks;
+- fire, structural damage and local emergencies;
+- seasonal harvest changes and population movement.
+
+Events should be systemic and understandable, with warning signs and player responses. Do not rely on random punishment. Prepared settlements can store supplies, maintain equipment, diversify production and organise response teams.
+
+### 11.10 Settlement milestones and identity
+
+Growth should be visible in the world: more occupied homes, repaired roads, working lights, active shops, restored services, new residents and regional visitors. Milestones unlock opportunities because the settlement has met practical conditions, not because a generic bar filled.
+
+Each settlement can develop a distinct identity from its geography, industries, player decisions, history and architecture. One may become a transport hub, another a farming community, another a manufacturing town or a remote repair outpost.
+
+### 11.11 Settlement simulation performance
+
+Use deterministic, data-oriented simulation with different update rates:
+- active/local: detailed interactions, visible NPC routines and nearby machinery;
+- settlement: periodic needs, stock, production, utility and schedule updates;
+- regional: aggregated trade, migration, supply and event calculations;
+- offline: bounded catch-up based on elapsed world time, with caps and clear rules.
+
+Avoid simulating every NPC and machine at full frame rate. Update only affected utility networks and businesses after relevant changes. Use stable IDs, event logs and save versioning. Clients render and request actions; the authoritative simulation owns outcomes.
+
+### 11.12 Example emergent settlement story
+
+A small settlement grows around a repaired generator and a workshop. More residents arrive, increasing food and water demand. A nearby farm expands, but its delivery truck cannot cross a damaged bridge. A builder organises a bridge repair project; a mechanic restores the truck; a manufacturer supplies brackets; a farmer provides food for the workers. Once the bridge opens, the market receives more goods, the shop extends its hours and another household moves in.
+
+No single scripted quest needs to dictate this sequence. The connected systems create the problem and the opportunity.
+
