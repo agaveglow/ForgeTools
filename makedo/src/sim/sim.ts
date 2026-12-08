@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent, repairAssemblyComponent } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent, repairAssemblyComponent, repairBuildSection, sectionAssemblyPosition } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -377,6 +377,22 @@ export class Sim {
       throw new Error('Move closer to the component before repairing it');
     }
     const changed = repairAssemblyComponent(assembly, componentId, amount);
+    this.state.world.assemblies = this.state.world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+    return changed;
+  }
+
+  /** Repair the structural condition of one owned construction section. */
+  repairAssemblySection(assemblyId: string, sectionId: string, amount = 0.25, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
+    const assembly = this.state.world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to repair');
+    const section = (assembly.sections ?? []).find((item) => item.id === sectionId);
+    if (!section) throw new Error('That section is no longer part of the construction');
+    const pose = sectionAssemblyPosition(assembly, sectionId);
+    if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) {
+      throw new Error('Move closer to the section before repairing it');
+    }
+    const changed = repairBuildSection(assembly, sectionId, amount);
     this.state.world.assemblies = this.state.world.assemblies.map((item) => item.id === assemblyId ? changed : item);
     return changed;
   }
