@@ -8,7 +8,7 @@ import { BAG_ITEM_LIMIT, BODY_SCRAP, BOLT_JOBS, CUT_RADIUS, HEAPS, SALVAGE_JOBS,
 import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
-import type { BuildAssembly, CarriedItem, Fixed, PartRef, Vehicle } from './types';
+import type { CarriedItem, Fixed, PartRef, Vehicle } from './types';
 import { componentWorldPosition, nearbyPieceCluster } from './building';
 
 export interface ToolTarget {
@@ -511,7 +511,7 @@ function fitCandidates(sim: Sim, v: Vehicle, thing: CarriedItem, from: 'hands' |
   const fx = BOLT_JOBS[slot].fixings?.count ? { torqued: 0, under: 0 } : {};
   const part = (): PartRef => ({ def: thing.def as PartRef['def'], condition: thing.condition, charge: thing.charge, seized: thing.seized, holed: thing.holed, ...fx });
   // Fitting order at a front corner: pads, then caliper, then the wheel over them.
-  const order = { brakePads: 0, caliper: 1, wheel: 2, battery: 0, exhaust: 0 }[slot];
+  const order = { brakePads: 0, caliper: 1, wheel: 2, battery: 0, exhaust: 0, alternator: 0 }[slot];
   const add = (key: string, text: string, pos: { x: number; z: number }, run: () => void, blocked = missing) =>
     out.push({ key: `${v.id}:fit:${key}`, text: text + fromText, seconds: BOLT_JOBS[slot].seconds, fixings: BOLT_JOBS[slot].fixings, fitting: true, blocked, run, order, ...pos });
 
