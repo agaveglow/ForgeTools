@@ -261,5 +261,6 @@ export function componentWorldPosition(assembly: BuildAssembly, part: BuildCompo
     y: assembly.y + part.y,
     z: assembly.z - part.x * s + part.z * c,
     rot: assembly.rot + part.rot,
+    ...(part.tilt ? { tilt: [...part.tilt] as [number, number] } : {}),
   };
 }
