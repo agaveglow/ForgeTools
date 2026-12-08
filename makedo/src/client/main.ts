@@ -18,6 +18,7 @@ import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
 import { buildWorldView, personObject } from './worldView';
+import { IndexedDbSaveStore } from '../platform/saveStore';
 
 const SEED = 1;
 const MPH = 2.237; // m/s to miles per hour
@@ -108,7 +109,18 @@ async function start() {
   }
 
   await loadModPacks();
-  const sim = await Sim.create(SEED);
+  const saveStore = new IndexedDbSaveStore();
+  let loadedSave;
+  let saveWarning = '';
+  try {
+    loadedSave = await saveStore.load();
+  } catch (error) {
+    saveWarning = error instanceof Error ? error.message : 'Local save storage is unavailable.';
+    console.warn('MakeDo could not load its local save:', error);
+  }
+  const sim = loadedSave ? await Sim.load(loadedSave.world) : await Sim.create(SEED);
+  let profile = loadedSave?.profile ?? sim.saveProfile();
+  if (profile.name) sim.player().name = profile.name;
   const app = document.getElementById('app')!;
 
   // ── Renderer, scene, camera ───────────────────────────────
@@ -146,7 +158,7 @@ async function start() {
   const hud = document.createElement('div');
   hud.className = 'hud';
   hud.innerHTML = `
-    <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span></div>
+    <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span><span class="save-state" aria-live="polite"></span></div>
     <div class="place panel"></div>
     <div class="bag panel hidden"></div>
     <div class="inspect panel hidden"></div>
@@ -177,6 +189,8 @@ async function start() {
         <div class="menu-row"><span>Graphics</span>${(Object.keys(QUALITY_NAMES) as QualityLevel[])
           .map((l) => `<button class="tbtn" data-quality="${l}">${QUALITY_NAMES[l]}</button>`).join('')}</div>
         <p class="note quality-note"></p>
+        <div class="menu-row"><span>Game</span><button class="tbtn save-now">Save now</button></div>
+        <p class="note save-note"></p>
       </div>
     </div>
   `;
@@ -185,6 +199,45 @@ async function start() {
   const elDay = q('.day');
   const elTime = q('.time');
   const elMood = q('.mood');
+  const elSaveState = q('.save-state');
+  const elSaveNote = q('.save-note');
+  let saving = false;
+  let saveQueued = false;
+  let saveElapsed = 0;
+  const saveGame = async () => {
+    if (saving) { saveQueued = true; return; }
+    saving = true;
+    elSaveState.textContent = 'Saving…';
+    try {
+      do {
+        saveQueued = false;
+        const player = sim.player();
+        profile = { ...profile, id: player.id, name: player.name ?? profile.name };
+        await saveStore.save({ version: 1, savedAt: Date.now(), profile, world: sim.saveWorld() });
+      } while (saveQueued);
+      const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      elSaveState.textContent = `Saved ${savedAt}`;
+      elSaveNote.textContent = `Saved on this device at ${savedAt}.`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown storage error.';
+      elSaveState.textContent = 'Save failed';
+      elSaveNote.textContent = `Could not save: ${message}`;
+      console.error('MakeDo save failed:', error);
+    } finally {
+      saving = false;
+    }
+  };
+  elSaveState.textContent = saveWarning ? 'Save unavailable' : loadedSave ? 'Loaded' : 'New game';
+  elSaveNote.textContent = saveWarning || (loadedSave ? 'Your previous world was restored.' : 'Your world will be saved automatically on this device.');
+  hud.querySelector('.save-now')!.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void saveGame();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void saveGame();
+  });
+  window.addEventListener('pagehide', () => { void saveGame(); });
   const elPlace = q('.place');
   const elClick = q('.click-to-play');
   const touchControls = new TouchControls(input, hud);
@@ -312,6 +365,11 @@ async function start() {
     lastDrawn = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    saveElapsed += dt;
+    if (saveElapsed >= 30) {
+      saveElapsed = 0;
+      void saveGame();
+    }
     const p = sim.player();
     const driving = p.inVehicle ? sim.vehicle(p.inVehicle) : undefined;
 
