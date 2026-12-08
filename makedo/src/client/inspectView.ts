@@ -58,10 +58,19 @@ export class InspectView {
       const row = t.closest('[data-i]') as HTMLElement | null;
       const section = t.closest('[data-section]') as HTMLElement | null;
       const back = t.closest('[data-back]') as HTMLElement | null;
-      if (!arrow && !row && !section && !back) return;
+      const remove = t.closest('[data-remove]') as HTMLElement | null;
+      if (!arrow && !row && !section && !back && !remove) return;
       e.preventDefault();
       e.stopPropagation();
-      if (section) this.sectionStack.push(section.dataset.section!);
+      if (remove && this.assemblyId) {
+        try {
+          this.sim.removeAssemblyComponent(this.assemblyId, remove.dataset.remove!);
+          this.message = 'Component removed and returned to the ground.';
+        } catch (error) {
+          this.message = error instanceof Error ? error.message : 'Could not remove that component.';
+        }
+        this.lastHtml = '';
+      } else if (section) this.sectionStack.push(section.dataset.section!);
       else if (back) this.sectionStack.pop();
       else if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
       else if (row) {
@@ -260,10 +269,14 @@ export class InspectView {
       const condition = Math.round(Math.max(0, Math.min(1, section.condition)) * 100);
       return `<li data-section="${section.id}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
     }).join('');
+    const canModify = assembly.owner === this.sim.player().id;
     const componentRows = components.map((part) => {
       const condition = typeof part.thing.condition === 'number' ? part.thing.condition : 1;
       const word = condition >= 0.85 ? 'Good' : condition >= 0.6 ? 'Used' : condition >= 0.3 ? 'Worn' : 'Scrap';
-      return `<li class="off"><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span></div></li>`;
+      const action = canModify
+        ? `<button class="component-remove" data-remove="${this.escapeHtml(part.id)}">Remove</button>`
+        : '';
+      return `<li><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
     }).join('');
     const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
     const generator = assembly.function === 'generator' && !selectedId
@@ -290,6 +303,7 @@ export class InspectView {
       <h2>${back} ${this.escapeHtml(parentName)}</h2>
       ${generatorSummary}
       <ul>${sectionRows}${componentRows || (!sections.length ? '<li class="off">No components in this section</li>' : '')}</ul>
+      ${this.message ? `<div class="msg">${this.escapeHtml(this.message)}</div>` : ''}
       <div class="keys touch-help">Tap a section to look inside &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
       <div class="keys key-help">Select a section to look inside &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
   }
