@@ -62,11 +62,20 @@ export class InspectView {
       const component = t.closest('[data-component]') as HTMLElement | null;
       const back = t.closest('[data-back]') as HTMLElement | null;
       const remove = t.closest('[data-remove]') as HTMLElement | null;
+      const replace = t.closest('[data-replace]') as HTMLElement | null;
       const disconnect = t.closest('[data-disconnect]') as HTMLElement | null;
-      if (!arrow && !row && !section && !component && !back && !remove && !disconnect) return;
+      if (!arrow && !row && !section && !component && !back && !remove && !replace && !disconnect) return;
       e.preventDefault();
       e.stopPropagation();
-      if (remove && this.assemblyId) {
+      if (replace && this.assemblyId && this.selectedComponentId) {
+        try {
+          this.sim.replaceAssemblyComponent(this.assemblyId, this.selectedComponentId, replace.dataset.replace!, this.sim.player().id);
+          this.message = 'Component replaced. The previous part has been returned to the ground.';
+        } catch (error) {
+          this.message = error instanceof Error ? error.message : 'Could not replace that component.';
+        }
+        this.lastHtml = '';
+      } else if (remove && this.assemblyId) {
         try {
           this.sim.removeAssemblyComponent(this.assemblyId, remove.dataset.remove!, this.sim.player().id);
           this.message = 'Component removed and returned to the ground.';
@@ -411,6 +420,10 @@ export class InspectView {
       const repairHint = canModify && repairable && condition < 0.999
         ? 'Equip the welder and carry scrap. Hold Use close to this component to restore 25% condition per bundle.'
         : 'Condition is assessed by the construction and its structural function.';
+      const replacement = canModify ? this.sim.findAssemblyReplacement(assembly.id, selectedComponent.id, this.sim.player().id) : undefined;
+      const replaceAction = replacement
+        ? `<button class="component-remove" data-replace="${this.escapeHtml(replacement.id)}">Replace with ${this.escapeHtml(carryDef(replacement.thing.def).name)}</button>`
+        : '';
       return `<div class="component-detail">
         <b>Component inspection</b>
         <div class="assembly-check-grid">
@@ -419,6 +432,7 @@ export class InspectView {
           <span>Connections</span><b>${assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id).length}</b>
         </div>
         <div class="assembly-note">${repairHint}</div>
+        ${replaceAction}
         ${canModify ? `<button class="component-remove" data-remove="${this.escapeHtml(selectedComponent.id)}">Remove component</button>` : ''}
       </div>`;
     })() : '';
