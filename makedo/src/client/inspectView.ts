@@ -288,7 +288,6 @@ export class InspectView {
       return `<li><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
     }).join('');
     const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
-    const canModify = assembly.owner === this.sim.player().id;
     const connectionRows = !selectedId ? assembly.connections.map((joint) => {
       const a = assembly.components.find((part) => part.id === joint.a);
       const b = assembly.components.find((part) => part.id === joint.b);
