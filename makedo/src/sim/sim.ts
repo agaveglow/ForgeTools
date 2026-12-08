@@ -280,7 +280,8 @@ export class Sim {
   }
 
   /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
-  disconnectAssemblyConnection(assemblyId: string, connectionId: string) {
+  disconnectAssemblyConnection(assemblyId: string, connectionId: string, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
     const world = this.state.world;
     const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
     if (!assembly) throw new Error('That construction is not yours to alter');
@@ -332,7 +333,8 @@ export class Sim {
    * Refuse a removal that would leave multiple disconnected groups: the player must
    * undo the relevant bolts first so every resulting object has an explicit identity.
    */
-  removeAssemblyComponent(assemblyId: string, componentId: string) {
+  removeAssemblyComponent(assemblyId: string, componentId: string, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
     const world = this.state.world;
     const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
     if (!assembly) throw new Error('That construction is not yours to alter');
