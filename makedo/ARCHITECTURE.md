@@ -102,7 +102,35 @@ Build systems in dependency order and prove each with a small playable example.
 
 A system is not complete because its data types exist. It is complete when it is connected to gameplay, has a visible result, survives save/load and has tests for its important rules.
 
-## 7. Rendering and performance contract
+## 7. Hierarchical objects and progressive inspection
+
+Construction and complex machinery use one reusable, serialisable object hierarchy. The current flat `BuildAssembly.components[]` representation is a first-pass prototype, not the final description of a complex object.
+
+The intended levels are:
+
+1. **Object:** the complete thing the player encounters or builds (for example, a generator, vehicle, house or workshop).
+2. **Section / subassembly:** meaningful independently inspectable and removable systems (engine, alternator, fuel system, control panel; or a room, roof section, wall assembly).
+3. **Component:** functional parts with their own identity, condition, local transform and connections (rotor, stator, bearing, shaft, hose, switch, stud, joist, pipe).
+4. **Micro-detail:** visual/material detail and only those tiny features that need gameplay state (for example, a damaged contact or bearing surface).
+
+Every simulation-relevant node needs a stable ID, a definition/type, a parent relationship, a local transform, condition/state where applicable, and explicit typed connections. Parent transforms compose into world transforms. A section can be detached, carried, inspected, repaired, replaced or reattached without flattening or losing the identity of its children. Moving a parent moves its intact descendants; removing a child updates the parent and any affected connections. No orphaned references are allowed.
+
+Condition and function are hierarchical but not magical: a failed child can disable or degrade its parent section, and a failed section can affect the complete object. The rules must be explicit and deterministic; unrelated systems must not inherit damage. Connection types carry meaning (mechanical fastening, hinge/rotation, axle, fluid, electrical, structural join), not just decorative lines.
+
+Inspection is progressive: world view → object view → section view → component view → optional micro-detail. The player deliberately enters a deeper level and can return to the parent. The same object identity and state persist across levels. A close-up is a different presentation of the same saved object, not a duplicate object or a separate mini-game.
+
+**Rendering boundary:** component hierarchy is the mechanical/structural truth; voxel or micro-voxel geometry is its visual representation. Do not simulate every decorative voxel as an individual part. Promote fine detail to a simulation component only when it has meaningful interaction, condition, connection or functional consequences. Generate/render fine detail only for the inspected region and dispose of it when leaving that view.
+
+**Implementation guardrails:**
+- Extend the existing assembly model deliberately; do not create a generic ECS or a second parallel object system.
+- Preserve compatibility with existing flat assemblies through a migration/default interpretation: each existing component initially becomes a direct child of its assembly root, retaining its ID and transform.
+- Keep simulation code independent of Three.js, DOM and rendering detail.
+- Save/load must preserve hierarchy, IDs, transforms, conditions and connections; tests must cover nested transform composition, detach/reattach, condition propagation, invalid parent/connection references and round-trips.
+- Prove the model with one useful object (preferably the generator) containing at least two sections and removable internal components before generalising it to vehicles and buildings.
+- A house/building must use the same hierarchy principles: building → room/structural section → wall/floor/roof/service assembly → studs, insulation, wiring, pipes and fixings.
+- Do not expose a broad construction editor until this hierarchy is usable through a small, clear inspect/remove/replace workflow.
+
+## 8. Rendering and performance contract
 
 - Simulation state is rendered by client views; view objects are disposable and rebuildable.
 - Keep the current voxel style, merged same-colour faces and smooth heightmap terrain.
@@ -111,7 +139,7 @@ A system is not complete because its data types exist. It is complete when it is
 - Avoid per-frame allocations and rebuilding unchanged geometry.
 - Quality settings may reduce view distance, props, shadows or detail, but must not change gameplay rules or world state.
 
-## 8. Quality gates
+## 9. Quality gates
 
 Every milestone should pass the relevant gates:
 
@@ -125,7 +153,7 @@ Every milestone should pass the relevant gates:
 
 Automated checks run in GitHub Actions for MakeDo changes. A green build does not replace real phone testing.
 
-## 9. Development workflow and safety
+## 10. Development workflow and safety
 
 - Work only inside `makedo/` and MakeDo-specific workflow files under `.github/workflows/`. Never modify `forgetools/`.
 - Work on `feature/makedo-freeform-building` unless a new MakeDo feature branch is deliberately created.
@@ -135,7 +163,7 @@ Automated checks run in GitHub Actions for MakeDo changes. A green build does no
 - Do not merge to `main`, publish a release or deploy without explicit approval.
 - Every milestone should leave the game in a runnable state and include a short plain-language test instruction.
 
-## 10. Current implementation reality
+## 11. Current implementation reality
 
 The project already has a TypeScript/Three.js/Vite client, a simulation module, Rapier physics, player IDs, content-pack foundations, seeded world generation, profile/world serialisation and initial freeform assembly data structures.
 
