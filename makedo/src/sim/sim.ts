@@ -801,6 +801,18 @@ export class Sim {
     }
     const v = this.nearestDrivable();
     if (v) {
+      const fuelCapacity = rigStats(v).fuelCapacity;
+      const fuelIndex = p.bag.findIndex((item) => item.def === 'fuelCan');
+      const hasFuelCan = p.hands?.def === 'fuelCan' || fuelIndex >= 0;
+      if (hasFuelCan && v.fuel < fuelCapacity) {
+        if (p.hands?.def === 'fuelCan') p.hands = undefined;
+        else p.bag.splice(fuelIndex, 1);
+        const added = Math.min(1, fuelCapacity - v.fuel);
+        v.fuel = Math.min(fuelCapacity, v.fuel + 1);
+        v.rev++;
+        p.said = { text: `Added ${added.toFixed(1)} can of fuel to ${called(v)}.`, at: this.state.clock };
+        return;
+      }
       p.inVehicle = v.id;
       this.c.drive = { throttle: 0, steer: 0, handbrake: false };
     }
@@ -863,7 +875,14 @@ export class Sim {
       out.push({ control: 'interact', hold: job.seconds > 0, text: job.blocked ? `${job.text}: ${job.blocked}` : job.text });
     }
     const v = this.nearestDrivable();
-    if (v && !this.me.tool) out.push({ control: 'interact', text: `Get in ${called(v)}` });
+    if (v && !this.me.tool) {
+      const hasFuelCan = p.hands?.def === 'fuelCan' || p.bag.some((item) => item.def === 'fuelCan');
+      const needsFuel = v.fuel < rigStats(v).fuelCapacity;
+      out.push({
+        control: 'interact',
+        text: hasFuelCan && needsFuel ? `Refuel ${called(v)}` : `Get in ${called(v)}`,
+      });
+    }
     const tow = this.towOption();
     if (tow) out.push({ control: 'tow', text: tow.text });
     const look = this.inspectTarget();
