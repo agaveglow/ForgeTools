@@ -23,7 +23,16 @@ The first architecture/quality groundwork is now committed:
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
 - **Known legacy cleanup:** the current item/module/part data shapes still carry unused `value` fields inherited from the old barter-value model. They must be removed from schemas and base content before implementing the exchange UI; do not use them as prices or hidden conversion values.
 
-These are guardrails, not proof that the underlying systems are complete. The validation workflow must run successfully before the code baseline is considered verified. Next: run the new branch checks, inspect any failures, then audit and implement device persistence before expanding gameplay.
+These are guardrails, not proof that the underlying systems are complete. The validation workflow must run successfully before the code baseline is considered verified. Next: validate the local save/load flow on desktop and a real phone, then add automated simulation/storage tests before expanding gameplay.
+
+## Persistence milestone — implemented, awaiting device QA
+
+- Added `src/platform/saveStore.ts`: an IndexedDB adapter outside the simulation, with one atomic world/profile snapshot. An interrupted transaction leaves the previous valid snapshot intact.
+- The client now restores the last world on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and exposes **Save now** in the pause menu.
+- The HUD reports load/save status. Storage errors are surfaced rather than silently claiming a save succeeded.
+- The world/profile save format remains version 1; no existing save fields were changed.
+- **Verified in GitHub Actions:** dependency installation, TypeScript check and production build all passed on commit `a9d745b` after restoring the missing construction type definitions.
+- **Not yet verified:** browser IndexedDB behaviour, real phone background/close behaviour, reload restoration, quota/private-mode errors and mobile usability. Do not treat local persistence as fully proven until these are tested.
 
 ## Where 0.1 is up to (from the README)
 
