@@ -68,7 +68,7 @@ export class InspectView {
       e.stopPropagation();
       if (remove && this.assemblyId) {
         try {
-          this.sim.removeAssemblyComponent(this.assemblyId, remove.dataset.remove!);
+          this.sim.removeAssemblyComponent(this.assemblyId, remove.dataset.remove!, this.sim.player().id);
           this.message = 'Component removed and returned to the ground.';
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not remove that component.';
@@ -77,7 +77,7 @@ export class InspectView {
         this.lastHtml = '';
       } else if (disconnect && this.assemblyId) {
         try {
-          this.sim.disconnectAssemblyConnection(this.assemblyId, disconnect.dataset.disconnect!);
+          this.sim.disconnectAssemblyConnection(this.assemblyId, disconnect.dataset.disconnect!, this.sim.player().id);
           this.message = 'Bolt undone.';
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not undo that connection.';
