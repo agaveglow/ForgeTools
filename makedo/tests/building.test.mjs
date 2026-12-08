@@ -280,6 +280,11 @@ test('generator assessment distinguishes complete, disconnected and incomplete a
     { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
   ]);
   assert.equal(assessGenerator(assembly, modules).status, 'ready');
+  const wireOnly = {
+    ...assembly,
+    connections: assembly.connections.map((joint) => ({ ...joint, method: 'wire' })),
+  };
+  assert.equal(assessGenerator(wireOnly, modules).status, 'disconnected');
   const disconnected = {
     ...assembly,
     connections: assembly.connections.filter((joint) => joint.a !== assembly.components[0].id
