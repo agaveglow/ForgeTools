@@ -13,7 +13,7 @@ import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectAr
 import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
 import { loadedPacks } from './content';
-import { SAVE_VERSION, copy, validateSavedAssemblies, type ProfileSave, type WorldSave } from './save';
+import { SAVE_VERSION, copy, validateSavedAssemblies, validateSavedInventories, type ProfileSave, type WorldSave } from './save';
 import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
@@ -133,6 +133,9 @@ export class Sim {
     const assemblies = (save.changed as Partial<WorldSave['changed']> | undefined)?.assemblies ?? [];
     if (!validateSavedAssemblies(assemblies)) {
       throw new Error('This save contains invalid or duplicate construction data');
+    }
+    if (!validateSavedInventories(save.players)) {
+      throw new Error('This save contains invalid player inventory data');
     }
     await initPhysics();
     return new Sim(save.seed, copy(save));
