@@ -16,7 +16,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Character and controls | Walking, running, inventory, notebook, inspect mode, mobile touch | Implemented first pass |
 | Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
 | Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
-| Freeform construction | Assembly data types and graph helpers; no in-game building yet | In progress; major blocker |
+| Freeform construction | Bolt/Weld can turn nearby settled loose pieces into a saved, rendered assembly; helpers and ten tests cover component edits | First playable step; movement/editing/function recognition still missing |
 | Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
 | Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
@@ -66,7 +66,7 @@ Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, c
 
 ### P2 — Complete freeform building as a real gameplay feature
 
-The data foundation now includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers, covered by ten unit tests. Finish the remaining integration and expose it through the existing tools. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
+The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers, covered by ten unit tests. A first in-game interaction now connects a nearby cluster of settled loose pieces with Bolt or Weld and renders the assembly with visible links. Finish the remaining integration: move assemblies as one, add/remove components in-game, dismantle them and recognise useful functions. A player must be able to pick up parts, position them, connect them with bolts or welds, disconnect them, move the assembly and save it.
 
 Build three functional creations from loose components:
 - a workbench for repair/crafting;
