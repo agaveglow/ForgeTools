@@ -809,11 +809,8 @@ export class Sim {
         : p.bag[fuelIndex]?.def === 'fuelCan' ? p.bag[fuelIndex] : undefined;
       if (fuelCan && v.fuel < fuelCapacity) {
         const transfer = refuelFromCan(v.fuel, fuelCapacity, fuelCan.fuel ?? 1);
+        // Keep the can itself, even when empty: it can be refilled from a wreck later.
         fuelCan.fuel = transfer.remaining;
-        if (transfer.remaining <= 1e-9) {
-          if (p.hands === fuelCan) p.hands = undefined;
-          else p.bag.splice(fuelIndex, 1);
-        }
         v.fuel = transfer.fuel;
         v.rev++;
         p.said = { text: `Added ${transfer.added.toFixed(1)} can of fuel to ${called(v)}.${transfer.remaining > 1e-9 ? ` ${transfer.remaining.toFixed(1)} remains in the can.` : ''}`, at: this.state.clock };
