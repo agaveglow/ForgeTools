@@ -312,6 +312,6 @@ test('section condition reflects local component and child-section condition', a
   assert.ok(Math.abs(effectiveSectionCondition(assembly, 'powertrain') - 0.56) < 1e-9);
   const damaged = setBuildSectionCondition(assembly, 'engine-section', 0.5);
   assert.ok(Math.abs(effectiveSectionCondition(damaged, 'engine-section') - 0.4) < 1e-9);
-  assert.equal(effectiveSectionCondition(assembly, 'powertrain'), 0.28);
+  assert.equal(effectiveSectionCondition(damaged, 'powertrain'), 0.4);
   assert.throws(() => setBuildSectionCondition(assembly, 'missing', 0.5), /belong/);
 });
