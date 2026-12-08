@@ -364,9 +364,17 @@ test('recogniseAssembly identifies a connected trolley jack frame', () => {
 });
 
 
-test('saved construction validation accepts valid and legacy flat assemblies', () => {
-  const assembly = connectedAssembly('save-valid', [piece('a', 0, 0), piece('b', 1, 0)]);
+test('saved construction validation accepts valid and legacy flat assemblies and survives JSON round-trip', async () => {
+  const { addBuildSection, moveComponentToSection } = await import('../src/sim/building.ts');
+  let assembly = connectedAssembly('save-valid', [piece('a', 0, 0), piece('b', 1, 0)]);
+  assembly = addBuildSection(assembly, {
+    id: 'saved-engine', parentId: null, name: 'Engine', x: 0.2, y: 0.1, z: -0.3, rot: 0.4, condition: 0.85,
+  });
+  assembly = moveComponentToSection(assembly, assembly.components[0].id, 'saved-engine');
   assert.equal(isBuildAssemblySnapshot(assembly), true);
+  const restored = JSON.parse(JSON.stringify(assembly));
+  assert.equal(isBuildAssemblySnapshot(restored), true);
+  assert.deepEqual(restored, assembly);
   const legacy = { ...assembly };
   delete legacy.sections;
   assert.equal(isBuildAssemblySnapshot(legacy), true);
