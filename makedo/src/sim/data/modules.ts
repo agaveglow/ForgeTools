@@ -88,7 +88,7 @@ export interface PartDef {
   /** Carry weight, kg. */
   weight: number;
 }
-export type PartSlot = 'battery' | 'exhaust' | 'brakePads' | 'caliper';
+export type PartSlot = 'battery' | 'exhaust' | 'brakePads' | 'caliper' | 'alternator';
 
 export const PARTS: Record<string, PartDef> = { ...(baseParts as Record<string, PartDef>) };
 
