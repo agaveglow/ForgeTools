@@ -117,19 +117,19 @@ The world should remain populated enough to feel alive but retain the quiet, spa
 
 ## 6. Business, trade and regional economy
 
-The economy is grounded in goods, services, scarcity and trust. The early setting uses barter and favours; settlement scrip or other local exchange systems may emerge later.
+The economy has no money, currency, bank balances, cash prices or monetary wealth. Exchange is based entirely on items and resources, services, favours and social standing. Value is contextual: scarcity, usefulness, condition, effort, distance, urgency, skill and relationships shape what people are willing to exchange. There is no universal price list or monetary conversion. Players negotiate trades directly, agree service-for-service arrangements, record favours and build reputations.
 
-Businesses can produce, repair, process, transport, store or sell goods. Supply chains connect resource sites, manufacturers, traders, workshops, farms, markets and consumers.
+Businesses produce, repair, process, transport, store and exchange goods or services. Supply chains connect resource sites, manufacturers, workshops, farms, community stores and customers. A business may request materials in exchange for finished goods, offer repairs for supplies, fulfil a favour or build status through reliable service.
 
 Economic behaviour should account for:
-- regional supply, demand and scarcity;
+- regional availability, scarcity and urgency;
 - quality, condition, grade and provenance;
 - storage, spoilage, production capacity and stock;
 - transport distance, route quality and delivery time;
 - labour, skill, power, fuel, maintenance and upkeep;
-- contracts, reputation, reliability and relationships.
+- reciprocal exchange, obligations, reputation, reliability and relationships.
 
-Players can specialise in one link of a chain. A farmer need not own a mill; a manufacturer need not operate a mine; a garage need not make every part. NPC providers ensure basic services remain available in quiet worlds, while player businesses compete through quality, price, speed and specialisation.
+Players can specialise in one link of a chain. A farmer need not own a mill; a manufacturer need not operate a mine; a garage need not make every part. NPC providers ensure basic services remain available in quiet worlds, while player businesses distinguish themselves through quality, reliability, specialist skill, speed, relationships and the goods or services they can offer.
 
 ## 7. Settlement simulation
 
@@ -254,3 +254,64 @@ Prioritise:
 Avoid parallel systems, premature complexity and feature checklists that do not interact. Preserve the current renderer, input layer, sim action model, content packs and split save foundations unless a demonstrated limitation requires change.
 
 **The ambition is a world people can inhabit for hundreds of hours. The development method is one satisfying, connected piece at a time.**
+
+## 17. No-money economy: goods, services, favours and status
+
+**There is no money in MakeDo.** No coins, cash, bank accounts, universal currency, monetary balance, price tags, wages or wealth accumulation. Do not introduce settlement scrip or a disguised currency later. The economy is entirely based on direct exchange and social value.
+
+The four foundations are:
+
+1. **Items and resources:** food, fuel, materials, tools, parts, machinery, land access, equipment and finished goods.
+2. **Services and skill:** repairs, construction, manufacturing, transport, farming, specialist diagnosis, teaching and labour.
+3. **Favours and obligations:** help given and received, recorded promises, reciprocal work, introductions and access. A favour is a social obligation, not a token that can be farmed or traded as currency.
+4. **Status and reputation:** trust, recognition, reliability, craftsmanship, expertise and influence in a community. Status unlocks relationships, responsibility and opportunities; it is not spendable money.
+
+### How exchange works
+
+Trades are negotiated as concrete offers: item-for-item, item-for-service, service-for-service, or a combination. For example, a mechanic may repair a farmer's tractor in exchange for produce and a promise of help moving a generator later. A builder may contribute to a bridge project in return for access to a communal workshop and recognition from the settlement.
+
+The interface may show both sides of an offer clearly, including quantities, condition, time, effort and outstanding obligations. It must not calculate a monetary total, invent a universal exchange rate or label one side as a cash value. The game can warn that an offer is heavily one-sided based on scarcity and context, but the players retain freedom to agree.
+
+### Relative value is contextual
+
+An item does not have one fixed value everywhere. A fuel can may be vital to a remote mechanic but less useful to a farm with a working biofuel supply. A replacement alternator may be rare in one region and common near an industrial salvage yard. A service's value depends on skill, urgency, distance, materials, risk and trust.
+
+NPCs and businesses can have exchange preferences and needs rather than money prices. They may request specific goods, offer a service, accept alternatives, or decline an offer. Their preferences can change with stock, seasons, emergencies and relationships.
+
+### Favour ledger
+
+Record meaningful commitments with:
+- who helped whom;
+- what was promised or provided;
+- the agreed return, if any;
+- whether it is pending, fulfilled, renegotiated or forgiven;
+- context and reputation effects.
+
+Do not turn favours into transferable points, a spendable balance or an exploitative debt system. Players can decline, renegotiate or forgive obligations. NPCs should remember patterns of reliability and exploitation without permanently trapping players in debt.
+
+### Status and reputation
+
+Reputation is contextual rather than one global score. A player may be trusted as a mechanic in one town, unknown in another and unwelcome among a particular group. Status comes from demonstrated actions: reliable work, quality builds, fair exchanges, community contributions, specialist knowledge, leadership and keeping commitments.
+
+Status can create access to specialist jobs, restricted facilities, leadership roles, suppliers willing to source rare parts, invitations and influence over community projects. It cannot be exchanged for goods as if it were currency, and should not become a simple grindable number.
+
+### Businesses without money
+
+Businesses still matter. They are organised ways to provide goods and services, coordinate labour, maintain stock, build reputation and fulfil community needs. A garage can exchange repairs for parts or food; a farm can supply produce in return for machinery maintenance; a manufacturer can make components for a settlement project and receive materials, access or reciprocal services.
+
+Business records track stock, inputs, outputs, work commitments, operating capacity, quality, customers, suppliers and reputation—not cash, revenue, profit, wages or monetary accounts. Hiring can be based on agreed goods, accommodation, services, training, shared resources or reciprocal commitments.
+
+### Settlements without taxes or rent
+
+Plots and buildings can have ownership, stewardship and use rights, but no monetary rent, taxes, rates or fees. Communities may ask residents to contribute materials, labour, maintenance, services or supplies to shared infrastructure. Contribution rules must be transparent, agreed and enforced through permissions and social governance rather than money.
+
+### Design prohibitions
+
+- No currency, coins, cash, bank accounts, credit, debt balances or monetary UI.
+- No fixed prices, universal item values or exchange-rate conversions.
+- No settlement scrip, trade tokens or disguised money.
+- No cash wages, rent, taxes, fees, profits or financial wealth progression.
+- No converting status or favours into a spendable currency.
+
+The economy should make people depend on one another because each person can provide something useful. **Progress is measured in capability, relationships, reputation, access and what the community can accomplish—not how much money a player has.**
+
