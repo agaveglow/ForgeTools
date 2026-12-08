@@ -370,6 +370,24 @@ export function nextAssemblySequence(assemblies: BuildAssembly[], candidate = 1)
   return Math.max(safeCandidate, highest + 1);
 }
 
+/** Find the physically nearest fitted component to a loose part's world position. */
+export function nearestAssemblyComponent(
+  assembly: BuildAssembly,
+  position: { x: number; y: number; z: number },
+): BuildComponent | undefined {
+  let best: BuildComponent | undefined;
+  let bestDistance = Infinity;
+  for (const component of assembly.components) {
+    const world = componentWorldPosition(assembly, component);
+    const distance = Math.hypot(world.x - position.x, world.y - position.y, world.z - position.z);
+    if (distance < bestDistance) {
+      best = component;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** Transform a component's local position into world space. */
 /** Add an inspectable section. Its transform is relative to its parent section or assembly. */
 export function addBuildSection(
