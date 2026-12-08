@@ -386,6 +386,23 @@ export class InspectView {
       ${generator.reasons.length ? `<div class="assembly-reasons">${generator.reasons.map((reason) => this.escapeHtml(reason)).join(' · ')}</div>` : ''}
       <div class="assembly-note">Structural check only. Fuel supply, wiring and operating load are not yet tested.</div>
     </div>` : '';
+    const sectionDetail = selected ? (() => {
+      const effective = Math.round(effectiveSectionCondition(assembly, selected.id) * 100);
+      const own = Math.round(selected.condition * 100);
+      const repairHint = canModify && selected.condition < 0.999
+        ? 'Equip the welder and carry scrap. Hold Use close to this section to restore 25% structural condition per bundle.'
+        : 'Effective condition includes this section and its contents.';
+      return `<div class="component-detail">
+        <b>Section inspection</b>
+        <div class="assembly-check-grid">
+          <span>Section condition</span><b>${own}%</b>
+          <span>Effective condition</span><b>${effective}%</b>
+          <span>Direct components</span><b>${components.length}</b>
+          <span>Subsections</span><b>${sections.length}</b>
+        </div>
+        <div class="assembly-note">${repairHint}</div>
+      </div>`;
+    })() : '';
     const componentDetail = selectedComponent ? (() => {
       const condition = typeof selectedComponent.thing.condition === 'number' ? selectedComponent.thing.condition : 1;
       const pose = componentAssemblyPosition(assembly, selectedComponent);
@@ -408,6 +425,7 @@ export class InspectView {
     return `<div class="title">Inspecting construction</div>
       <h2>${back} ${this.escapeHtml(parentName)}</h2>
       ${generatorSummary}
+      ${sectionDetail}
       ${componentDetail}
       <ul>${sectionRows}${componentRows || (!sections.length && !selectedComponent ? '<li class="off">No components in this section</li>' : '')}</ul>
       ${connectionPanel}
