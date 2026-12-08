@@ -130,6 +130,24 @@ export function addPieceToAssembly(
   };
 }
 
+/** Swap the physical item in a fitted slot without changing its identity, transform or connections. */
+export function replaceComponentInAssembly(
+  assembly: BuildAssembly,
+  componentId: string,
+  thing: BuildComponent['thing'],
+): BuildAssembly {
+  if (!assembly.components.some((part) => part.id === componentId)) {
+    throw new Error('Component must belong to this assembly');
+  }
+  return {
+    ...assembly,
+    components: assembly.components.map((part) => part.id === componentId
+      ? { ...part, thing: { ...thing } }
+      : part),
+    rev: assembly.rev + 1,
+  };
+}
+
 /** Remove a component and every connection attached to it. */
 export function removeComponentFromAssembly(assembly: BuildAssembly, componentId: string): BuildAssembly {
   if (!assembly.components.some((part) => part.id === componentId)) return assembly;
