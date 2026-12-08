@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assemblyFromPieces,
+  componentWorldPosition,
+  connectComponents,
+  connectedGroups,
+  disconnectComponents,
+} from '../src/sim/building.ts';
+
+function piece(id, x, z, rot = 0, y = 0) {
+  return {
+    id,
+    thing: { def: 'scrapBundle', condition: 1 },
+    x,
+    y,
+    z,
+    rot,
+  };
+}
+
+test('assemblyFromPieces requires at least two loose pieces', () => {
+  assert.throws(() => assemblyFromPieces('build-1', 'p1', [piece('a', 0, 0)]), /at least two/);
+});
+
+test('assemblyFromPieces preserves world positions in root-relative coordinates', () => {
+  const assembly = assemblyFromPieces('build-1', 'p1', [
+    piece('a', 10, 20, 0, 1),
+    piece('b', 12, 23, 0, 1.5),
+  ]);
+  assert.deepEqual(
+    assembly.components.map(({ x, y, z }) => ({ x, y, z })),
+    [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0.5, z: 3 }],
+  );
+  assert.deepEqual(componentWorldPosition(assembly, assembly.components[1]), {
+    x: 12, y: 1.5, z: 23, rot: 0,
+  });
+});
+
+test('component transforms remain correct when the assembly is rotated', () => {
+  const assembly = assemblyFromPieces('build-rotated', 'p1', [
+    piece('a', 0, 0, Math.PI / 2),
+    piece('b', 2, 0, Math.PI / 2),
+  ]);
+  const world = componentWorldPosition(assembly, assembly.components[1]);
+  assert.ok(Math.abs(world.x - 2) < 1e-9);
+  assert.ok(Math.abs(world.z) < 1e-9);
+  assert.ok(Math.abs(world.rot - Math.PI / 2) < 1e-9);
+});
+
+test('connections validate membership, prevent self-links and duplicates, and increment revision', () => {
+  const assembly = assemblyFromPieces('build-links', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0), piece('c', 2, 0),
+  ]);
+  const connected = connectComponents(assembly, 'build-links-part-1', 'build-links-part-2', 'bolt');
+  assert.equal(connected.connections.length, 1);
+  assert.equal(connected.rev, assembly.rev + 1);
+  assert.throws(() => connectComponents(connected, 'build-links-part-1', 'build-links-part-1', 'weld'), /itself/);
+  assert.throws(() => connectComponents(connected, 'build-links-part-1', 'missing', 'weld'), /belong/);
+  assert.throws(() => connectComponents(connected, 'build-links-part-2', 'build-links-part-1', 'weld'), /already connected/);
+});
+
+test('connectedGroups separates unconnected components and joins linked components', () => {
+  const assembly = assemblyFromPieces('build-groups', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0), piece('c', 2, 0), piece('d', 3, 0),
+  ]);
+  const first = connectComponents(assembly, 'build-groups-part-1', 'build-groups-part-2', 'bolt');
+  const second = connectComponents(first, 'build-groups-part-3', 'build-groups-part-4', 'weld');
+  assert.deepEqual(connectedGroups(second).map((group) => group.length), [2, 2]);
+});
+
+test('disconnectComponents removes only the selected link and preserves components', () => {
+  const assembly = assemblyFromPieces('build-disconnect', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0), piece('c', 2, 0),
+  ]);
+  const connected = connectComponents(assembly, 'build-disconnect-part-1', 'build-disconnect-part-2', 'bolt');
+  const linkId = connected.connections[0].id;
+  const disconnected = disconnectComponents(connected, linkId);
+  assert.equal(disconnected.connections.length, 0);
+  assert.equal(disconnected.components.length, 3);
+  assert.equal(disconnected.rev, connected.rev + 1);
+  assert.equal(disconnectComponents(disconnected, 'missing'), disconnected);
+});
