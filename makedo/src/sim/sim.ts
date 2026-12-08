@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, componentWorldPosition, connectComponents, nextAssemblySequence } from './building';
+import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -214,6 +214,42 @@ export class Sim {
     world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
     world.assemblies.push(assembly);
     return assembly;
+  }
+
+  /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
+  disconnectAssemblyConnection(assemblyId: string, connectionId: string) {
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const connection = assembly.connections.find((item) => item.id === connectionId);
+    if (!connection) throw new Error('That connection no longer exists');
+    if (connection.method !== 'bolt') throw new Error('A welded joint must be cut or the whole construction dismantled');
+    const changed = disconnectComponents(assembly, connectionId);
+    const groups = connectedGroups(changed);
+    if (groups.length === 1) {
+      world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+      return;
+    }
+    const split: BuildAssembly[] = [];
+    groups.forEach((components, index) => {
+      if (components.length === 1) {
+        const at = componentWorldPosition(changed, components[0]);
+        this.dropNear(components[0].thing, at, 0.2, 0.35);
+        return;
+      }
+      const componentIds = new Set(components.map((part) => part.id));
+      const connections = changed.connections.filter((joint) => componentIds.has(joint.a) && componentIds.has(joint.b));
+      const id = index === 0 ? assembly.id : `assembly-${world.seed}-${world.nextAssemblyId++}`;
+      split.push({
+        ...changed,
+        id,
+        components,
+        connections,
+        function: 'unclassified',
+        rev: changed.rev + 1,
+      });
+    });
+    world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId).concat(split);
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
