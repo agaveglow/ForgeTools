@@ -86,8 +86,8 @@ export class InspectView {
         this.lastHtml = '';
       } else if (disconnect && this.assemblyId) {
         try {
-          this.sim.disconnectAssemblyConnection(this.assemblyId, disconnect.dataset.disconnect!, this.sim.player().id);
-          this.message = 'Bolt undone.';
+          this.sim.disconnectAssemblyConnection(this.assemblyId, disconnect.dataset.disconnect!, this.sim.player().id, disconnect.dataset.method === 'weld' ? 'weld' : 'bolt');
+          this.message = disconnect.dataset.method === 'weld' ? 'Weld cut. Scrap consumed.' : 'Bolt undone.';
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not undo that connection.';
         }
@@ -366,8 +366,8 @@ export class InspectView {
       const b = assembly.components.find((part) => part.id === joint.b);
       const aName = a ? carryDef(a.thing.def).name : 'Missing part';
       const bName = b ? carryDef(b.thing.def).name : 'Missing part';
-      const undo = canModify && joint.method === 'bolt'
-        ? `<button class="component-remove" data-disconnect="${this.escapeHtml(joint.id)}">Undo bolt</button>`
+      const undo = canModify && (joint.method === 'bolt' || joint.method === 'weld')
+        ? `<button class="component-remove" data-disconnect="${this.escapeHtml(joint.id)}" data-method="${joint.method}">${joint.method === 'bolt' ? 'Undo bolt' : 'Cut weld (welder + scrap)'}</button>`
         : '';
       const method = joint.method === 'bolt' ? 'Bolted' : joint.method === 'weld' ? 'Welded' : joint.method;
       return `<li><div class="row"><span>${this.escapeHtml(aName)} ↔ ${this.escapeHtml(bName)}</span><span class="kg">${this.escapeHtml(method)}</span>${undo}</div></li>`;
