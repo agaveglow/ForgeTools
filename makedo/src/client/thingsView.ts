@@ -198,6 +198,23 @@ export class ThingsView {
         object.position.set(component.x, component.y + lowestCorner(object), component.z);
         root.add(object);
       }
+      const componentById = new Map(assembly.components.map((component) => [component.id, component]));
+      for (const connection of assembly.connections) {
+        const a = componentById.get(connection.a);
+        const b = componentById.get(connection.b);
+        if (!a || !b) continue;
+        const start = new THREE.Vector3(a.x, a.y + 0.2, a.z);
+        const end = new THREE.Vector3(b.x, b.y + 0.2, b.z);
+        const colour = connection.method === 'weld' ? 0x9b6347 : 0x66727a;
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([start, end]),
+          new THREE.LineBasicMaterial({ color: colour }),
+        );
+        root.add(line);
+        const marker = box(0.08, 0.08, 0.08, connection.method === 'weld' ? 'rust' : 'slate');
+        marker.position.copy(start).add(end).multiplyScalar(0.5);
+        root.add(marker);
+      }
       this.scene.add(root);
       this.assemblies.set(assembly.id, { rev: assembly.rev, obj: root });
     }
