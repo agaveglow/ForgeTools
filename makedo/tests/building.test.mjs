@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addPieceToAssembly,
   assemblyFromPieces,
   componentWorldPosition,
   connectComponents,
   connectedGroups,
   disconnectComponents,
+  removeComponentFromAssembly,
 } from '../src/sim/building.ts';
 
 function piece(id, x, z, rot = 0, y = 0) {
@@ -80,4 +82,60 @@ test('disconnectComponents removes only the selected link and preserves componen
   assert.equal(disconnected.components.length, 3);
   assert.equal(disconnected.rev, connected.rev + 1);
   assert.equal(disconnectComponents(disconnected, 'missing'), disconnected);
+});
+
+test('addPieceToAssembly preserves the new piece world transform and links it to the chosen component', () => {
+  const assembly = assemblyFromPieces('build-add', 'p1', [
+    piece('a', 10, 20, Math.PI / 2, 1),
+    piece('b', 12, 20, Math.PI / 2, 1),
+  ]);
+  const added = addPieceToAssembly(
+    assembly,
+    piece('c', 12, 22, Math.PI / 2, 1.4),
+    'extra-part',
+    'build-add-part-2',
+    'bolt',
+  );
+  assert.equal(added.components.length, 3);
+  assert.equal(added.connections.length, 1);
+  assert.equal(added.connections[0].a, 'build-add-part-2');
+  assert.equal(added.connections[0].b, 'extra-part');
+  assert.equal(added.rev, assembly.rev + 1);
+  assert.deepEqual(componentWorldPosition(added, added.components[2]), {
+    x: 12, y: 1.4, z: 22, rot: Math.PI / 2,
+  });
+});
+
+test('addPieceToAssembly rejects duplicate ids and invalid connection targets', () => {
+  const assembly = assemblyFromPieces('build-add-invalid', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0),
+  ]);
+  assert.throws(() => addPieceToAssembly(assembly, piece('c', 2, 0), 'build-add-invalid-part-1', 'build-add-invalid-part-2', 'bolt'), /already exists/);
+  assert.throws(() => addPieceToAssembly(assembly, piece('c', 2, 0), 'extra-part', 'missing', 'weld'), /target/);
+});
+
+test('connection ids remain unique after an earlier connection is removed', () => {
+  const assembly = assemblyFromPieces('build-id', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0), piece('c', 2, 0),
+  ]);
+  const first = connectComponents(assembly, 'build-id-part-1', 'build-id-part-2', 'bolt');
+  const second = connectComponents(first, 'build-id-part-2', 'build-id-part-3', 'bolt');
+  const withoutFirst = disconnectComponents(second, first.connections[0].id);
+  const third = connectComponents(withoutFirst, 'build-id-part-1', 'build-id-part-3', 'weld');
+  const ids = third.connections.map((connection) => connection.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('removeComponentFromAssembly removes attached links and invalidates the recognised function', () => {
+  const assembly = assemblyFromPieces('build-remove', 'p1', [
+    piece('a', 0, 0), piece('b', 1, 0), piece('c', 2, 0),
+  ]);
+  const first = connectComponents(assembly, 'build-remove-part-1', 'build-remove-part-2', 'bolt');
+  const second = connectComponents(first, 'build-remove-part-2', 'build-remove-part-3', 'weld');
+  const removed = removeComponentFromAssembly(second, 'build-remove-part-2');
+  assert.equal(removed.components.length, 2);
+  assert.equal(removed.connections.length, 0);
+  assert.equal(removed.function, 'unclassified');
+  assert.equal(removed.rev, second.rev + 1);
+  assert.equal(removeComponentFromAssembly(removed, 'missing'), removed);
 });
