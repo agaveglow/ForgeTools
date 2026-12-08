@@ -7,6 +7,14 @@ Updated 8 Dec 2026, after the repair milestone and the start of freeform-buildin
 
 Use [`docs/priority-roadmap.md`](docs/priority-roadmap.md) as the top-level delivery order. It reviews the whole project, separates implemented foundations from unbuilt systems, defines phase gates and shows the dependency flow. The immediate sequence is: **P0 baseline build and phone QA → P1 device save/load → P2 playable freeform building → P3 connected resource/power/repair loop → P4 Mags barter and Tomasz job → P5 complete and validate 0.1 → P6 first local-world and settler slice → P7 prove real networked multiplayer → P8 expand settlements and the wider simulation.** Detailed system briefs remain subordinate to this order; do not build long-term systems ahead of their gates.
 
+## Hosted test build
+
+The existing GitHub Pages build is available for manual testing:
+- **Example content pack:** https://agaveglow.github.io/ForgeTools/?packs=example
+- The `example` pack is present under `public/packs/example/`. It is loaded by the URL query parameter; it is not enabled for every player in `public/packs/index.json`.
+- The Pages workflow publishes from `main`, not this feature branch. Changes made on `feature/makedo-freeform-building` will not appear on the hosted link until they are approved and merged to `main`.
+- Use the hosted build for checking the currently published game on desktop and real phones. For feature-branch changes, use the branch build locally or through a dedicated preview; do not merge or deploy just to test.
+
 ## Development foundations added
 
 The first architecture/quality groundwork is now committed:
