@@ -386,7 +386,7 @@ export class InspectView {
       ${generator.reasons.length ? `<div class="assembly-reasons">${generator.reasons.map((reason) => this.escapeHtml(reason)).join(' · ')}</div>` : ''}
       <div class="assembly-note">Structural check only. Fuel supply, wiring and operating load are not yet tested.</div>
     </div>` : '';
-    const sectionDetail = selected ? (() => {
+    const sectionDetail = selected && !selectedComponent ? (() => {
       const effective = Math.round(effectiveSectionCondition(assembly, selected.id) * 100);
       const own = Math.round(selected.condition * 100);
       const repairHint = canModify && selected.condition < 0.999
