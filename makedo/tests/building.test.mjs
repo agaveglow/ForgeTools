@@ -431,6 +431,10 @@ test('saved construction validation rejects dangling references and cyclic secti
     components: [{ ...a, tilt: [0, Number.NaN] }, b],
   }), false);
   assert.equal(isBuildAssemblySnapshot({
+    ...assembly,
+    components: [{ ...a, thing: { ...a.thing, fuel: 1.2 } }, b],
+  }), false);
+  assert.equal(isBuildAssemblySnapshot({
     ...withSection,
     sections: [{ ...withSection.sections[0], condition: -0.1 }, withSection.sections[1]],
   }), false);
