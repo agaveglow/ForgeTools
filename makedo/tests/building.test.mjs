@@ -447,6 +447,14 @@ test('section transform resolution rejects a missing ancestor instead of flatten
   assert.throws(() => sectionAssemblyPosition(assembly, 'child'), /missing parent/);
 });
 
+test('section creation rejects non-finite transforms and clamps its starting condition', async () => {
+  const { addBuildSection } = await import('../src/sim/building.ts');
+  const assembly = assemblyFromPieces('section-finite', 'p1', [piece('a', 0, 0), piece('b', 1, 0)]);
+  const section = { id: 'frame', parentId: null, name: 'Frame', x: 0, y: 0, z: 0, rot: 0, condition: 2 };
+  assert.equal(addBuildSection(assembly, section).sections[0].condition, 1);
+  assert.throws(() => addBuildSection(assembly, { ...section, id: 'bad', x: Number.NaN }), /finite numbers/);
+});
+
 test('section condition reflects local component and child-section condition', async () => {
   const { addBuildSection, moveComponentToSection, effectiveSectionCondition, setBuildSectionCondition } = await import('../src/sim/building.ts');
   let assembly = assemblyFromPieces('condition-tree', 'p1', [
