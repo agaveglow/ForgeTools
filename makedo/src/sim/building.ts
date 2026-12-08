@@ -159,7 +159,7 @@ export function recogniseAssembly(assembly: BuildAssembly): BuildAssembly['funct
   };
 
   // Workbench: one raised, level timber top supported by two separated upright members.
-  const tops = timber.filter((part) => part.y >= 0.35 && flat(part));
+  const tops = timber.filter(flat);
   for (const top of tops) {
     const supports = timber.filter((part) =>
       part.id !== top.id
