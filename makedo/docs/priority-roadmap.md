@@ -19,11 +19,11 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Freeform construction | Assembly data types and graph helpers; no in-game building yet | In progress; major blocker |
 | Crafting, fuel and power | Planned, not yet connected into a full loop | Not implemented |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
-| Saving | Profile/world serialisation and round-trip design; no device persistence yet | Critical gap |
+| Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | Scripts exist for type-check and production build; current branch has not been independently verified in this review | Must verify before relying on it |
+| Build/test confidence | GitHub Actions passes TypeScript check, six assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,21 +47,22 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-Before changing gameplay, check the active branch and the actual project state.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes six pure assembly unit tests and creates a production build. All passed on the current feature branch.
 
-- Run `npm install`, `npm run check` and `npm run build` from `makedo/`.
-- Fix existing errors before adding new systems.
-- Run the current prototype on desktop and a real phone.
-- Record load time, frame rate, memory/thermal behaviour where possible, and any touch-control problems.
+Still required:
+- Run the prototype on desktop and a real phone.
+- Record load time, frame rate, memory/thermal behaviour where possible, and touch-control problems.
 - Keep changes inside `makedo/`; work on the feature branch; do not merge or deploy without approval.
 
-**Gate:** the existing prototype builds, launches and can be played on desktop and phone. Known issues are recorded.
+**Gate:** automated checks pass and the existing prototype launches and plays on desktop and phone. The real-device portion is not yet verified.
 
 ### P1 — Make progress persistent
 
-Implement device persistence for the existing profile/world save model. Add autosave, one manual slot, safe handling of interrupted writes, clear save feedback and a version/migration strategy. Test new game, save, reload, manual save, autosave and corrupted/missing save behaviour.
+**Implementation complete; device QA outstanding.** The client now uses an IndexedDB adapter outside the simulation. It stores one atomic world/profile snapshot, restores it on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and offers a manual **Save now** control. Save/load feedback is visible, and automatic writes are blocked when stored data is unrecognised so it is not silently overwritten. The storage envelope and simulation save are versioned.
 
-**Gate:** a player can leave and return without losing the van, parts, inventory, world changes or progress. Loading never duplicates entities.
+Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, content packs and failure behaviour on desktop and a real phone.
+
+**Gate:** a player can leave and return without losing the van, parts, inventory, world changes or progress. Loading never duplicates entities. This gate is not yet passed until browser/device QA is complete.
 
 ### P2 — Complete freeform building as a real gameplay feature
 
@@ -171,4 +172,4 @@ Keep their design notes, but do not build them ahead of the gates above.
 
 ## Immediate next task
 
-Start P0 with a clean build/type-check and a short desktop/phone playtest. Fix only blockers found there. Then implement P1 device persistence before the player can invest time in constructions and longer jobs.
+Complete the outstanding P0/P1 desktop and real-phone checks using `docs/persistence-testing.md`. Do not merge or deploy for testing. Once persistence and the existing prototype behave correctly on-device, start P2: wire the existing assembly helpers into Grab/Bolt/Weld and the world renderer, then prove the workbench, trolley jack and generator-frame slice.
