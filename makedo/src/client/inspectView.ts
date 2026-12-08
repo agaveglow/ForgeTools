@@ -54,7 +54,7 @@ export class InspectView {
     scene.add(this.marker);
 
     // Tap (or click) the arrows to change area, or a check to do it.
-    panel.addEventListener('pointerdown', (e) => {
+    panel.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const arrow = t.closest('[data-step]') as HTMLElement | null;
       const row = t.closest('[data-i]') as HTMLElement | null;
