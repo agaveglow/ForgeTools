@@ -24,7 +24,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
 };
 
 /** Things you can take off a rig, what tool each needs, and how long it takes. */
-export type SalvageSlot = 'wheel' | 'battery' | 'exhaust' | 'brakePads' | 'caliper' | 'body';
+export type SalvageSlot = 'wheel' | 'battery' | 'exhaust' | 'brakePads' | 'caliper' | 'alternator' | 'engine' | 'body';
 
 export interface SalvageJob {
   needs: ItemId;
@@ -56,7 +56,7 @@ export const TORQUE = base.torque as TorqueDef;
 export const SALVAGE_JOBS = { ...base.salvage } as Record<SalvageSlot, SalvageJob>;
 
 /** Fitting is the same work as taking off, in reverse (later: plus a torque moment). */
-export type BoltSlot = Exclude<SalvageSlot, 'body'>;
+export type BoltSlot = Exclude<SalvageSlot, 'body' | 'engine'>;
 export const BOLT_JOBS = { ...base.bolt } as Record<BoltSlot, SalvageJob>;
 
 /** Welding jobs: how much scrap each burns and how long it takes. */
