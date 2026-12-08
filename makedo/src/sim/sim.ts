@@ -163,7 +163,7 @@ export class Sim {
       seed: world.seed,
       packs,
       clock,
-      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots },
+      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots, assemblies: world.assemblies },
       players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, notebook })),
       tow: tow && { towing: tow.towing, towed: tow.towed, length: tow.length },
       nextPiece: this.dropCount,
