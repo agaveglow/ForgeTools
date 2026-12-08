@@ -59,7 +59,8 @@ export class InspectView {
       const section = t.closest('[data-section]') as HTMLElement | null;
       const back = t.closest('[data-back]') as HTMLElement | null;
       const remove = t.closest('[data-remove]') as HTMLElement | null;
-      if (!arrow && !row && !section && !back && !remove) return;
+      const disconnect = t.closest('[data-disconnect]') as HTMLElement | null;
+      if (!arrow && !row && !section && !back && !remove && !disconnect) return;
       e.preventDefault();
       e.stopPropagation();
       if (remove && this.assemblyId) {
@@ -68,6 +69,14 @@ export class InspectView {
           this.message = 'Component removed and returned to the ground.';
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not remove that component.';
+        }
+        this.lastHtml = '';
+      } else if (disconnect && this.assemblyId) {
+        try {
+          this.sim.disconnectAssemblyConnection(this.assemblyId, disconnect.dataset.disconnect!);
+          this.message = 'Bolt undone.';
+        } catch (error) {
+          this.message = error instanceof Error ? error.message : 'Could not undo that connection.';
         }
         this.lastHtml = '';
       } else if (section) this.sectionStack.push(section.dataset.section!);
@@ -279,6 +288,21 @@ export class InspectView {
       return `<li><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
     }).join('');
     const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
+    const canModify = assembly.owner === this.sim.player().id;
+    const connectionRows = !selectedId ? assembly.connections.map((joint) => {
+      const a = assembly.components.find((part) => part.id === joint.a);
+      const b = assembly.components.find((part) => part.id === joint.b);
+      const aName = a ? carryDef(a.thing.def).name : 'Missing part';
+      const bName = b ? carryDef(b.thing.def).name : 'Missing part';
+      const undo = canModify && joint.method === 'bolt'
+        ? `<button class="component-remove" data-disconnect="${this.escapeHtml(joint.id)}">Undo bolt</button>`
+        : '';
+      const method = joint.method === 'bolt' ? 'Bolted' : joint.method === 'weld' ? 'Welded' : joint.method;
+      return `<li><div class="row"><span>${this.escapeHtml(aName)} ↔ ${this.escapeHtml(bName)}</span><span class="kg">${this.escapeHtml(method)}</span>${undo}</div></li>`;
+    }).join('') : '';
+    const connectionPanel = connectionRows
+      ? `<div class="assembly-connections"><b>Connections</b><ul>${connectionRows}</ul></div>`
+      : '';
     const generator = assembly.function === 'generator' && !selectedId
       ? assessGenerator(assembly, MODULES)
       : undefined;
@@ -303,6 +327,7 @@ export class InspectView {
       <h2>${back} ${this.escapeHtml(parentName)}</h2>
       ${generatorSummary}
       <ul>${sectionRows}${componentRows || (!sections.length ? '<li class="off">No components in this section</li>' : '')}</ul>
+      ${connectionPanel}
       ${this.message ? `<div class="msg">${this.escapeHtml(this.message)}</div>` : ''}
       <div class="keys touch-help">Tap a section to look inside &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
       <div class="keys key-help">Select a section to look inside &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
