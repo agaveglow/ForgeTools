@@ -725,11 +725,12 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
 /** Recover fuel from the nearest wreck into an empty or partly filled can. */
 function siphonTarget(sim: Sim): Candidate | undefined {
   const p = sim.me;
-  const wreck = sim.state.world.vehicles
+  const nearbyWrecks = sim.state.world.vehicles
     .filter((vehicle) => vehicle.wreck)
     .map((vehicle) => ({ vehicle, distance: distanceToBox(p.x, p.z, vehicleBox(vehicle)) }))
     .filter((entry) => entry.distance <= REACH)
-    .sort((a, b) => a.distance - b.distance || a.vehicle.id.localeCompare(b.vehicle.id))[0];
+    .sort((a, b) => a.distance - b.distance || a.vehicle.id.localeCompare(b.vehicle.id));
+  const wreck = nearbyWrecks.find((entry) => entry.vehicle.fuel > 0) ?? nearbyWrecks[0];
   if (!wreck) return undefined;
   const can = (p.hands?.def === 'fuelCan' && (p.hands.fuel ?? 1) < 1)
     ? p.hands
