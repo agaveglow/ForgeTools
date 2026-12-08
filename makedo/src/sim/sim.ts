@@ -444,7 +444,7 @@ export class Sim {
     if (!assembly || !component) return undefined;
     const pose = componentWorldPosition(assembly, component);
     const joints = assembly.connections.filter((joint) => joint.a === componentId || joint.b === componentId);
-    if (!this.carrying('socketSet') || joints.some((joint) => joint.method !== 'bolt')) return undefined;
+    if (this.me.tool !== 'bolt' || !this.carrying('socketSet') || joints.some((joint) => joint.method !== 'bolt')) return undefined;
     if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) return undefined;
     return this.state.world.pieces
       .filter((piece) => !piece.vel
@@ -476,7 +476,7 @@ export class Sim {
       throw new Error('That part is not compatible with this component slot');
     }
     const joints = assembly.connections.filter((joint) => joint.a === componentId || joint.b === componentId);
-    if (!this.carrying('socketSet')) throw new Error('You need a socket set to replace a fitted component');
+    if (this.me.tool !== 'bolt' || !this.carrying('socketSet')) throw new Error('Select and carry a socket set to replace a fitted component');
     if (joints.some((joint) => joint.method !== 'bolt')) {
       throw new Error('Disconnect welded or service connections before replacing this component');
     }
