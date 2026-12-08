@@ -113,5 +113,16 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
   return true;
 }
 
+/** Validate all saved constructions together before a world is allowed into the simulation. */
+export function validateSavedAssemblies(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set<string>();
+  for (const assembly of value) {
+    if (!isBuildAssemblySnapshot(assembly) || ids.has(assembly.id)) return false;
+    ids.add(assembly.id);
+  }
+  return true;
+}
+
 /** A deep copy through JSON: what's saved is exactly what would be written to disk. */
 export const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
