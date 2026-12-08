@@ -752,7 +752,16 @@ export class Sim {
         bestD = d;
       }
     }
-    return best;
+    // Prefer whichever inspectable object is physically closer; otherwise a nearby van
+    // would permanently mask a construction sitting beside it in the same workshop.
+    let assemblyDistance = Infinity;
+    for (const assembly of this.state.world.assemblies) {
+      for (const component of assembly.components) {
+        const pose = componentWorldPosition(assembly, component);
+        assemblyDistance = Math.min(assemblyDistance, Math.hypot(p.x - pose.x, p.z - pose.z));
+      }
+    }
+    return assemblyDistance < bestD ? undefined : best;
   }
 
   /** The nearest player-built construction within reach, for close inspection. */
