@@ -240,3 +240,55 @@ test('recogniseAssembly identifies a connected trolley jack frame', () => {
   ]);
   assert.equal(recogniseAssembly(assembly, { brennanSteel15: { slot: 'wheel' } }), 'trolleyJack');
 });
+
+
+test('new assemblies begin with explicit hierarchy metadata for their components', () => {
+  const assembly = assemblyFromPieces('nested-start', 'p1', [piece('a', 0, 0), piece('b', 1, 0)]);
+  assert.deepEqual(assembly.sections, []);
+  assert.ok(assembly.components.every((part) => part.parentId === undefined));
+});
+
+test('sections can be nested and component transforms compose through their parents', async () => {
+  const { addBuildSection, moveComponentToSection } = await import('../src/sim/building.ts');
+  let assembly = assemblyFromPieces('nested-transform', 'p1', [piece('a', 0, 0), piece('b', 2, 1)]);
+  assembly = addBuildSection(assembly, {
+    id: 'engine', parentId: null, name: 'Engine', x: 1, y: 0.5, z: 1, rot: Math.PI / 2, condition: 1,
+  });
+  assembly = addBuildSection(assembly, {
+    id: 'fuel', parentId: 'engine', name: 'Fuel system', x: 0.5, y: 0, z: 0, rot: 0, condition: 0.8,
+  });
+  assembly = moveComponentToSection(assembly, 'nested-transform-part-2', 'fuel');
+  const world = componentWorldPosition(assembly, assembly.components[1]);
+  assert.ok(Math.abs(world.x - 2) < 1e-9);
+  assert.ok(Math.abs(world.z - 1) < 1e-9);
+  assert.equal(world.y, 0);
+  assert.equal(world.rot, 0);
+});
+
+test('moving a component into and out of a section preserves its world transform', async () => {
+  const { addBuildSection, moveComponentToSection } = await import('../src/sim/building.ts');
+  const assembly = assemblyFromPieces('reparent-preserve', 'p1', [piece('a', 10, 20), piece('b', 12, 22)]);
+  const before = componentWorldPosition(assembly, assembly.components[1]);
+  const sectioned = addBuildSection(assembly, {
+    id: 'frame', parentId: null, name: 'Frame', x: 1, y: 0.25, z: 1, rot: 0.6, condition: 1,
+  });
+  const nested = moveComponentToSection(sectioned, assembly.components[1].id, 'frame');
+  const after = componentWorldPosition(nested, nested.components[1]);
+  assert.ok(Math.abs(after.x - before.x) < 1e-9);
+  assert.ok(Math.abs(after.y - before.y) < 1e-9);
+  assert.ok(Math.abs(after.z - before.z) < 1e-9);
+  const rootAgain = moveComponentToSection(nested, assembly.components[1].id, null);
+  const final = componentWorldPosition(rootAgain, rootAgain.components[1]);
+  assert.ok(Math.abs(final.x - before.x) < 1e-9);
+  assert.ok(Math.abs(final.y - before.y) < 1e-9);
+  assert.ok(Math.abs(final.z - before.z) < 1e-9);
+});
+
+test('section creation rejects duplicate ids and missing parents', async () => {
+  const { addBuildSection } = await import('../src/sim/building.ts');
+  const assembly = assemblyFromPieces('section-validation', 'p1', [piece('a', 0, 0), piece('b', 1, 0)]);
+  const section = { id: 'engine', parentId: null, name: 'Engine', x: 0, y: 0, z: 0, rot: 0, condition: 1 };
+  const first = addBuildSection(assembly, section);
+  assert.throws(() => addBuildSection(first, section), /unique/);
+  assert.throws(() => addBuildSection(assembly, { ...section, id: 'fuel', parentId: 'missing' }), /Parent section/);
+});
