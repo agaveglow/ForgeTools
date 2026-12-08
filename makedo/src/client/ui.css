@@ -968,3 +968,17 @@ body.touch .inspect {
 .inspect .component-remove:active {
   background: var(--sand);
 }
+
+
+.inspect .assembly-connections {
+  border-top: var(--line);
+  margin-top: 8px;
+  padding-top: 7px;
+  font-size: 0.88em;
+}
+.inspect .assembly-connections ul {
+  margin-top: 4px;
+}
+.inspect .assembly-connections .row {
+  gap: 6px;
+}
