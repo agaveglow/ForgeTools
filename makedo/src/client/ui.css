@@ -926,3 +926,28 @@ body.touch .inspect {
   margin-left: auto;
   white-space: nowrap;
 }
+
+
+.inspect .assembly-check {
+  border-top: var(--line);
+  border-bottom: var(--line);
+  padding: 7px 4px;
+  margin: 6px 0;
+  font-size: 0.88em;
+}
+.inspect .assembly-check-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  margin-top: 5px;
+}
+.inspect .assembly-reasons {
+  margin-top: 5px;
+  color: var(--terracotta);
+  font-weight: 600;
+}
+.inspect .assembly-note {
+  margin-top: 5px;
+  color: var(--slate);
+  font-size: 0.88em;
+}
