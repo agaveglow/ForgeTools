@@ -94,6 +94,64 @@ function partSpot(sim: Sim, v: Vehicle, slot: 'battery' | 'exhaust') {
   return sim.rigPoint(v, { x: side * (s.width / 2), z: -0.4 });
 }
 
+const BUILD_REACH = 1.8;
+const MAX_BUILD_PIECES = 6;
+
+/** Scrap held by the player; ground pieces may themselves be part of the construction. */
+function carriedScrapCount(sim: Sim): number {
+  return (sim.me.hands?.def === 'scrapBundle' ? 1 : 0)
+    + sim.me.bag.filter((item) => item.def === 'scrapBundle').length;
+}
+
+function consumeCarriedScrap(sim: Sim, count: number) {
+  for (let i = 0; i < count; i++) {
+    if (sim.me.hands?.def === 'scrapBundle') {
+      sim.me.hands = undefined;
+      continue;
+    }
+    const index = sim.me.bag.findIndex((item) => item.def === 'scrapBundle');
+    if (index >= 0) sim.me.bag.splice(index, 1);
+  }
+}
+
+/**
+ * Connect a deliberately arranged cluster of loose pieces. The same assembly model is used
+ * by Bolt and Weld; only the connection method and required materials differ.
+ */
+function assemblyCandidate(sim: Sim, method: 'bolt' | 'weld'): Candidate | undefined {
+  const p = sim.me;
+  const pieces = sim.state.world.pieces
+    .filter((piece) => !piece.vel && Math.hypot(piece.x - p.x, piece.z - p.z) <= BUILD_REACH)
+    .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))
+    .slice(0, MAX_BUILD_PIECES);
+  if (pieces.length < 2) return undefined;
+  const joins = pieces.length - 1;
+  const blocked = method === 'bolt'
+    ? !sim.carrying('socketSet') ? 'needs a socket set'
+      : undefined
+    : !sim.carrying('buzzWelder') ? 'needs a welder'
+      : carriedScrapCount(sim) < joins ? `needs ${joins} scrap bundle${joins === 1 ? '' : 's'} in your bag or hands`
+        : undefined;
+  const x = pieces.reduce((sum, piece) => sum + piece.x, 0) / pieces.length;
+  const z = pieces.reduce((sum, piece) => sum + piece.z, 0) / pieces.length;
+  return {
+    key: `assembly:${method}:${pieces.map((piece) => piece.id).join(':')}`,
+    text: method === 'bolt'
+      ? `Bolt ${pieces.length} loose parts together`
+      : `Weld ${pieces.length} loose parts together`,
+    seconds: 1.2 * joins,
+    blocked,
+    x,
+    z,
+    order: -2,
+    run: () => {
+      if (method === 'weld') consumeCarriedScrap(sim, joins);
+      sim.createAssemblyFromPieces(pieces.map((piece) => piece.id), method);
+      p.said = { text: `Connected ${pieces.length} parts into an assembly.`, at: sim.state.clock };
+    },
+  };
+}
+
 /** The job you mean: the nearest one you can do, putting jobs at the same spot in working order. */
 function choose(cands: Candidate[], p: { x: number; z: number }): Candidate | undefined {
   let best: Candidate | undefined;
@@ -278,6 +336,8 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
     all.push(...torqueCandidates(sim, v));
     for (const src of sources) all.push(...fitCandidates(sim, v, src.thing, src.from));
   }
+  const build = assemblyCandidate(sim, 'bolt');
+  if (build) all.push(build);
   const best = choose(all, p);
   if (best) return best;
   if (nearRig && p.hands && slotOf(p.hands)) {
@@ -504,6 +564,8 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
       });
     }
   }
+  const build = assemblyCandidate(sim, 'weld');
+  if (build) all.push(build);
   return choose(all, p);
 }
 
