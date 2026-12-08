@@ -3,10 +3,10 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent, repairAssemblyComponent, repairBuildSection, sectionAssemblyPosition } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent, repairAssemblyComponent, repairBuildSection, sectionAssemblyPosition, replaceComponentInAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
-import { MODULES } from './data/modules';
+import { MODULES, PARTS } from './data/modules';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
@@ -394,6 +394,70 @@ export class Sim {
     }
     const changed = repairBuildSection(assembly, sectionId, amount);
     this.state.world.assemblies = this.state.world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+    return changed;
+  }
+
+  /** Whether two salvage items can occupy the same mechanical/material slot. */
+  private replacementCompatible(currentId: string, replacementId: string): boolean {
+    const current = carryDef(currentId);
+    const replacement = carryDef(replacementId);
+    if (current.kind !== replacement.kind) return false;
+    if (current.kind === 'module') return MODULES[currentId]?.slot === MODULES[replacementId]?.slot;
+    if (current.kind === 'part') return PARTS[currentId]?.slot === PARTS[replacementId]?.slot;
+    return current.kind === 'material';
+  }
+
+  /** Find the nearest loose item that can replace a selected fitted component. */
+  findAssemblyReplacement(assemblyId: string, componentId: string, playerId = LOCAL_PLAYER): Piece | undefined {
+    this.as(playerId);
+    const assembly = this.state.world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    const component = assembly?.components.find((item) => item.id === componentId);
+    if (!assembly || !component) return undefined;
+    const pose = componentWorldPosition(assembly, component);
+    if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) return undefined;
+    return this.state.world.pieces
+      .filter((piece) => !piece.vel
+        && this.replacementCompatible(component.thing.def, piece.thing.def)
+        && Math.hypot(piece.x - this.me.x, piece.z - this.me.z) <= RULES.reachInspect
+        && Math.hypot(piece.x - pose.x, piece.z - pose.z) <= RULES.reachInspect)
+      .sort((a, b) => Math.hypot(a.x - pose.x, a.z - pose.z) - Math.hypot(b.x - pose.x, b.z - pose.z)
+        || a.id.localeCompare(b.id))[0];
+  }
+
+  /** Replace a fitted item in place, keeping its component identity and all existing connections. */
+  replaceAssemblyComponent(assemblyId: string, componentId: string, pieceId: string, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const component = assembly.components.find((item) => item.id === componentId);
+    if (!component) throw new Error('That component is no longer fitted');
+    const piece = world.pieces.find((item) => item.id === pieceId);
+    if (!piece || piece.vel) throw new Error('That replacement part is no longer available');
+    const pose = componentWorldPosition(assembly, component);
+    if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3
+      || Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > RULES.reachInspect
+      || Math.hypot(piece.x - pose.x, piece.z - pose.z) > RULES.reachInspect) {
+      throw new Error('Move closer to the component and replacement part');
+    }
+    if (!this.replacementCompatible(component.thing.def, piece.thing.def)) {
+      throw new Error('That part is not compatible with this component slot');
+    }
+    const returned: Piece = {
+      id: `piece-${this.dropCount++}`,
+      thing: component.thing,
+      x: piece.x,
+      z: piece.z,
+      rot: piece.rot,
+      ...(piece.y !== undefined ? { y: piece.y } : {}),
+      ...(piece.tilt ? { tilt: piece.tilt } : {}),
+    };
+    let changed = replaceComponentInAssembly(assembly, componentId, piece.thing);
+    changed.function = recogniseAssembly(changed, MODULES);
+    if (changed.function === 'generator') changed = organiseGeneratorSections(changed, MODULES);
+    world.pieces = world.pieces.filter((item) => item.id !== pieceId);
+    world.pieces.push(returned);
+    world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
     return changed;
   }
 
