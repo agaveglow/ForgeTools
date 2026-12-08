@@ -34,7 +34,7 @@ These are guardrails, not proof that the underlying systems are complete. The va
 - The world/profile save format remains version 1; no existing save fields were changed.
 - Added [`docs/persistence-testing.md`](docs/persistence-testing.md) with repeatable desktop, phone, content-pack and failure-path checks.
 - **Verified in GitHub Actions:** dependency installation, TypeScript check and production build passed on commit `daaf535` after strengthening save validation and read-transaction handling.
-- **Not yet verified:** browser IndexedDB behaviour, real phone background/close behaviour, reload restoration, quota/private-mode errors and mobile usability. Do not treat local persistence as fully proven until these are tested.
+- **Not yet verified:** browser IndexedDB behaviour, real phone background/close behaviour, reload restoration, quota/private-mode errors and mobile usability and portrait/landscape switching on real devices. Do not treat local persistence or responsive layouts as fully proven until these are tested.
 
 ## Where 0.1 is up to (from the README)
 
@@ -62,7 +62,7 @@ Progressive micro-detail, full settlement simulation, faction systems, community
 - Still to do here: a functional jack before a wheel comes off; cleaning a seized caliper at the workbench; a "relaxed torque" setting (wider green, already in the data) in the pause menu; a parts tray.
 
 **Found while checking (add to the list):**
-- [x] Touch controls and phone layout (done 6 Dec, ahead of the rest of step 2 because mobile is the priority): one input layer for keys, mouse and touch; a thumb-stick; Use/Look/Tow/Run/Brake buttons; tap the tool bar; drag to look; layouts for portrait and landscape; lower resolution on phones.
+- [x] Touch controls and adaptive portrait/landscape layout foundations: one input layer for keys, mouse and touch; thumb-stick; Use/Look/Tow/Run/Brake buttons; orientation-aware toolbar/panels; dynamic visual viewport resize handling; safe-area support. Still requires real-device checks across compact phones/tablets and low-spec devices.
 - [x] Published to a web link, rebuilt on every push to main: https://agaveglow.github.io/ForgeTools/ (`.github/workflows/makedo-pages.yml`).
 - [x] Inspect mode on touch: drag to turn round the part, pinch (or mouse wheel) to zoom, tap the arrows and checks; compact panel on phones (7 Dec).
 - [x] Add to Home Screen: app name, icon, opens full screen (7 Dec).
