@@ -429,7 +429,7 @@ export class InspectView {
         : '';
       const componentJoints = assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id);
       const replacementBlock = !this.sim.carrying('socketSet')
-        ? 'Carry a socket set to replace a fitted component.'
+        ? 'Select and carry a socket set to replace a fitted component.'
         : componentJoints.some((joint) => joint.method !== 'bolt')
           ? 'Disconnect welded or service connections before replacing this component.'
           : 'Place a compatible loose material, part or module nearby to replace this component.';
