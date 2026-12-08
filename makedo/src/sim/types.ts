@@ -211,6 +211,44 @@ export interface MistBank {
   y: number;
 }
 
+/**
+ * One salvaged item incorporated into a player-built assembly. Its transform is relative
+ * to the assembly origin, so the whole construction can move as one saved object.
+ */
+export interface BuildComponent {
+  id: string;
+  thing: CarriedItem;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  /** Pitch/roll inherited from how the loose piece was stacked or tipped. */
+  tilt?: [number, number];
+}
+
+/** A deliberate physical connection between two components. */
+export interface BuildConnection {
+  id: string;
+  a: string;
+  b: string;
+  method: 'bolt' | 'weld' | 'hinge' | 'axle' | 'rope' | 'wire';
+}
+
+/** A player-owned construction made from real components and explicit connections. */
+export interface BuildAssembly {
+  id: string;
+  owner: Owner;
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  components: BuildComponent[];
+  connections: BuildConnection[];
+  function: 'unclassified' | 'workbench' | 'trolleyJack' | 'generator';
+  /** Incremented whenever a component or connection changes. */
+  rev: number;
+}
+
 export interface World {
   seed: number;
   name: string;
@@ -229,6 +267,10 @@ export interface World {
   heaps: Heap[];
   /** Loose things on the ground. */
   pieces: Piece[];
+  /** Player-made constructions, stored as real components and their connections. */
+  assemblies: BuildAssembly[];
+  /** Monotonic id counter; never reuse an assembly id after dismantling one. */
+  nextAssemblyId: number;
   /** Where the player starts. */
   spawn: { x: number; z: number; rot: number };
 }
@@ -292,6 +334,8 @@ export interface PlayerState {
   bag: CarriedItem[];
   /** Something big held in both hands (a wheel, a battery). */
   hands?: CarriedItem;
+  /** A player-owned construction being carried as one object. */
+  holdingAssembly?: string;
   /** The DIY tool you have out, if any. */
   tool?: ToolId;
   /**

@@ -20,6 +20,7 @@ html,
 body {
   margin: 0;
   height: 100%;
+  min-height: 100%;
   overflow: hidden;
   background: var(--ink);
   font-family: 'Karla', system-ui, sans-serif;
@@ -32,6 +33,16 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Dynamic viewport units follow mobile browser chrome as well as rotation. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #app,
+  #app canvas {
+    height: 100dvh;
+  }
 }
 
 .hud {
@@ -70,7 +81,11 @@ h2,
 .clock .mood {
   color: var(--slate);
 }
-
+.clock .save-state {
+  font-size: 0.72em;
+  color: var(--slate);
+  white-space: nowrap;
+}
 .place {
   position: absolute;
   top: 14px;
@@ -775,4 +790,119 @@ body.touch .inspect li {
 body.touch .said {
   bottom: 250px;
   max-width: 70%;
+}
+
+
+/* ── Adaptive mobile layouts ─────────────────────────────────────
+   Do not lock orientation: keep the same world and reflow controls around
+   the available safe viewport in either direction. */
+body.touch .touch-top {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+}
+body.touch .touch-actions {
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body.touch .stick-zone {
+  padding-left: env(safe-area-inset-left);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body.touch .toolbar {
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.touch .bag,
+body.touch .notebook,
+body.touch .inspect {
+  max-height: calc(100dvh - 120px);
+  overscroll-behavior: contain;
+}
+
+/* Wide/short phones and compact tablets held sideways. */
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
+  body.touch .toolbar {
+    top: max(6px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    max-width: calc(100vw - 240px);
+    max-height: 54px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-direction: row;
+    align-items: center;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  body.touch .toolbar .slot {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  body.touch .place {
+    top: max(58px, calc(env(safe-area-inset-top) + 48px));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  body.touch .prompt {
+    left: 50%;
+    right: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: min(42vw, 460px);
+    transform: translateX(-50%);
+  }
+  body.touch .work {
+    left: 50%;
+    right: auto;
+    bottom: max(62px, calc(env(safe-area-inset-bottom) + 48px));
+    max-width: min(48vw, 520px);
+    transform: translateX(-50%);
+  }
+  body.touch .bag,
+  body.touch .notebook {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+    width: min(36vw, 360px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  body.touch .inspect {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: auto;
+    width: min(38vw, 400px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* Narrow portrait screens: preserve readable controls without shrinking hit areas. */
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 430px) {
+  body.touch .toolbar {
+    top: max(88px, calc(env(safe-area-inset-top) + 76px));
+    max-width: 64px;
+  }
+  body.touch .toolbar .slot {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 4px;
+  }
+  body.touch .prompt {
+    left: 50%;
+    right: auto;
+    bottom: max(190px, calc(env(safe-area-inset-bottom) + 176px));
+    max-width: calc(100vw - 24px);
+    transform: translateX(-50%);
+  }
+}
+
+/* Respect reduced-motion settings when orientation causes layout changes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

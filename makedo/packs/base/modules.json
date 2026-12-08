@@ -11,8 +11,7 @@
     "mass": 420,
     "tank": 4,
     "maxSteer": 0.6,
-    "boltPattern": "5x120",
-    "value": 60
+    "boltPattern": "5x120"
   },
   "kestrelFloorpan": {
     "slot": "frame",
@@ -26,8 +25,7 @@
     "mass": 260,
     "tank": 3,
     "maxSteer": 0.62,
-    "boltPattern": "4x100",
-    "value": 30
+    "boltPattern": "4x100"
   },
   "haldenFloorpan": {
     "slot": "frame",
@@ -41,8 +39,7 @@
     "mass": 330,
     "tank": 3.5,
     "maxSteer": 0.6,
-    "boltPattern": "5x120",
-    "value": 35
+    "boltPattern": "5x120"
   },
   "varrickTruckFrame": {
     "slot": "frame",
@@ -56,8 +53,7 @@
     "mass": 2400,
     "tank": 10,
     "maxSteer": 0.55,
-    "boltPattern": "10x335",
-    "value": 120
+    "boltPattern": "10x335"
   },
   "tubeBuggyFrame": {
     "slot": "frame",
@@ -71,72 +67,63 @@
     "mass": 140,
     "tank": 1.5,
     "maxSteer": 0.7,
-    "boltPattern": "4x100",
-    "value": 40
+    "boltPattern": "4x100"
   },
   "brennan24Diesel": {
     "slot": "engine",
     "name": "Brennan 2.4 diesel",
     "force": 7600,
     "mass": 230,
-    "thirst": 1,
-    "value": 80
+    "thirst": 1
   },
   "kestrel13Petrol": {
     "slot": "engine",
     "name": "Kestrel 1.3 petrol",
     "force": 4600,
     "mass": 120,
-    "thirst": 0.8,
-    "value": 45
+    "thirst": 0.8
   },
   "halden20Petrol": {
     "slot": "engine",
     "name": "Halden 2.0 petrol",
     "force": 6400,
     "mass": 160,
-    "thirst": 1.3,
-    "value": 60
+    "thirst": 1.3
   },
   "varrick67Diesel": {
     "slot": "engine",
     "name": "Varrick 6.7 diesel",
     "force": 21000,
     "mass": 650,
-    "thirst": 2.2,
-    "value": 150
+    "thirst": 2.2
   },
   "brennanRwd5": {
     "slot": "drivetrain",
     "name": "Brennan 5-speed, rear drive",
     "topSpeed": 22,
     "reverseSpeed": 5,
-    "mass": 110,
-    "value": 40
+    "mass": 110
   },
   "kestrelFwd4": {
     "slot": "drivetrain",
     "name": "Kestrel 4-speed, front drive",
     "topSpeed": 24,
     "reverseSpeed": 5,
-    "mass": 70,
-    "value": 25
+    "mass": 70
   },
   "haldenRwd5": {
     "slot": "drivetrain",
     "name": "Halden 5-speed, rear drive",
     "topSpeed": 23,
     "reverseSpeed": 5,
-    "mass": 90,
-    "value": 30
+    "mass": 90
   },
   "varrickTruck6": {
     "slot": "drivetrain",
     "name": "Varrick 6-speed truck box",
     "topSpeed": 18,
     "reverseSpeed": 3,
-    "mass": 300,
-    "value": 70
+    "mass": 300
   },
   "boxVanBody": {
     "slot": "body",
@@ -145,8 +132,7 @@
     "length": 4.8,
     "width": 1.95,
     "height": 2.35,
-    "mass": 520,
-    "value": 50
+    "mass": 520
   },
   "pickupCabBody": {
     "slot": "body",
@@ -155,8 +141,7 @@
     "length": 4.9,
     "width": 1.85,
     "height": 1.85,
-    "mass": 380,
-    "value": 35
+    "mass": 380
   },
   "kestrelHatchShell": {
     "slot": "body",
@@ -165,8 +150,7 @@
     "length": 3.9,
     "width": 1.7,
     "height": 1.45,
-    "mass": 420,
-    "value": 20
+    "mass": 420
   },
   "haldenEstateShell": {
     "slot": "body",
@@ -175,8 +159,7 @@
     "length": 4.7,
     "width": 1.8,
     "height": 1.5,
-    "mass": 520,
-    "value": 25
+    "mass": 520
   },
   "varrickCab": {
     "slot": "body",
@@ -185,8 +168,7 @@
     "length": 6.2,
     "width": 2.45,
     "height": 3.3,
-    "mass": 1900,
-    "value": 90
+    "mass": 1900
   },
   "muleFlatbed": {
     "slot": "body",
@@ -195,8 +177,7 @@
     "length": 4.8,
     "width": 1.9,
     "height": 1.9,
-    "mass": 450,
-    "value": 40
+    "mass": 450
   },
   "buggyCage": {
     "slot": "body",
@@ -205,8 +186,7 @@
     "length": 3.4,
     "width": 1.6,
     "height": 1.5,
-    "mass": 90,
-    "value": 25
+    "mass": 90
   },
   "brennanSteel15": {
     "slot": "wheel",
@@ -216,8 +196,7 @@
     "grip": 0.82,
     "mass": 22,
     "boltPattern": "5x120",
-    "hub": "slate",
-    "value": 6
+    "hub": "slate"
   },
   "haldenAlloy15": {
     "slot": "wheel",
@@ -227,8 +206,7 @@
     "grip": 0.84,
     "mass": 18,
     "boltPattern": "5x120",
-    "hub": "gritstone",
-    "value": 8
+    "hub": "gritstone"
   },
   "kestrelSteel13": {
     "slot": "wheel",
@@ -238,8 +216,7 @@
     "grip": 0.84,
     "mass": 14,
     "boltPattern": "4x100",
-    "hub": "slate",
-    "value": 4
+    "hub": "slate"
   },
   "varrickTruck22": {
     "slot": "wheel",
@@ -249,8 +226,7 @@
     "grip": 0.8,
     "mass": 70,
     "boltPattern": "10x335",
-    "hub": "slate",
-    "value": 15
+    "hub": "slate"
   },
   "knobblyBuggy": {
     "slot": "wheel",
@@ -260,7 +236,6 @@
     "grip": 0.88,
     "mass": 12,
     "boltPattern": "4x100",
-    "hub": "terracotta",
-    "value": 6
+    "hub": "terracotta"
   }
 }

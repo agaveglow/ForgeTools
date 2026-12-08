@@ -1,16 +1,50 @@
 {
   "items": {
-    "fuelCan": { "r": 0.2, "h": 0.42 },
-    "foodCrate": { "r": 0.25, "h": 0.3 },
-    "scrapBundle": { "r": 0.33, "h": 0.22 },
-    "timber": { "r": 0.55, "h": 0.16 },
-    "strap": { "r": 0.25, "h": 0.03 },
-    "buzzWelder": { "r": 0.3, "h": 0.38 }
+    "fuelCan": {
+      "r": 0.2,
+      "h": 0.42
+    },
+    "foodCrate": {
+      "r": 0.25,
+      "h": 0.3
+    },
+    "scrapBundle": {
+      "r": 0.33,
+      "h": 0.22
+    },
+    "timber": {
+      "r": 0.55,
+      "h": 0.16
+    },
+    "strap": {
+      "r": 0.25,
+      "h": 0.03
+    },
+    "buzzWelder": {
+      "r": 0.3,
+      "h": 0.38
+    }
   },
   "partSlots": {
-    "battery": { "r": 0.2, "h": 0.24 },
-    "exhaust": { "r": 0.6, "h": 0.18 },
-    "caliper": { "r": 0.1, "h": 0.14 },
-    "brakePads": { "r": 0.09, "h": 0.07 }
+    "battery": {
+      "r": 0.2,
+      "h": 0.24
+    },
+    "exhaust": {
+      "r": 0.6,
+      "h": 0.18
+    },
+    "caliper": {
+      "r": 0.1,
+      "h": 0.14
+    },
+    "brakePads": {
+      "r": 0.09,
+      "h": 0.07
+    },
+    "alternator": {
+      "r": 0.22,
+      "h": 0.28
+    }
   }
 }

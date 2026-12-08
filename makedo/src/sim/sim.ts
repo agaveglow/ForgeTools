@@ -3,8 +3,10 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, recogniseAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
+import { MODULES } from './data/modules';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
@@ -12,7 +14,7 @@ import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
 import { loadedPacks } from './content';
 import { SAVE_VERSION, copy, type ProfileSave, type WorldSave } from './save';
-import type { Action, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
+import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
 import { heightAt } from './world/terrain';
@@ -136,6 +138,9 @@ export class Sim {
     this.state = { world, packs: loadedPacks.map((p) => p.id), players: [], clock: RULES.startHour };
     if (save) {
       Object.assign(world, save.changed);
+      // Older snapshots predate the explicit counter. Derive a safe next id from saved
+      // assemblies so loading them can never reuse an existing construction id.
+      world.nextAssemblyId = nextAssemblySequence(world.assemblies, world.nextAssemblyId);
       this.state.clock = save.clock;
       this.dropCount = save.nextPiece;
       const missing = save.packs.filter((id) => !this.state.packs.includes(id));
@@ -163,8 +168,8 @@ export class Sim {
       seed: world.seed,
       packs,
       clock,
-      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots },
-      players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, notebook })),
+      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots, assemblies: world.assemblies, nextAssemblyId: world.nextAssemblyId },
+      players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, holdingAssembly, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, holdingAssembly, notebook })),
       tow: tow && { towing: tow.towing, towed: tow.towed, length: tow.length },
       nextPiece: this.dropCount,
     });
@@ -174,6 +179,133 @@ export class Sim {
   saveProfile(id = LOCAL_PLAYER): ProfileSave {
     const p = this.player(id);
     return { version: SAVE_VERSION, id: p.id, name: p.name ?? 'You', skills: {}, blueprints: [], favours: [] };
+  }
+
+  /**
+   * Turn a deliberately arranged cluster of settled loose pieces into one connected assembly.
+   * Called only by the tool layer; validation and world mutation stay inside the simulation.
+   */
+  createAssemblyFromPieces(pieceIds: string[], method: Extract<BuildConnection['method'], 'bolt' | 'weld'>): BuildAssembly {
+    const ids = [...new Set(pieceIds)];
+    if (ids.length < 2) throw new Error('An assembly needs at least two loose pieces');
+    const world = this.state.world;
+    const pieces = ids.map((id) => world.pieces.find((piece) => piece.id === id));
+    if (pieces.some((piece) => !piece)) throw new Error('One or more loose pieces are no longer available');
+    const selected = pieces as Piece[];
+    if (selected.some((piece) => piece.vel)) throw new Error('Let the pieces settle before connecting them');
+    if (selected.some((piece) => Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4)) {
+      throw new Error('Move closer to the pieces before connecting them');
+    }
+    const grounded = selected.map((piece) => ({
+      ...piece,
+      y: piece.y ?? this.groundY(piece.x, piece.z),
+    }));
+    const id = `assembly-${world.seed}-${world.nextAssemblyId}`;
+    world.nextAssemblyId++;
+    let assembly = assemblyFromPieces(id, this.me.id, grounded);
+    // Build a short, deterministic nearest-neighbour spanning tree. This mirrors the physical
+    // arrangement rather than linking pieces in arbitrary array order.
+    const connected = new Set([assembly.components[0].id]);
+    while (connected.size < assembly.components.length) {
+      let best: { a: string; b: string; distance: number } | undefined;
+      for (const a of assembly.components) {
+        if (!connected.has(a.id)) continue;
+        for (const b of assembly.components) {
+          if (connected.has(b.id)) continue;
+          const distance = Math.hypot(a.x - b.x, a.z - b.z);
+          if (!best || distance < best.distance) best = { a: a.id, b: b.id, distance };
+        }
+      }
+      if (!best) throw new Error('Could not connect the selected pieces');
+      assembly = connectComponents(assembly, best.a, best.b, method);
+      connected.add(best.b);
+    }
+    const selectedIds = new Set(ids);
+    world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
+    assembly.function = recogniseAssembly(assembly, MODULES);
+    world.assemblies.push(assembly);
+    return assembly;
+  }
+
+  /** Attach one settled loose piece to a construction the current player owns. */
+  addPieceToAssemblyFromWorld(assemblyId: string, pieceId: string, method: Extract<BuildConnection['method'], 'bolt' | 'weld'>) {
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const piece = world.pieces.find((item) => item.id === pieceId);
+    if (!piece || piece.vel) throw new Error('That loose part is no longer available');
+    if (Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4) throw new Error('Move closer to the loose part');
+    let number = 1;
+    while (assembly.components.some((component) => component.id === `${assembly.id}-part-${number}`)) number++;
+    const changed = addPieceToAssembly(
+      assembly,
+      { ...piece, y: piece.y ?? this.groundY(piece.x, piece.z) },
+      `${assembly.id}-part-${number}`,
+      assembly.components[0].id,
+      method,
+    );
+    changed.function = recogniseAssembly(changed, MODULES);
+    world.pieces = world.pieces.filter((item) => item.id !== pieceId);
+    world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+    return changed;
+  }
+
+  /**
+   * Return a construction component to the loose world without throwing it away from its
+   * original position or orientation. This keeps stacked and carefully aligned builds intact.
+   */
+  restoreAssemblyComponent(assembly: BuildAssembly, component: BuildAssembly['components'][number]) {
+    const pose = componentWorldPosition(assembly, component);
+    const id = this.dropCount++;
+    const ground = this.groundY(pose.x, pose.z);
+    const piece: Piece = {
+      id: `piece-${id}`,
+      thing: component.thing,
+      x: pose.x,
+      z: pose.z,
+      rot: pose.rot,
+      ...(pose.y > ground + 0.02 ? { y: pose.y } : {}),
+      ...(pose.tilt ? { tilt: pose.tilt } : {}),
+    };
+    this.state.world.pieces.push(piece);
+  }
+
+  /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
+  disconnectAssemblyConnection(assemblyId: string, connectionId: string) {
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const connection = assembly.connections.find((item) => item.id === connectionId);
+    if (!connection) throw new Error('That connection no longer exists');
+    if (connection.method !== 'bolt') throw new Error('A welded joint must be cut or the whole construction dismantled');
+    const changed = disconnectComponents(assembly, connectionId);
+    const groups = connectedGroups(changed);
+    if (groups.length === 1) {
+      changed.function = recogniseAssembly(changed, MODULES);
+      world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+      return;
+    }
+    const split: BuildAssembly[] = [];
+    groups.forEach((components, index) => {
+      if (components.length === 1) {
+        this.restoreAssemblyComponent(changed, components[0]);
+        return;
+      }
+      const componentIds = new Set(components.map((part) => part.id));
+      const connections = changed.connections.filter((joint) => componentIds.has(joint.a) && componentIds.has(joint.b));
+      const id = index === 0 ? assembly.id : `assembly-${world.seed}-${world.nextAssemblyId++}`;
+      const partAssembly: BuildAssembly = {
+        ...changed,
+        id,
+        components,
+        connections,
+        function: 'unclassified',
+        rev: changed.rev + 1,
+      };
+      partAssembly.function = recogniseAssembly(partAssembly, MODULES);
+      split.push(partAssembly);
+    });
+    world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId).concat(split);
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
@@ -336,6 +468,18 @@ export class Sim {
       const target = Math.atan2(this.c.wantX, this.c.wantZ);
       const diff = Math.atan2(Math.sin(target - p.rot), Math.cos(target - p.rot));
       p.rot += diff * Math.min(1, RULES.turnRate * dt);
+    }
+
+    // A construction is carried as one rigid group in front of its owner.
+    if (p.holdingAssembly) {
+      const assembly = s.world.assemblies.find((item) => item.id === p.holdingAssembly && item.owner === p.id);
+      if (!assembly) p.holdingAssembly = undefined;
+      else {
+        assembly.x = p.x + Math.sin(p.rot) * 1.15;
+        assembly.z = p.z + Math.cos(p.rot) * 1.15;
+        assembly.y = this.groundY(assembly.x, assembly.z);
+        assembly.rot = p.rot;
+      }
     }
   }
 

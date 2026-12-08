@@ -56,6 +56,10 @@ export function thingObject(t: CarriedItem): THREE.Object3D {
       case 'caliper':
         add(box(0.18, 0.14, 0.12, t.seized ? 'rust' : 'terracotta'));
         break;
+      case 'alternator':
+        add(box(0.34, 0.22, 0.22, 'slate'));
+        add(outlined(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 8), 'slate'), 0, 0.18, 0);
+        break;
       case 'brakePads':
         add(box(0.16, 0.03, 0.08, 'slate'));
         add(box(0.16, 0.03, 0.08, 'slate'), 0, 0.04, 0);
@@ -147,6 +151,7 @@ function lowestCorner(o: THREE.Object3D): number {
 
 export class ThingsView {
   private pieces = new Map<string, THREE.Object3D>();
+  private assemblies = new Map<string, { rev: number; obj: THREE.Group }>();
   private heaps = new Map<string, { left: number; obj: THREE.Object3D }>();
   private handsObj?: THREE.Object3D;
   private handsThing?: CarriedItem;
@@ -177,6 +182,54 @@ export class ThingsView {
       if (live.has(id)) continue;
       this.scene.remove(o);
       this.pieces.delete(id);
+    }
+
+    // Player-built assemblies are composed from the same loose-piece models. Rebuild only
+    // when the simulation increments the assembly revision.
+    const liveAssemblies = new Set<string>();
+    for (const assembly of world.assemblies) {
+      liveAssemblies.add(assembly.id);
+      const current = this.assemblies.get(assembly.id);
+      if (current) {
+        current.obj.position.set(assembly.x, assembly.y, assembly.z);
+        current.obj.rotation.y = assembly.rot;
+      }
+      if (current?.rev === assembly.rev) continue;
+      if (current) this.scene.remove(current.obj);
+      const root = new THREE.Group();
+      root.position.set(assembly.x, assembly.y, assembly.z);
+      root.rotation.y = assembly.rot;
+      for (const component of assembly.components) {
+        const object = look(thingObject(component.thing));
+        object.rotation.order = 'YXZ';
+        object.rotation.set(component.tilt?.[0] ?? 0, component.rot, component.tilt?.[1] ?? 0);
+        object.position.set(component.x, component.y + lowestCorner(object), component.z);
+        root.add(object);
+      }
+      const componentById = new Map(assembly.components.map((component) => [component.id, component]));
+      for (const connection of assembly.connections) {
+        const a = componentById.get(connection.a);
+        const b = componentById.get(connection.b);
+        if (!a || !b) continue;
+        const start = new THREE.Vector3(a.x, a.y + 0.2, a.z);
+        const end = new THREE.Vector3(b.x, b.y + 0.2, b.z);
+        const colour = connection.method === 'weld' ? 0x9b6347 : 0x66727a;
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([start, end]),
+          new THREE.LineBasicMaterial({ color: colour }),
+        );
+        root.add(line);
+        const marker = box(0.08, 0.08, 0.08, connection.method === 'weld' ? 'rust' : 'slate');
+        marker.position.copy(start).add(end).multiplyScalar(0.5);
+        root.add(marker);
+      }
+      this.scene.add(root);
+      this.assemblies.set(assembly.id, { rev: assembly.rev, obj: root });
+    }
+    for (const [id, current] of this.assemblies) {
+      if (liveAssemblies.has(id)) continue;
+      this.scene.remove(current.obj);
+      this.assemblies.delete(id);
     }
 
     for (const h of world.heaps) {

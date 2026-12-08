@@ -1,3 +1,8 @@
 {
-  "copperWire": { "kind": "material", "name": "Copper wire", "weight": 0.8, "value": 3, "note": "Stripped from old seat motors. Added by the example mod." }
+  "copperWire": {
+    "kind": "material",
+    "name": "Copper wire",
+    "weight": 0.8,
+    "note": "Stripped from old seat motors. Added by the example mod."
+  }
 }

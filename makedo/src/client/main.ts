@@ -18,6 +18,7 @@ import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
 import { buildWorldView, personObject } from './worldView';
+import { IndexedDbSaveStore, type SaveBundle } from '../platform/saveStore';
 
 const SEED = 1;
 const MPH = 2.237; // m/s to miles per hour
@@ -108,23 +109,59 @@ async function start() {
   }
 
   await loadModPacks();
-  const sim = await Sim.create(SEED);
+  const saveStore = new IndexedDbSaveStore();
+  let loadedSave: SaveBundle | undefined;
+  let saveWarning = '';
+  let saveBlocked = false;
+  try {
+    loadedSave = await saveStore.load();
+  } catch (error) {
+    saveWarning = error instanceof Error ? error.message : 'Local save storage is unavailable.';
+    saveBlocked = true;
+    console.warn('MakeDo could not load its local save:', error);
+  }
+  const sim = loadedSave ? await Sim.load(loadedSave.world) : await Sim.create(SEED);
+  let profile = loadedSave?.profile ?? sim.saveProfile();
+  if (profile.name) sim.player().name = profile.name;
   const app = document.getElementById('app')!;
 
   // ── Renderer, scene, camera ───────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
   app.appendChild(renderer.domElement);
 
+  // Mobile browsers change the visible viewport as their address bars appear/disappear.
+  // Listen to both the layout and visual viewport so rotation and browser chrome never
+  // leave the camera or drawing buffer stuck at the previous dimensions.
+  const viewport = () => {
+    const visual = window.visualViewport;
+    const width = Math.max(1, Math.round(visual?.width ?? window.innerWidth));
+    const height = Math.max(1, Math.round(visual?.height ?? window.innerHeight));
+    return { width, height };
+  };
+  const initialViewport = viewport();
+  renderer.setSize(initialViewport.width, initialViewport.height);
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xdceff0, shared.uFogNear.value, shared.uFogFar.value);
-  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  const camera = new THREE.PerspectiveCamera(55, initialViewport.width / initialViewport.height, 0.1, 600);
+  let resizeFrame = 0;
+  const syncViewport = () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const { width, height } = viewport();
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    });
+  };
+  window.addEventListener('resize', syncViewport, { passive: true });
+  window.addEventListener('orientationchange', syncViewport, { passive: true });
+  window.visualViewport?.addEventListener('resize', syncViewport, { passive: true });
+  window.visualViewport?.addEventListener('scroll', syncViewport, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const appResizeObserver = new ResizeObserver(syncViewport);
+    appResizeObserver.observe(app);
+  }
 
   const view = buildWorldView(sim.state.world);
   scene.add(view.root);
@@ -146,7 +183,7 @@ async function start() {
   const hud = document.createElement('div');
   hud.className = 'hud';
   hud.innerHTML = `
-    <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span></div>
+    <div class="clock panel"><span class="day heading"></span><span class="time"></span><span class="mood"></span><span class="save-state" aria-live="polite"></span></div>
     <div class="place panel"></div>
     <div class="bag panel hidden"></div>
     <div class="inspect panel hidden"></div>
@@ -177,6 +214,8 @@ async function start() {
         <div class="menu-row"><span>Graphics</span>${(Object.keys(QUALITY_NAMES) as QualityLevel[])
           .map((l) => `<button class="tbtn" data-quality="${l}">${QUALITY_NAMES[l]}</button>`).join('')}</div>
         <p class="note quality-note"></p>
+        <div class="menu-row"><span>Game</span><button class="tbtn save-now">Save now</button></div>
+        <p class="note save-note"></p>
       </div>
     </div>
   `;
@@ -185,6 +224,47 @@ async function start() {
   const elDay = q('.day');
   const elTime = q('.time');
   const elMood = q('.mood');
+  const elSaveState = q('.save-state');
+  const elSaveNote = q('.save-note');
+  let saving = false;
+  let saveQueued = false;
+  let saveElapsed = 0;
+  const saveGame = async (manual = false) => {
+    if (saveBlocked && !manual) return;
+    if (saving) { saveQueued = true; return; }
+    saving = true;
+    elSaveState.textContent = 'Saving…';
+    try {
+      do {
+        saveQueued = false;
+        const player = sim.player();
+        profile = { ...profile, id: player.id, name: player.name ?? profile.name };
+        await saveStore.save({ version: 1, savedAt: Date.now(), profile, world: sim.saveWorld() });
+        saveBlocked = false;
+      } while (saveQueued);
+      const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      elSaveState.textContent = `Saved ${savedAt}`;
+      elSaveNote.textContent = `Saved on this device at ${savedAt}.`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown storage error.';
+      elSaveState.textContent = 'Save failed';
+      elSaveNote.textContent = `Could not save: ${message}`;
+      console.error('MakeDo save failed:', error);
+    } finally {
+      saving = false;
+    }
+  };
+  elSaveState.textContent = saveWarning ? 'Save unavailable' : loadedSave ? 'Loaded' : 'New game';
+  elSaveNote.textContent = saveWarning || (loadedSave ? 'Your previous world was restored.' : 'Your world will be saved automatically on this device.');
+  hud.querySelector('.save-now')!.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void saveGame(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void saveGame();
+  });
+  window.addEventListener('pagehide', () => { void saveGame(); });
   const elPlace = q('.place');
   const elClick = q('.click-to-play');
   const touchControls = new TouchControls(input, hud);
@@ -214,7 +294,7 @@ async function start() {
     saveQuality(level);
     const s = qualitySettings(level);
     renderer.setPixelRatio(s.pixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    syncViewport();
     frameCap = s.fps;
     shared.uFogNear.value = s.fogNear;
     shared.uFogFar.value = s.fogFar;
@@ -312,6 +392,11 @@ async function start() {
     lastDrawn = now;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    saveElapsed += dt;
+    if (saveElapsed >= 30) {
+      saveElapsed = 0;
+      void saveGame();
+    }
     const p = sim.player();
     const driving = p.inVehicle ? sim.vehicle(p.inVehicle) : undefined;
 

@@ -2,9 +2,12 @@
 
 Dec 6, 2026 · @raz
 
+> **Historical design reference — not the current rules authority.** This document contains early ideas that were later superseded. The definitive economy has **no money**: no currency, prices, fixed item values, balances, wages, rent, taxes, scrip, tokens or disguised exchange units. Ignore older passages below that describe internal V values, balance meters, prices, wages, profits, scrip, auctions or customers paying. Exchange is contextual and negotiated through physical goods, services, favours and status. The current rules are in `CLAUDE.md` and `docs/living-world-systems.md`; implementation boundaries are in `ARCHITECTURE.md`.
+
+
 ## Overview
 
-A survival-crafting city builder with a business game at its heart. Each player is dropped alone onto a plot in a near-future, Yorkshire-inspired region as a war winds down, in a world generated from a seed. You start alone in a junkland on the moors, salvage anything, build whatever you can imagine with freeform DIY tools, grow your plot from a camp into a town, and run businesses that NPCs and other players depend on. It's drawn in a Sable-inspired Clear Line style.
+A shared-world life simulation and settlement city builder with business and hands-on engineering at its heart. Players enter a near-future, Yorkshire-inspired region as a war winds down. They begin with modest personal space and resources, then work together to establish, build and manage persistent settlements. Players can use structured construction for reliable buildings or custom freeform tools for improvised creations; both become functional parts of the same world. The world is generated from a seed and changed by its residents. Its visual direction is minimalist, mobile-first 3D pixel art with a quiet, Sable-inspired atmosphere.
 
 The game runs on three loops:
 
@@ -24,18 +27,22 @@ Design pillars:
 
 Companion files: the [Whiteboard](https://claude.ai/artifact/LXzbvWRXzVrSscQj882R65) (the big picture, business map, town map and hosting roadmap), the [Art Direction canvas](https://claude.ai/artifact/JMPTxku9PnmvgQtXuPERmm) (look, setting and screens) and CLAUDE.md, the brief for building in Claude Code.
 
+## Population and community
+
+Settlements grow through people choosing to rebuild their lives there. Survivors and households are discovered in the world, helped with practical problems, and invited to join when the settlement can offer suitable shelter, essentials, safety and meaningful participation. Residents bring skills, knowledge, relationships and personal goals; they are not interchangeable labour units. Captivity is a separate system focused on rescue, negotiation, release and difficult social consequences, never a shortcut to loyal workers. MakeDo has no money: arrangements are based on goods, services, favours, access, trust and reputation. See `docs/settlers-and-population.md`.
+
 ## Look and feel
 
-The chosen look is **Clear Line**, inspired by Sable and Moebius comics: thin, even ink lines, flat pastel colours, wide pale skies and almost no shading, set in a northern town in soft light. Concepts are on the [Art Direction canvas](https://claude.ai/artifact/JMPTxku9PnmvgQtXuPERmm) (direction C).
+ The visual direction is **minimalist 3D pixel art**, with a quiet, Sable-inspired atmosphere. Cyber-tech gothic and Mad Max influences should appear through architecture, salvage and improvised machinery, not overwhelming neon or visual clutter.
 
-- **Rendering:** flat, unlit colours with no textures, a thin outline pass on every edge, and at most one flat shadow tone.
-- **Palette:** sand buildings, terracotta accents, sage shops, teal doors and signs, a pale sky and ink lines.
-- **Time of day:** the whole palette shifts (morning, midday, dusk, night) instead of realistic lighting.
-- **Models:** simple low-poly shapes. These are quick to make, run on modest PCs and suit flat colour.
-- **Camera:** third-person, following the player around the city; it moves in close for hands-on work like fitting a part.
-- **UI:** thin 1.5 px lines, flat fills and plenty of space. Headings are in Josefin Sans and body text in Karla.
-- **Art early on:** placeholder shapes drawn in code, swapped for proper models later. Brands and parts are invented but realistic.
-- **Watch out:** the style is calm, so busy moments (a rush of customers, a breakdown) need extra colour and motion to avoid feeling too quiet.
+- **Rendering:** lightweight voxel/low-poly hybrid meshes; keep the terrain smooth and readable. Use restrained directional lighting and limited shadows.
+- **Palette:** muted stone, dusty earth, charcoal, faded greens and steel, with occasional warm light. Avoid constant neon.
+- **Models:** clear silhouettes and deliberate detail. Objects gain detail as the player approaches or inspects them; distant scenes stay economical.
+- **Camera:** third-person exploration and close-up hands-on inspection. The wider settlement/world camera approach remains an open design decision.
+- **UI:** minimal, readable and touch-first, with large practical controls and limited screen clutter.
+- **Performance:** mobile is a first-class target. Use distance-aware detail, simple collision, cached nearby meshes and scalable view distance/effects.
+- **Art early on:** code-built placeholder shapes are fine if they follow the same silhouette, palette and performance rules.
+- **Design principle:** visual simplicity does not mean shallow simulation. Mechanical and building detail should appear when it matters to play.
 
 **Vehicles are DIY.** Nobody drives a showroom car. Every vehicle is a rig cobbled together from pre-war wrecks: welded tube frames, mismatched panels, an engine from one make on the chassis of another, roof racks of scaffold pole, headlights wired on with cable ties. The old makes (Kestrel, Halden, Brennan) survive only as parts and badges. Rigs range from buggies and trikes to box-van rigs, flatbed mules, sidecar bikes and tractor hybrids, and no two look the same.
 
@@ -45,7 +52,7 @@ The game is set about 20 years from now in a fictional, Yorkshire-inspired regio
 
 - **The land:** dales and moors, drystone walls, stone market towns, farms and barns, with a river running out to an estuary and old docks (the nod to Hull). All place names are invented; every player's first town is Graft.
 - **The war:** fictional and ending. A ceasefire is holding and the region is rebuilding. It shows up as checkpoints on some roads, ration and permit papers, damaged districts under repair, restricted zones full of military wrecks, and supply convoys. The war itself is the backdrop, not the gameplay; fighting is scrappy melee against gangs and in lawless zones (see Combat).
-- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and trade values swing. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
+- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and exchange availability and relative desirability change. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
 - **The tech layer, a slight breach into the future:** cars and tools are mostly familiar. On top of that come holographic shop signs, phone screens and diagnostic overlays; car computers that can be tuned or hacked; delivery drones; and ex-military parts and vehicles.
 - **Hacking:** a legal trade (tuning car computers, fitting security systems, repairing electronics) with an underground side (unlocking cars with no papers, wiping trackers, cracking military tech) that raises heat like the illegal car route.
 - **Tone:** quiet, strange and a bit rogue, but hopeful. It's a story of rebuilding, not grimdark.
@@ -60,11 +67,11 @@ Every new game builds its world from a **seed**, a number or word. The same seed
 
 | The seed decides | Stays the same in every world |
 | --- | --- |
-| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts shop and a rival garage |
+| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts supplier and a rival garage |
 | Where towns and villages sit, their layout and the road network | The tutorial jobs and the first few customers |
 | Farms, barns, wrecks and hidden salvage | The look, the businesses on offer and the rules |
 | Which areas are war-damaged, restricted or under repair |  |
-| NPC businesses, their stock and prices |  |
+| NPC businesses, their stock and exchange preferences |  |
 | The timeline of events: convoys, shortages, districts reopening |  |
 
 - **How it's built:** hand-made building blocks (street pieces, stone terraces, farms, barns, checkpoints, wreck sites) placed by rules on generated terrain. That's more reliable than pure randomness and keeps the Clear Line look consistent.
@@ -76,11 +83,11 @@ The town map on the Whiteboard shows one example world.
 
 ## The start: arrive, create, build
 
-Every player arrives alone with almost nothing, in a living region already full of NPCs, and claims a **base plot** to build from. Nobody is handed a business: you build one.
+Every player arrives with little and joins a **shared settlement** in a living region already inhabited by a small number of NPCs. Players can claim or be assigned a personal work plot within that community, but the settlement's streets, shared services and future growth are collective projects. Nobody is handed a business: players build businesses and services themselves.
 
 - **Arrival:** you get off a convoy truck or a rail halt in your starting vehicle with a bag, a few cans of fuel, ration papers and a few hand tools.
-- **The base plot:** the seed decides what it is: a bombed-out yard on a town's edge, an abandoned farmstead, a lock-up under the railway, or a corner of an old army depot. It's always within a short drive of a town with a parts shop and NPC rivals.
-- **First hours:** clear the plot, build a shelter and a basic workshop, and take part-time work in town to fund it. From there the base grows into whatever business your skills point to.
+- **First foothold:** the world seed determines the settlement's location and character: perhaps a damaged town edge, abandoned farmstead cluster, railway lock-ups or an old depot. The first playable area can still begin in the junkland hollow.
+- **First hours:** contribute to a communal hub or claim an available work plot, establish shelter and a basic workshop, and take part-time work to obtain the goods, services and support needed for further development. Players can specialise, collaborate or establish competing businesses within the shared economy.
 
 ### Character creation
 
@@ -121,21 +128,25 @@ Every player also picks a starting vehicle. It arrives dead: getting it running 
 - Modules come from wrecks of pre-war makes, from trades, or from the workbench and welder. Mixing makes works but has trade-offs: a Halden engine in a Kestrel frame is powerful but drinks fuel and shakes loose.
 - Later, players can build a rig from scratch: weld a frame, drop in an engine, bolt on a body. That makes rig-building a trade in its own right, and a custom rig a prized thing to own or sell.
 
-### Base building
+### Settlement building
 
-The base plot is built piece by piece from a build menu filtered by your skills.
+Settlement construction has two complementary modes, both operating on the same persistent world and ownership rules. The full architecture and staged implementation plan are in [`docs/settlements.md`](docs/settlements.md).
 
-- **Structures:** shelter, workshop walls and roofs, roller doors, yard fencing, signage (holographic once you can afford it).
-- **Stations:** the equipment your trade needs: the lift, workbench and tool wall for a garage, or a bench and server rack for electronics. Each costs materials and traded goods and unlocks jobs.
-- **Materials:** bought in town, salvaged from wrecks, or bought from other players. Scarcity during the war's end makes salvage worth having.
-- **Upgrades:** better stations make work faster and unlock advanced jobs, and the base visibly grows from a scrappy shelter to a proper business.
+- **Build mode:** structured, snap/grid-assisted construction for foundations, floors, walls, roofs, doors, windows, roads, fences and modular building pieces. It is the accessible route to dependable buildings and larger settlement layouts.
+- **Custom mode:** free placement and rotation of individual salvaged or crafted components, with explicit bolt, weld and other connections. It supports improvised structures, machinery, furniture and player-designed engineering.
+- **One world model:** structured pieces and custom assemblies must share transforms, materials, condition, ownership, permissions and persistence. Build mode must not create a separate incompatible building system.
+- **Shared ownership:** settlements own common land and infrastructure; players, groups or businesses can hold defined rights to plots and buildings. Permission levels govern who can place, modify, use, transfer or demolish assets.
+- **Functional buildings:** structures can host stations, businesses, housing, storage and services. Utilities such as power, water and communications connect buildings into a working settlement.
+- **Materials and progression:** construction consumes gathered or traded materials. Better tools, skills, stations and community infrastructure expand what can be built.
+- **Growth:** residents and businesses should respond to housing, services, safety, jobs, utilities, reputation and available resources, not simply appear because a settlement reaches a level.
 
 ### Multiplayer: dropped in, then choose
 
-In a shared world every player arrives alone at a random base plot somewhere in the region, then chooses how to deal with everyone else.
+In a shared world, players inhabit the same persistent settlements and region. They can claim personal plots and businesses while contributing to jointly owned streets, utilities, public buildings and services.
 
-- **Work together:** trade parts and services, sign supply deals, hire each other, share a base, or merge into one company.
-- **Compete:** undercut prices, race for the best salvage and contracts, poach customers, outbid at auctions. In the underground, rivals can report each other to the police or hack each other's systems.
+- **Work together:** plan districts, pool materials, build shared infrastructure, trade parts and services, sign supply deals, hire each other or form companies and settlement groups.
+- **Govern and protect:** settlement groups can define building permissions, plot access, upkeep responsibilities and shared-resource rules. Important changes must be recorded and attributable to a player.
+- **Compete:** undercut prices, race for the best salvage and contracts, poach customers and outbid at auctions. Competition should not permit arbitrary destruction of another player's work.
 - **Fighting:** outside lawless zones, rivalry is economic and underground; fighting other players is opt-in (see Combat).
 
 Assumed for now: "against each other" means mostly business rivalry and underground tricks, with player fights only in lawless zones or agreed duels.
@@ -785,3 +796,22 @@ Each milestone ends with something playable; the next one only starts once the l
 - [Car Mechanic Simulator 2026, Steam store page](https://store.steampowered.com/app/2692660)
 - [Motor Town: Behind the Wheel, Steam store page](https://store.steampowered.com/app/1369670)
 - Other games in the comparison table (My Summer Car, Jalopy, Mon Bazou, junkyard games) are described from general knowledge, not looked up.
+
+
+## Community invention and shared creations
+
+MakeDo should be expandable through player creativity. Players can assemble vehicles, machinery, buildings, tools and unusual inventions from supported components, then save and share them as blueprints. A blueprint shares a design, not a free finished object: the player still needs the materials, parts, skills and facilities to build it.
+
+Blueprints can be private, shared with a group or settlement, or public. Players can create attributed variations of other designs. A future creation assistant may turn a plain-language idea into an editable blueprint using existing components; genuinely new component types or mechanics require a controlled content-pack and validation process, never arbitrary executable code in a shared server.
+
+Do not penalise normal progression merely for using a community blueprint. Balance should come from the simulation (weight, power, traction, braking, durability, fuel, maintenance and cost). Shared worlds validate builds and consequential actions server-side; private and creative worlds can offer broader experimentation. Creative-world resources or altered state must not bypass the rules of a normal shared economy.
+
+The detailed design, blueprint permissions, world types, assisted invention and multiplayer safeguards are in [Community invention and shared creations](docs/community-invention.md).
+
+**Driving is a core gameplay pillar**, not just transport between activities. Vehicles enable exploration, salvage, recovery, hauling, deliveries, business and access to remote areas. Their weight, power, gearing, traction, suspension, condition and cargo should materially affect how they drive and what work they can perform.
+
+ 
+## Economy rule: no money
+
+MakeDo has no money or currency. There are no cash balances, coins, prices, banks, wages, rent, taxes, scrip or monetary wealth progression. All exchange is direct and contextual: items and resources, services and skills, favours and obligations, status and reputation. See `docs/living-world-systems.md` for the full exchange model. Remove any older references to money, prices, monetary balances or fixed barter conversions; those are superseded by this rule.
+
