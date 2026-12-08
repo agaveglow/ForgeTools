@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nearbyPieceCluster, nextAssemblySequence } from './building';
+import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nearbyPieceCluster, nextAssemblySequence, recogniseAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -221,6 +221,7 @@ export class Sim {
     }
     const selectedIds = new Set(ids);
     world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
+    assembly.function = recogniseAssembly(assembly);
     world.assemblies.push(assembly);
     return assembly;
   }
@@ -236,6 +237,7 @@ export class Sim {
     const changed = disconnectComponents(assembly, connectionId);
     const groups = connectedGroups(changed);
     if (groups.length === 1) {
+      changed.function = recogniseAssembly(changed);
       world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
       return;
     }
@@ -249,14 +251,16 @@ export class Sim {
       const componentIds = new Set(components.map((part) => part.id));
       const connections = changed.connections.filter((joint) => componentIds.has(joint.a) && componentIds.has(joint.b));
       const id = index === 0 ? assembly.id : `assembly-${world.seed}-${world.nextAssemblyId++}`;
-      split.push({
+      const partAssembly: BuildAssembly = {
         ...changed,
         id,
         components,
         connections,
         function: 'unclassified',
         rev: changed.rev + 1,
-      });
+      };
+      partAssembly.function = recogniseAssembly(partAssembly);
+      split.push(partAssembly);
     });
     world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId).concat(split);
   }
