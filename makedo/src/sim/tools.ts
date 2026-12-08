@@ -357,6 +357,32 @@ function boltTarget(sim: Sim): ToolTarget | undefined {
     all.push(...torqueCandidates(sim, v));
     for (const src of sources) all.push(...fitCandidates(sim, v, src.thing, src.from));
   }
+  if (sim.carrying('socketSet')) {
+    for (const assembly of sim.state.world.assemblies) {
+      if (assembly.owner !== p.id || Math.hypot(assembly.x - p.x, assembly.z - p.z) > REACH) continue;
+      const byId = new Map(assembly.components.map((component) => [component.id, component]));
+      for (const joint of assembly.connections) {
+        if (joint.method !== 'bolt') continue;
+        const a = byId.get(joint.a);
+        const b = byId.get(joint.b);
+        if (!a || !b) continue;
+        const pa = componentWorldPosition(assembly, a);
+        const pb = componentWorldPosition(assembly, b);
+        all.push({
+          key: `unbolt:${assembly.id}:${joint.id}`,
+          text: 'Undo this bolted connection',
+          x: (pa.x + pb.x) / 2,
+          z: (pa.z + pb.z) / 2,
+          seconds: 1.2,
+          order: -3,
+          run: () => {
+            sim.disconnectAssemblyConnection(assembly.id, joint.id);
+            p.said = { text: 'Bolt undone.', at: sim.state.clock };
+          },
+        });
+      }
+    }
+  }
   const build = assemblyCandidate(sim, 'bolt');
   if (build) all.push(build);
   const best = choose(all, p);
