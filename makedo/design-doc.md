@@ -24,6 +24,10 @@ Design pillars:
 
 Companion files: the [Whiteboard](https://claude.ai/artifact/LXzbvWRXzVrSscQj882R65) (the big picture, business map, town map and hosting roadmap), the [Art Direction canvas](https://claude.ai/artifact/JMPTxku9PnmvgQtXuPERmm) (look, setting and screens) and CLAUDE.md, the brief for building in Claude Code.
 
+## Population and community
+
+Settlements grow through people choosing to rebuild their lives there. Survivors and households are discovered in the world, helped with practical problems, and invited to join when the settlement can offer suitable shelter, essentials, safety and meaningful participation. Residents bring skills, knowledge, relationships and personal goals; they are not interchangeable labour units. Captivity is a separate system focused on rescue, negotiation, release and difficult social consequences, never a shortcut to loyal workers. MakeDo has no money: arrangements are based on goods, services, favours, access, trust and reputation. See `docs/settlers-and-population.md`.
+
 ## Look and feel
 
  The visual direction is **minimalist 3D pixel art**, with a quiet, Sable-inspired atmosphere. Cyber-tech gothic and Mad Max influences should appear through architecture, salvage and improvised machinery, not overwhelming neon or visual clutter.
