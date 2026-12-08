@@ -6,6 +6,7 @@ import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Bo
 import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nearbyPieceCluster, nextAssemblySequence, recogniseAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
+import { MODULES } from './data/modules';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
 import { findToolTarget, type ToolTarget } from './tools';
 import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectArea } from './inspect';
@@ -221,7 +222,7 @@ export class Sim {
     }
     const selectedIds = new Set(ids);
     world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
-    assembly.function = recogniseAssembly(assembly);
+    assembly.function = recogniseAssembly(assembly, MODULES);
     world.assemblies.push(assembly);
     return assembly;
   }
@@ -237,7 +238,7 @@ export class Sim {
     const changed = disconnectComponents(assembly, connectionId);
     const groups = connectedGroups(changed);
     if (groups.length === 1) {
-      changed.function = recogniseAssembly(changed);
+      changed.function = recogniseAssembly(changed, MODULES);
       world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
       return;
     }
@@ -259,7 +260,7 @@ export class Sim {
         function: 'unclassified',
         rev: changed.rev + 1,
       };
-      partAssembly.function = recogniseAssembly(partAssembly);
+      partAssembly.function = recogniseAssembly(partAssembly, MODULES);
       split.push(partAssembly);
     });
     world.assemblies = world.assemblies.filter((item) => item.id !== assemblyId).concat(split);
