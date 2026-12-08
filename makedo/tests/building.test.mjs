@@ -338,5 +338,7 @@ test('recognised generator can be organised into nested serviceable sections wit
     assert.ok(Math.abs(after.y - before[i].y) < 1e-9);
     assert.ok(Math.abs(after.z - before[i].z) < 1e-9);
   });
-  assert.throws(() => organiseGeneratorSections(organised, modules), /already/);
+  const refreshed = organiseGeneratorSections(organised, modules);
+  assert.equal(refreshed.sections.length, organised.sections.length);
+  assert.deepEqual(refreshed.components.map((part) => part.parentId), organised.components.map((part) => part.parentId));
 });
