@@ -23,5 +23,10 @@
     "slot": "caliper",
     "name": "Front brake caliper",
     "weight": 3
+  },
+  "alternator": {
+    "slot": "alternator",
+    "name": "Alternator",
+    "weight": 4
   }
 }
