@@ -982,3 +982,22 @@ body.touch .inspect {
 .inspect .assembly-connections .row {
   gap: 6px;
 }
+
+
+.inspect li[data-component] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.inspect li[data-component]:active {
+  background: var(--sand);
+}
+.inspect .component-detail {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 8px;
+  margin: 7px 0;
+  font-size: 0.88em;
+}
+.inspect .component-detail .component-remove {
+  margin-top: 8px;
+}
