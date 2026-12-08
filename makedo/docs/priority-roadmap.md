@@ -58,7 +58,7 @@ Still required:
 
 ### P1 — Make progress persistent
 
-**Implementation complete; device QA outstanding.** The client now uses an IndexedDB adapter outside the simulation. It stores one atomic world/profile snapshot, restores it on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and offers a manual **Save now** control. Save/load feedback is visible, and automatic writes are blocked when stored data is unrecognised so it is not silently overwritten. The storage envelope and simulation save are versioned.
+**Implementation complete; device QA outstanding.** The client now uses an IndexedDB adapter outside the simulation. It stores one atomic world/profile snapshot, restores it on startup, autosaves every 30 seconds, saves when the page is hidden or closed, and offers a manual **Save now** control. Save/load feedback is visible, and automatic writes are blocked when stored data is unrecognised so it is not silently overwritten. Construction snapshots are validated as a collection before storage and again before simulation load. If a world fails validation, the game starts a fresh session but leaves the old snapshot untouched and blocks autosave; **Save now** is an explicit user choice to replace it. The storage envelope and simulation save are versioned.
 
 Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, content packs and failure behaviour on desktop and a real phone.
 
