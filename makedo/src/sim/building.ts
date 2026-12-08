@@ -195,6 +195,84 @@ export function recogniseAssembly(
   return 'unclassified';
 }
 
+export interface GeneratorAssessment {
+  status: 'incomplete' | 'disconnected' | 'damaged' | 'degraded' | 'ready';
+  enginePresent: boolean;
+  alternatorPresent: boolean;
+  mountingPresent: boolean;
+  engineCondition: number;
+  alternatorCondition: number;
+  mountingCondition: number;
+  /** Structural condition only; fuel, wiring and operating load are not simulated yet. */
+  structuralCondition: number;
+  reasons: string[];
+}
+
+/**
+ * Assess whether a generator's real components form a serviceable mechanical assembly.
+ * This is deliberately not an operating/power-output simulation: fuel and electrical
+ * connections are separate systems and must not be inferred from a recognised shape.
+ */
+export function assessGenerator(
+  assembly: BuildAssembly,
+  modules: Record<string, { slot: string }> = {},
+): GeneratorAssessment {
+  const engines = assembly.components.filter((part) => modules[part.thing.def]?.slot === 'engine');
+  const alternators = assembly.components.filter((part) => part.thing.def === 'alternator');
+  const mounts = assembly.components.filter((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
+  const groups = connectedGroups(assembly);
+  const groupFor = (id: string) => groups.find((group) => group.some((part) => part.id === id));
+  const sectionFactor = (part: BuildComponent): number => {
+    const byId = new Map((assembly.sections ?? []).map((section) => [section.id, section]));
+    let id = part.parentId ?? null;
+    let factor = 1;
+    const seen = new Set<string>();
+    while (id) {
+      if (seen.has(id)) throw new Error('Section hierarchy contains a cycle');
+      seen.add(id);
+      const section = byId.get(id);
+      if (!section) throw new Error('Component refers to a missing section');
+      factor *= clampCondition(section.condition);
+      id = section.parentId;
+    }
+    return factor;
+  };
+  const condition = (parts: BuildComponent[]) => parts.length
+    ? Math.min(...parts.map((part) => clampCondition(part.thing.condition) * sectionFactor(part)))
+    : 0;
+  const engineCondition = condition(engines);
+  const alternatorCondition = condition(alternators);
+  const mountingCondition = condition(mounts);
+  const reasons: string[] = [];
+  if (!engines.length) reasons.push('No engine fitted');
+  if (!alternators.length) reasons.push('No alternator fitted');
+  if (!mounts.length) reasons.push('No mounting frame');
+  if (reasons.length) {
+    return {
+      status: 'incomplete', enginePresent: engines.length > 0, alternatorPresent: alternators.length > 0,
+      mountingPresent: mounts.length > 0, engineCondition, alternatorCondition, mountingCondition,
+      structuralCondition: 0, reasons,
+    };
+  }
+  const engineGroup = groupFor(engines[0].id);
+  if (!engineGroup?.some((part) => part.id === alternators[0].id)
+    || !engineGroup.some((part) => mounts.some((mount) => mount.id === part.id))) {
+    reasons.push('Engine, alternator and mounting frame must be physically connected');
+    return {
+      status: 'disconnected', enginePresent: true, alternatorPresent: true, mountingPresent: true,
+      engineCondition, alternatorCondition, mountingCondition, structuralCondition: 0, reasons,
+    };
+  }
+  const structuralCondition = Math.min(engineCondition, alternatorCondition, mountingCondition);
+  if (structuralCondition <= 0.25) reasons.push('A critical assembly section is severely damaged');
+  else if (structuralCondition < 0.8) reasons.push('The generator needs repair before reliable use');
+  return {
+    status: structuralCondition <= 0.25 ? 'damaged' : structuralCondition < 0.8 ? 'degraded' : 'ready',
+    enginePresent: true, alternatorPresent: true, mountingPresent: true,
+    engineCondition, alternatorCondition, mountingCondition, structuralCondition, reasons,
+  };
+}
+
 /**
  * Give a physically recognised generator a first inspectable internal layout.
  * Components remain the source of truth: this groups existing parts and never
