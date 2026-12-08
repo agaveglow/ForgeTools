@@ -882,7 +882,8 @@ export class Sim {
     }
     const v = this.nearestDrivable();
     if (v && !this.me.tool) {
-      const hasFuelCan = p.hands?.def === 'fuelCan' || p.bag.some((item) => item.def === 'fuelCan');
+      const hasFuelCan = (p.hands?.def === 'fuelCan' && (p.hands.fuel ?? 1) > 0)
+        || p.bag.some((item) => item.def === 'fuelCan' && (item.fuel ?? 1) > 0);
       const needsFuel = v.fuel < rigStats(v).fuelCapacity;
       out.push({
         control: 'interact',
