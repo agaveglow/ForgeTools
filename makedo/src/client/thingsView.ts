@@ -198,7 +198,7 @@ export class ThingsView {
       for (const component of assembly.components) {
         const object = look(thingObject(component.thing));
         object.rotation.order = 'YXZ';
-        object.rotation.y = component.rot;
+        object.rotation.set(component.tilt?.[0] ?? 0, component.rot, component.tilt?.[1] ?? 0);
         object.position.set(component.x, component.y + lowestCorner(object), component.z);
         root.add(object);
       }
