@@ -333,18 +333,20 @@ export class InspectView {
       : selected?.name ?? 'Construction';
     const sections = selectedComponent ? [] : (assembly.sections ?? []).filter((section) => section.parentId === selectedId);
     const components = selectedComponent ? [] : assembly.components.filter((part) => (part.parentId ?? null) === selectedId);
-    const sectionRows = sections.map((section) => {
+    const sectionRows = sections.map((section, index) => {
       const condition = Math.round(effectiveSectionCondition(assembly, section.id) * 100);
-      return `<li data-section="${this.escapeHtml(section.id)}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
+      const selectedRow = !selectedComponent && this.assemblyCursor === index;
+      return `<li data-section="${this.escapeHtml(section.id)}" class="${selectedRow ? 'sel' : ''}"><div class="row"><span class="pick">${selectedRow ? '&#9654;' : ''}</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
     }).join('');
     const canModify = assembly.owner === this.sim.player().id;
-    const componentRows = components.map((part) => {
+    const componentRows = components.map((part, index) => {
       const condition = typeof part.thing.condition === 'number' ? part.thing.condition : 1;
       const word = condition >= 0.85 ? 'Good' : condition >= 0.6 ? 'Used' : condition >= 0.3 ? 'Worn' : 'Scrap';
+      const selectedRow = !selectedComponent && this.assemblyCursor === sections.length + index;
       const action = canModify
         ? `<button class="component-remove" data-remove="${this.escapeHtml(part.id)}">Remove</button>`
         : '';
-      return `<li data-component="${this.escapeHtml(part.id)}" class="${this.selectedComponentId === part.id ? 'sel' : ''}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word} · ${Math.round(condition * 100)}%</span>${action}</div></li>`;
+      return `<li data-component="${this.escapeHtml(part.id)}" class="${selectedRow ? 'sel' : ''}"><div class="row"><span class="pick">${selectedRow ? '&#9654;' : ''}</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word} · ${Math.round(condition * 100)}%</span>${action}</div></li>`;
     }).join('');
     const back = selected || selectedComponent ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
     const connectionRows = !selectedId && !selectedComponent ? assembly.connections.map((joint) => {
@@ -403,7 +405,7 @@ export class InspectView {
       ${connectionPanel}
       ${this.message ? `<div class="msg">${this.escapeHtml(this.message)}</div>` : ''}
       <div class="keys touch-help">Tap a section or component to inspect it &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
-      <div class="keys key-help">Select a section or component to inspect it &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
+      <div class="keys key-help">${this.keyLabel('forward')}/${this.keyLabel('back')} choose &middot; ${this.keyLabel('right')} inspect &middot; ${this.keyLabel('left')} back &middot; ${this.keyLabel('inspect')} done</div>`;
   }
 
   private escapeHtml(value: string): string {
