@@ -57,7 +57,9 @@ function bagHtml(bag: CarriedItem[], weight: number, capacity: number) {
       const d = carryDef(items[0].def);
       const count = items.length > 1 ? ` &times;${items.length}` : '';
       const kg = d.weight * items.length;
-      const cond = d.kind === 'tool' || d.kind === 'part' ? `<span class="cond">${conditionWord(items[0].condition)}</span>` : '';
+      const cond = items[0].def === 'fuelCan'
+        ? `<span class="cond">${items.reduce((sum, item) => sum + (item.fuel ?? 1), 0).toFixed(1)} cans</span>`
+        : d.kind === 'tool' || d.kind === 'part' ? `<span class="cond">${conditionWord(items[0].condition)}</span>` : '';
       return `<li><div class="row"><span class="name">${d.name}${count}</span>${cond}<span class="kg">${Number.isInteger(kg) ? kg : kg.toFixed(1)} kg</span></div>`
         + (d.note ? `<div class="note">${d.note}</div>` : '') + '</li>';
     })
