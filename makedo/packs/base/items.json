@@ -3,7 +3,7 @@
     "kind": "good",
     "name": "Fuel can",
     "weight": 10,
-    "note": "One can of fuel. Any unused remainder stays in the can after refuelling."
+    "note": "Reusable container for up to one can of fuel. Unused fuel stays in the can after refuelling."
   },
   "foodCrate": {
     "kind": "good",
