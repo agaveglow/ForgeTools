@@ -8,6 +8,7 @@ import {
   connectedGroups,
   disconnectComponents,
   removeComponentFromAssembly,
+  nextAssemblySequence,
 } from '../src/sim/building.ts';
 
 function piece(id, x, z, rot = 0, y = 0) {
@@ -138,4 +139,15 @@ test('removeComponentFromAssembly removes attached links and invalidates the rec
   assert.equal(removed.function, 'unclassified');
   assert.equal(removed.rev, second.rev + 1);
   assert.equal(removeComponentFromAssembly(removed, 'missing'), removed);
+});
+
+test('nextAssemblySequence never reuses an id already present in a saved world', () => {
+  const assemblies = [
+    { id: 'assembly-1-1' },
+    { id: 'assembly-1-3' },
+    { id: 'custom-assembly' },
+  ];
+  assert.equal(nextAssemblySequence(assemblies, 1), 4);
+  assert.equal(nextAssemblySequence(assemblies, 8), 8);
+  assert.equal(nextAssemblySequence([], 0), 1);
 });
