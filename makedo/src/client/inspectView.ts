@@ -424,6 +424,9 @@ export class InspectView {
       const replaceAction = replacement
         ? `<button class="component-remove" data-replace="${this.escapeHtml(replacement.id)}">Replace with ${this.escapeHtml(carryDef(replacement.thing.def).name)}</button>`
         : '';
+      const replacementNote = canModify && repairable && !replacement
+        ? '<div class="assembly-note">Place a compatible loose material, part or module nearby to replace this component.</div>'
+        : '';
       return `<div class="component-detail">
         <b>Component inspection</b>
         <div class="assembly-check-grid">
@@ -433,6 +436,7 @@ export class InspectView {
         </div>
         <div class="assembly-note">${repairHint}</div>
         ${replaceAction}
+        ${replacementNote}
         ${canModify ? `<button class="component-remove" data-remove="${this.escapeHtml(selectedComponent.id)}">Remove component</button>` : ''}
       </div>`;
     })() : '';
