@@ -10,6 +10,7 @@ import {
   removeComponentFromAssembly,
   nearbyPieceCluster,
   recogniseAssembly,
+  assessGenerator,
   nextAssemblySequence,
 } from '../src/sim/building.ts';
 
@@ -219,6 +220,43 @@ test('recogniseAssembly identifies a connected generator frame with engine and a
     { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
   ]);
   assert.equal(recogniseAssembly(assembly, { halden20Petrol: { slot: 'engine' } }), 'generator');
+});
+
+test('generator assessment distinguishes complete, disconnected and incomplete assemblies', () => {
+  const modules = { halden20Petrol: { slot: 'engine' } };
+  const assembly = connectedAssembly('assessed-generator', [
+    { ...piece('engine', 0, 0), thing: { def: 'halden20Petrol', condition: 1 } },
+    { ...piece('alternator', 0.5, 0), thing: { def: 'alternator', condition: 1 } },
+    { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
+  ]);
+  assert.equal(assessGenerator(assembly, modules).status, 'ready');
+  const disconnected = {
+    ...assembly,
+    connections: assembly.connections.filter((joint) => joint.a !== assembly.components[0].id
+      && joint.b !== assembly.components[0].id),
+  };
+  assert.equal(assessGenerator(disconnected, modules).status, 'disconnected');
+  const incomplete = { ...assembly, components: assembly.components.filter((part) => part.thing.def !== 'alternator') };
+  assert.equal(assessGenerator(incomplete, modules).status, 'incomplete');
+  assert.ok(assessGenerator(incomplete, modules).reasons.includes('No alternator fitted'));
+});
+
+test('generator assessment propagates component and nested section damage without pretending it is running', async () => {
+  const { organiseGeneratorSections, setBuildSectionCondition } = await import('../src/sim/building.ts');
+  const modules = { halden20Petrol: { slot: 'engine' } };
+  let assembly = connectedAssembly('damaged-generator', [
+    { ...piece('engine', 0, 0), thing: { def: 'halden20Petrol', condition: 0.9 } },
+    { ...piece('alternator', 0.5, 0), thing: { def: 'alternator', condition: 1 } },
+    { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
+  ]);
+  assembly = organiseGeneratorSections({ ...assembly, function: 'generator' }, modules);
+  const engineSection = assembly.sections.find((section) => section.name === 'Engine');
+  assembly = setBuildSectionCondition(assembly, engineSection.id, 0.5);
+  const assessment = assessGenerator(assembly, modules);
+  assert.equal(assessment.status, 'degraded');
+  assert.ok(Math.abs(assessment.engineCondition - 0.45) < 1e-9);
+  assert.ok(assessment.reasons[0].includes('repair'));
+  assert.equal(assessment.structuralCondition, 0.45);
 });
 
 test('recogniseAssembly rejects disconnected arrangements', () => {
