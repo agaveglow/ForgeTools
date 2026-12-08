@@ -7,7 +7,7 @@ export interface FuelTransfer {
 
 export function refuelFromCan(currentFuel: number, capacity: number, canFuel = 1): FuelTransfer {
   if (![currentFuel, capacity, canFuel].every(Number.isFinite)
-    || currentFuel < 0 || capacity < 0 || canFuel < 0 || currentFuel > capacity) {
+    || currentFuel < 0 || capacity < 0 || canFuel < 0 || canFuel > 1 || currentFuel > capacity) {
     throw new Error('Fuel amounts must be finite, non-negative and within tank capacity');
   }
   const added = Math.min(canFuel, capacity - currentFuel);
