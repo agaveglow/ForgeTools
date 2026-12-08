@@ -207,30 +207,30 @@ export function organiseGeneratorSections(
   if (recogniseAssembly(assembly, modules) !== 'generator') {
     throw new Error('Only a recognised generator can be organised');
   }
-  const existing = assembly.sections ?? [];
-  if (existing.some((section) => section.id.startsWith(`${assembly.id}-section-`))) {
-    throw new Error('Generator sections have already been created');
+  const prefix = `${assembly.id}-section-`;
+  const sections = [...(assembly.sections ?? [])];
+  const ensure = (suffix: string, parentId: string | null, name: string) => {
+    const id = prefix + suffix;
+    if (!sections.some((section) => section.id === id)) {
+      sections.push({ id, parentId, name, x: 0, y: 0, z: 0, rot: 0, condition: 1 });
+    }
+    return id;
+  };
+  const rootId = ensure('power-unit', null, 'Power unit');
+  const engineSection = ensure('engine', rootId, 'Engine');
+  const alternatorSection = ensure('alternator', rootId, 'Alternator');
+  const mountingSection = ensure('mounting', rootId, 'Mounting frame');
+  let next: BuildAssembly = { ...assembly, sections, rev: assembly.rev + 1 };
+  for (const part of [...next.components]) {
+    const target = modules[part.thing.def]?.slot === 'engine'
+      ? engineSection
+      : part.thing.def === 'alternator'
+        ? alternatorSection
+        : mountingSection;
+    if (part.parentId !== target) next = moveComponentToSection(next, part.id, target);
   }
-  const engineIds = new Set(assembly.components
-    .filter((part) => modules[part.thing.def]?.slot === 'engine').map((part) => part.id));
-  const alternatorIds = new Set(assembly.components
-    .filter((part) => part.thing.def === 'alternator').map((part) => part.id));
-  const mountingIds = new Set(assembly.components
-    .filter((part) => !engineIds.has(part.id) && !alternatorIds.has(part.id)).map((part) => part.id));
-  const rootId = `${assembly.id}-section-power-unit`;
-  const definitions: BuildSection[] = [
-    { id: rootId, parentId: null, name: 'Power unit', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
-    { id: `${assembly.id}-section-engine`, parentId: rootId, name: 'Engine', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
-    { id: `${assembly.id}-section-alternator`, parentId: rootId, name: 'Alternator', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
-    { id: `${assembly.id}-section-mounting`, parentId: rootId, name: 'Mounting frame', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
-  ];
-  let next: BuildAssembly = { ...assembly, sections: [...existing, ...definitions], rev: assembly.rev + 1 };
-  for (const componentId of engineIds) next = moveComponentToSection(next, componentId, definitions[1].id);
-  for (const componentId of alternatorIds) next = moveComponentToSection(next, componentId, definitions[2].id);
-  for (const componentId of mountingIds) next = moveComponentToSection(next, componentId, definitions[3].id);
   return { ...next, function: 'generator', rev: next.rev + 1 };
 }
-
 /** Choose a connection id that cannot collide after an earlier link was removed. */
 function nextConnectionNumber(assembly: BuildAssembly): number {
   let next = 1;
