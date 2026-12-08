@@ -195,6 +195,42 @@ export function recogniseAssembly(
   return 'unclassified';
 }
 
+/**
+ * Give a physically recognised generator a first inspectable internal layout.
+ * Components remain the source of truth: this groups existing parts and never
+ * creates a generator from a recipe or invents missing hardware.
+ */
+export function organiseGeneratorSections(
+  assembly: BuildAssembly,
+  modules: Record<string, { slot: string }> = {},
+): BuildAssembly {
+  if (recogniseAssembly(assembly, modules) !== 'generator') {
+    throw new Error('Only a recognised generator can be organised');
+  }
+  const existing = assembly.sections ?? [];
+  if (existing.some((section) => section.id.startsWith(`${assembly.id}-section-`))) {
+    throw new Error('Generator sections have already been created');
+  }
+  const engineIds = new Set(assembly.components
+    .filter((part) => modules[part.thing.def]?.slot === 'engine').map((part) => part.id));
+  const alternatorIds = new Set(assembly.components
+    .filter((part) => part.thing.def === 'alternator').map((part) => part.id));
+  const mountingIds = new Set(assembly.components
+    .filter((part) => !engineIds.has(part.id) && !alternatorIds.has(part.id)).map((part) => part.id));
+  const rootId = `${assembly.id}-section-power-unit`;
+  const definitions: BuildSection[] = [
+    { id: rootId, parentId: null, name: 'Power unit', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+    { id: `${assembly.id}-section-engine`, parentId: rootId, name: 'Engine', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+    { id: `${assembly.id}-section-alternator`, parentId: rootId, name: 'Alternator', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+    { id: `${assembly.id}-section-mounting`, parentId: rootId, name: 'Mounting frame', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+  ];
+  let next = { ...assembly, sections: [...existing, ...definitions], rev: assembly.rev + 1 };
+  for (const componentId of engineIds) next = moveComponentToSection(next, componentId, definitions[1].id);
+  for (const componentId of alternatorIds) next = moveComponentToSection(next, componentId, definitions[2].id);
+  for (const componentId of mountingIds) next = moveComponentToSection(next, componentId, definitions[3].id);
+  return { ...next, function: 'generator', rev: next.rev + 1 };
+}
+
 /** Choose a connection id that cannot collide after an earlier link was removed. */
 function nextConnectionNumber(assembly: BuildAssembly): number {
   let next = 1;
