@@ -401,7 +401,14 @@ export function addBuildSection(
   if (section.parentId !== null && !sections.some((entry) => entry.id === section.parentId)) {
     throw new Error('Parent section must belong to this assembly');
   }
-  return { ...assembly, sections: [...sections, { ...section }], rev: assembly.rev + 1 };
+  if (![section.x, section.y, section.z, section.rot, section.condition].every(Number.isFinite)) {
+    throw new Error('Section transforms and condition must be finite numbers');
+  }
+  return {
+    ...assembly,
+    sections: [...sections, { ...section, condition: clampCondition(section.condition) }],
+    rev: assembly.rev + 1,
+  };
 }
 
 /** Update a section's own physical condition (0 failed, 1 healthy). */
