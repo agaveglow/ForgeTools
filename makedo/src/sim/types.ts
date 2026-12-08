@@ -303,6 +303,8 @@ export interface CarriedItem {
   condition: number;
   /** Batteries only: 0 (flat) to 1 (full). */
   charge?: number;
+  /** Fuel cans only: remaining fuel, measured in can units (defaults to one full can). */
+  fuel?: number;
   seized?: boolean;
   holed?: boolean;
   /** Modules only (wheels, panels): their paint. */
