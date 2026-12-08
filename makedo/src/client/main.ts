@@ -120,7 +120,21 @@ async function start() {
     saveBlocked = true;
     console.warn('MakeDo could not load its local save:', error);
   }
-  const sim = loadedSave ? await Sim.load(loadedSave.world) : await Sim.create(SEED);
+  let sim: Sim;
+  if (loadedSave) {
+    try {
+      sim = await Sim.load(loadedSave.world);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Unknown save validation error.';
+      saveWarning = `The saved world could not be loaded: ${reason} The existing save has been left untouched. Use Save now only if you intend to replace it with a new world.`;
+      saveBlocked = true;
+      loadedSave = undefined;
+      sim = await Sim.create(SEED);
+      console.warn('MakeDo kept an invalid saved world untouched and started a fresh session:', error);
+    }
+  } else {
+    sim = await Sim.create(SEED);
+  }
   let profile = loadedSave?.profile ?? sim.saveProfile();
   if (profile.name) sim.player().name = profile.name;
   const app = document.getElementById('app')!;
