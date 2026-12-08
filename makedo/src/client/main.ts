@@ -18,7 +18,7 @@ import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
 import { buildWorldView, personObject } from './worldView';
-import { IndexedDbSaveStore } from '../platform/saveStore';
+import { IndexedDbSaveStore, type SaveBundle } from '../platform/saveStore';
 
 const SEED = 1;
 const MPH = 2.237; // m/s to miles per hour
@@ -110,7 +110,7 @@ async function start() {
 
   await loadModPacks();
   const saveStore = new IndexedDbSaveStore();
-  let loadedSave;
+  let loadedSave: SaveBundle | undefined;
   let saveWarning = '';
   try {
     loadedSave = await saveStore.load();
