@@ -15,6 +15,7 @@ import {
   nextAssemblySequence,
   nearestAssemblyComponent,
   repairAssemblyComponent,
+  replaceComponentInAssembly,
 } from '../src/sim/building.ts';
 
 function piece(id, x, z, rot = 0, y = 0) {
@@ -145,6 +146,28 @@ test('connection ids remain unique after an earlier connection is removed', () =
   const third = connectComponents(withoutFirst, 'build-id-part-1', 'build-id-part-3', 'weld');
   const ids = third.connections.map((connection) => connection.id);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test('replacing a fitted component preserves its identity, transform, parent and connections', () => {
+  let assembly = connectedAssembly('replace-part', [piece('engine', 0, 0), piece('frame', 1, 0)]);
+  assembly = {
+    ...assembly,
+    sections: [{ id: 'engine-section', parentId: null, name: 'Engine', x: 0, y: 0, z: 0, rot: 0, condition: 1 }],
+    components: assembly.components.map((part, index) => index === 0 ? { ...part, parentId: 'engine-section' } : part),
+  };
+  const before = assembly.components[0];
+  const changed = replaceComponentInAssembly(assembly, before.id, { def: 'replacementEngine', condition: 0.85 });
+  const after = changed.components.find((part) => part.id === before.id);
+  assert.equal(after.thing.def, 'replacementEngine');
+  assert.equal(after.thing.condition, 0.85);
+  assert.equal(after.parentId, before.parentId);
+  assert.deepEqual(
+    { x: after.x, y: after.y, z: after.z, rot: after.rot },
+    { x: before.x, y: before.y, z: before.z, rot: before.rot },
+  );
+  assert.deepEqual(changed.connections, assembly.connections);
+  assert.equal(changed.rev, assembly.rev + 1);
+  assert.throws(() => replaceComponentInAssembly(assembly, 'missing', { def: 'scrapBundle', condition: 1 }), /belong/);
 });
 
 test('removeComponentFromAssembly removes attached links and invalidates the recognised function', () => {
