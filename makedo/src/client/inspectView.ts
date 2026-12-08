@@ -386,6 +386,11 @@ export class InspectView {
     const componentDetail = selectedComponent ? (() => {
       const condition = typeof selectedComponent.thing.condition === 'number' ? selectedComponent.thing.condition : 1;
       const pose = componentAssemblyPosition(assembly, selectedComponent);
+      const kind = carryDef(selectedComponent.thing.def).kind;
+      const repairable = kind === 'material' || kind === 'part' || kind === 'module';
+      const repairHint = canModify && repairable && condition < 0.999
+        ? 'Equip the welder and carry scrap. Hold Use close to this component to restore 25% condition per bundle.'
+        : 'Condition is assessed by the construction and its structural function.';
       return `<div class="component-detail">
         <b>Component inspection</b>
         <div class="assembly-check-grid">
@@ -393,7 +398,7 @@ export class InspectView {
           <span>Position in assembly</span><b>${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}, ${pose.z.toFixed(2)} m</b>
           <span>Connections</span><b>${assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id).length}</b>
         </div>
-        <div class="assembly-note">Closer component-level inspection. Repair and replacement actions will be added as their simulation rules are implemented.</div>
+        <div class="assembly-note">${repairHint}</div>
         ${canModify ? `<button class="component-remove" data-remove="${this.escapeHtml(selectedComponent.id)}">Remove component</button>` : ''}
       </div>`;
     })() : '';
