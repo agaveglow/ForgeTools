@@ -349,7 +349,10 @@ export class InspectView {
       return `<li data-component="${this.escapeHtml(part.id)}" class="${selectedRow ? 'sel' : ''}"><div class="row"><span class="pick">${selectedRow ? '&#9654;' : ''}</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word} · ${Math.round(condition * 100)}%</span>${action}</div></li>`;
     }).join('');
     const back = selected || selectedComponent ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
-    const connectionRows = !selectedId && !selectedComponent ? assembly.connections.map((joint) => {
+    const visibleConnections = selectedComponent
+      ? assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id)
+      : !selectedId ? assembly.connections : [];
+    const connectionRows = visibleConnections.map((joint) => {
       const a = assembly.components.find((part) => part.id === joint.a);
       const b = assembly.components.find((part) => part.id === joint.b);
       const aName = a ? carryDef(a.thing.def).name : 'Missing part';
@@ -359,7 +362,7 @@ export class InspectView {
         : '';
       const method = joint.method === 'bolt' ? 'Bolted' : joint.method === 'weld' ? 'Welded' : joint.method;
       return `<li><div class="row"><span>${this.escapeHtml(aName)} ↔ ${this.escapeHtml(bName)}</span><span class="kg">${this.escapeHtml(method)}</span>${undo}</div></li>`;
-    }).join('') : '';
+    }).join('');
     const connectionPanel = connectionRows
       ? `<div class="assembly-connections"><b>Connections</b><ul>${connectionRows}</ul></div>`
       : '';
