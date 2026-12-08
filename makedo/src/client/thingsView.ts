@@ -58,7 +58,7 @@ export function thingObject(t: CarriedItem): THREE.Object3D {
         break;
       case 'alternator':
         add(box(0.34, 0.22, 0.22, 'slate'));
-        add(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 8), 0, 0.18, 0);
+        add(outlined(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 8), 'slate'), 0, 0.18, 0);
         break;
       case 'brakePads':
         add(box(0.16, 0.03, 0.08, 'slate'));
