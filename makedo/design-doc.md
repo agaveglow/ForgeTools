@@ -789,3 +789,16 @@ Each milestone ends with something playable; the next one only starts once the l
 - [Car Mechanic Simulator 2026, Steam store page](https://store.steampowered.com/app/2692660)
 - [Motor Town: Behind the Wheel, Steam store page](https://store.steampowered.com/app/1369670)
 - Other games in the comparison table (My Summer Car, Jalopy, Mon Bazou, junkyard games) are described from general knowledge, not looked up.
+
+
+## Community invention and shared creations
+
+MakeDo should be expandable through player creativity. Players can assemble vehicles, machinery, buildings, tools and unusual inventions from supported components, then save and share them as blueprints. A blueprint shares a design, not a free finished object: the player still needs the materials, parts, skills and facilities to build it.
+
+Blueprints can be private, shared with a group or settlement, or public. Players can create attributed variations of other designs. A future creation assistant may turn a plain-language idea into an editable blueprint using existing components; genuinely new component types or mechanics require a controlled content-pack and validation process, never arbitrary executable code in a shared server.
+
+Do not penalise normal progression merely for using a community blueprint. Balance should come from the simulation (weight, power, traction, braking, durability, fuel, maintenance and cost). Shared worlds validate builds and consequential actions server-side; private and creative worlds can offer broader experimentation. Creative-world resources or altered state must not bypass the rules of a normal shared economy.
+
+The detailed design, blueprint permissions, world types, assisted invention and multiplayer safeguards are in [Community invention and shared creations](docs/community-invention.md).
+
+**Driving is a core gameplay pillar**, not just transport between activities. Vehicles enable exploration, salvage, recovery, hauling, deliveries, business and access to remote areas. Their weight, power, gearing, traction, suspension, condition and cargo should materially affect how they drive and what work they can perform.
