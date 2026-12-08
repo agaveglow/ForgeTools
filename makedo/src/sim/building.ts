@@ -50,12 +50,70 @@ export function connectComponents(
   if (assembly.connections.some((joint) => (joint.a === a && joint.b === b) || (joint.a === b && joint.b === a))) {
     throw new Error('These components are already connected');
   }
-  const next = assembly.connections.length + 1;
+  const next = nextConnectionNumber(assembly);
   return {
     ...assembly,
     connections: [...assembly.connections, { id: `${assembly.id}-joint-${next}`, a, b, method }],
     rev: assembly.rev + 1,
   };
+}
+
+/**
+ * Add one loose piece to an existing assembly and connect it to a chosen component.
+ * The piece's world transform is converted into the assembly's local coordinate space.
+ */
+export function addPieceToAssembly(
+  assembly: BuildAssembly,
+  piece: Piece,
+  componentId: string,
+  connectTo: string,
+  method: BuildConnection['method'],
+): BuildAssembly {
+  if (assembly.components.some((part) => part.id === componentId)) {
+    throw new Error('A component with this id already exists in the assembly');
+  }
+  if (!assembly.components.some((part) => part.id === connectTo)) {
+    throw new Error('The connection target must belong to this assembly');
+  }
+  const dx = piece.x - assembly.x;
+  const dz = piece.z - assembly.z;
+  const c = Math.cos(assembly.rot);
+  const s = Math.sin(assembly.rot);
+  const component: BuildComponent = {
+    id: componentId,
+    thing: piece.thing,
+    x: dx * c - dz * s,
+    y: (piece.y ?? assembly.y) - assembly.y,
+    z: dx * s + dz * c,
+    rot: piece.rot - assembly.rot,
+  };
+  const connectionId = `${assembly.id}-joint-${nextConnectionNumber(assembly)}`;
+  return {
+    ...assembly,
+    components: [...assembly.components, component],
+    connections: [...assembly.connections, { id: connectionId, a: connectTo, b: componentId, method }],
+    function: 'unclassified',
+    rev: assembly.rev + 1,
+  };
+}
+
+/** Remove a component and every connection attached to it. */
+export function removeComponentFromAssembly(assembly: BuildAssembly, componentId: string): BuildAssembly {
+  if (!assembly.components.some((part) => part.id === componentId)) return assembly;
+  return {
+    ...assembly,
+    components: assembly.components.filter((part) => part.id !== componentId),
+    connections: assembly.connections.filter((joint) => joint.a !== componentId && joint.b !== componentId),
+    function: 'unclassified',
+    rev: assembly.rev + 1,
+  };
+}
+
+/** Choose a connection id that cannot collide after an earlier link was removed. */
+function nextConnectionNumber(assembly: BuildAssembly): number {
+  let next = 1;
+  while (assembly.connections.some((joint) => joint.id === `${assembly.id}-joint-${next}`)) next++;
+  return next;
 }
 
 /** Remove a connection without destroying either component. */
