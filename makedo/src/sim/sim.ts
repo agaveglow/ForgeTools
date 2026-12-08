@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly, removeComponentFromAssembly, nearestAssemblyComponent, repairAssemblyComponent } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -363,6 +363,22 @@ export class Sim {
     if (next.function === 'generator') next = organiseGeneratorSections(next, MODULES);
     world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? next : item);
     return next;
+  }
+
+  /** Repair one owned construction component with a validated amount of work. */
+  repairAssemblyComponent(assemblyId: string, componentId: string, amount = 0.25, playerId = LOCAL_PLAYER) {
+    this.as(playerId);
+    const assembly = this.state.world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to repair');
+    const component = assembly.components.find((item) => item.id === componentId);
+    if (!component) throw new Error('That component is no longer fitted');
+    const pose = componentWorldPosition(assembly, component);
+    if (Math.hypot(pose.x - this.me.x, pose.z - this.me.z) > RULES.reachInspect + 0.3) {
+      throw new Error('Move closer to the component before repairing it');
+    }
+    const changed = repairAssemblyComponent(assembly, componentId, amount);
+    this.state.world.assemblies = this.state.world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+    return changed;
   }
 
   /** Someone joins this world: they start at the spawn point with the starting kit. */
