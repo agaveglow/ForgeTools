@@ -122,6 +122,32 @@ function consumeCarriedScrap(sim: Sim, count: number) {
  */
 function assemblyCandidate(sim: Sim, method: 'bolt' | 'weld'): Candidate | undefined {
   const p = sim.me;
+  if (p.holdingAssembly) {
+    const assembly = sim.state.world.assemblies.find((item) => item.id === p.holdingAssembly && item.owner === p.id);
+    if (!assembly) return undefined;
+    const piece = sim.state.world.pieces
+      .filter((item) => !item.vel && Math.hypot(item.x - p.x, item.z - p.z) <= BUILD_REACH)
+      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    if (!piece) return undefined;
+    const blocked = method === 'bolt'
+      ? !sim.carrying('socketSet') ? 'needs a socket set' : undefined
+      : !sim.carrying('buzzWelder') ? 'needs a welder'
+        : carriedScrapCount(sim) < 1 ? 'needs a scrap bundle in your bag or hands' : undefined;
+    return {
+      key: `assembly:add:${assembly.id}:${piece.id}:${method}`,
+      text: `${method === 'bolt' ? 'Bolt' : 'Weld'} the ${thingName(piece.thing.def)} onto the construction`,
+      seconds: 1.2,
+      blocked,
+      x: piece.x,
+      z: piece.z,
+      order: -3,
+      run: () => {
+        if (method === 'weld') consumeCarriedScrap(sim, 1);
+        const changed = sim.addPieceToAssemblyFromWorld(assembly.id, piece.id, method);
+        p.said = { text: changed.function === 'unclassified' ? 'Part added to the construction.' : `The construction is now a ${changed.function === 'trolleyJack' ? 'trolley jack' : changed.function === 'workbench' ? 'workbench' : 'generator frame'}.`, at: sim.state.clock };
+      },
+    };
+  }
   const pieces = nearbyPieceCluster(
     sim.state.world.pieces,
     p.x,
