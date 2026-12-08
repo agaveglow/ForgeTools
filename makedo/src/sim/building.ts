@@ -1,7 +1,7 @@
 // Pure building helpers. These operate on simulation data only; no Three.js or DOM.
 // Keeping construction rules here makes them deterministic for multiplayer and save/load.
 
-import type { BuildAssembly, BuildComponent, BuildConnection, Piece } from './types';
+import type { BuildAssembly, BuildComponent, BuildConnection, BuildSection, Piece } from './types';
 
 /** Convert loose pieces into one assembly while preserving their world positions. */
 export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): BuildAssembly {
@@ -31,6 +31,7 @@ export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): 
     z: root.z,
     rot: root.rot,
     components,
+    sections: [],
     connections: [],
     function: 'unclassified',
     rev: 1,
@@ -122,6 +123,7 @@ export function addPieceToAssembly(
   return {
     ...assembly,
     components: [...assembly.components, component],
+    sections: assembly.sections ?? [],
     connections: [...assembly.connections, { id: connectionId, a: connectTo, b: componentId, method }],
     function: 'unclassified',
     rev: assembly.rev + 1,
@@ -134,6 +136,7 @@ export function removeComponentFromAssembly(assembly: BuildAssembly, componentId
   return {
     ...assembly,
     components: assembly.components.filter((part) => part.id !== componentId),
+    sections: assembly.sections ?? [],
     connections: assembly.connections.filter((joint) => joint.a !== componentId && joint.b !== componentId),
     function: 'unclassified',
     rev: assembly.rev + 1,
@@ -253,14 +256,112 @@ export function nextAssemblySequence(assemblies: BuildAssembly[], candidate = 1)
 }
 
 /** Transform a component's local position into world space. */
+/** Add an inspectable section. Its transform is relative to its parent section or assembly. */
+export function addBuildSection(
+  assembly: BuildAssembly,
+  section: BuildSection,
+): BuildAssembly {
+  const sections = assembly.sections ?? [];
+  if (!section.id || sections.some((entry) => entry.id === section.id)
+    || assembly.components.some((entry) => entry.id === section.id)) {
+    throw new Error('Section id must be unique within the assembly');
+  }
+  if (section.parentId !== null && !sections.some((entry) => entry.id === section.parentId)) {
+    throw new Error('Parent section must belong to this assembly');
+  }
+  return { ...assembly, sections: [...sections, { ...section }], rev: assembly.rev + 1 };
+}
+
+/** Move a component under a section without changing its world-space placement. */
+export function moveComponentToSection(
+  assembly: BuildAssembly,
+  componentId: string,
+  sectionId: string | null,
+): BuildAssembly {
+  const component = assembly.components.find((entry) => entry.id === componentId);
+  if (!component) throw new Error('Component must belong to this assembly');
+  if (sectionId === null) {
+    if (!component.parentId) return assembly;
+    const current = componentLocalToAssembly(assembly, component);
+    return {
+      ...assembly,
+      components: assembly.components.map((entry) => entry.id === componentId
+        ? { ...entry, parentId: null, x: current.x, y: current.y, z: current.z, rot: current.rot }
+        : entry),
+      rev: assembly.rev + 1,
+    };
+  }
+  const parent = sectionLocalToAssembly(assembly, sectionId);
+  const current = componentLocalToAssembly(assembly, component);
+  const dx = current.x - parent.x;
+  const dz = current.z - parent.z;
+  const c = Math.cos(parent.rot);
+  const s = Math.sin(parent.rot);
+  return {
+    ...assembly,
+    components: assembly.components.map((entry) => entry.id === componentId
+      ? {
+          ...entry,
+          parentId: sectionId,
+          x: dx * c - dz * s,
+          y: current.y - parent.y,
+          z: dx * s + dz * c,
+          rot: current.rot - parent.rot,
+        }
+      : entry),
+    rev: assembly.rev + 1,
+  };
+}
+
+/** Resolve a component through every parent transform to world space. */
 export function componentWorldPosition(assembly: BuildAssembly, part: BuildComponent) {
+  const local = componentLocalToAssembly(assembly, part);
   const c = Math.cos(assembly.rot);
   const s = Math.sin(assembly.rot);
   return {
-    x: assembly.x + part.x * c + part.z * s,
-    y: assembly.y + part.y,
-    z: assembly.z - part.x * s + part.z * c,
-    rot: assembly.rot + part.rot,
+    x: assembly.x + local.x * c + local.z * s,
+    y: assembly.y + local.y,
+    z: assembly.z - local.x * s + local.z * c,
+    rot: assembly.rot + local.rot,
     ...(part.tilt ? { tilt: [...part.tilt] as [number, number] } : {}),
+  };
+}
+
+function sectionLocalToAssembly(assembly: BuildAssembly, sectionId: string) {
+  const sections = assembly.sections ?? [];
+  const byId = new Map(sections.map((section) => [section.id, section]));
+  const chain: BuildSection[] = [];
+  let current = byId.get(sectionId);
+  if (!current) throw new Error('Section must belong to this assembly');
+  const seen = new Set<string>();
+  while (current) {
+    if (seen.has(current.id)) throw new Error('Section hierarchy contains a cycle');
+    seen.add(current.id);
+    chain.unshift(current);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+    if (chain.length > sections.length) throw new Error('Invalid section hierarchy');
+  }
+  return chain.reduce((parent, child) => {
+    const c = Math.cos(parent.rot);
+    const s = Math.sin(parent.rot);
+    return {
+      x: parent.x + child.x * c + child.z * s,
+      y: parent.y + child.y,
+      z: parent.z - child.x * s + child.z * c,
+      rot: parent.rot + child.rot,
+    };
+  }, { x: 0, y: 0, z: 0, rot: 0 });
+}
+
+function componentLocalToAssembly(assembly: BuildAssembly, part: BuildComponent) {
+  if (!part.parentId) return { x: part.x, y: part.y, z: part.z, rot: part.rot };
+  const parent = sectionLocalToAssembly(assembly, part.parentId);
+  const c = Math.cos(parent.rot);
+  const s = Math.sin(parent.rot);
+  return {
+    x: parent.x + part.x * c + part.z * s,
+    y: parent.y + part.y,
+    z: parent.z - part.x * s + part.z * c,
+    rot: parent.rot + part.rot,
   };
 }
