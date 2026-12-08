@@ -67,7 +67,7 @@ export class IndexedDbSaveStore implements SaveStore {
     if (typeof indexedDB === 'undefined') {
       return Promise.reject(new Error('This browser does not support local game saves.'));
     }
-    this.database = new Promise((resolve, reject) => {
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(DATABASE, DATABASE_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
@@ -84,7 +84,8 @@ export class IndexedDbSaveStore implements SaveStore {
       this.database = undefined;
       throw error;
     });
-    return this.database;
+    this.database = opening;
+    return opening;
   }
 }
 
