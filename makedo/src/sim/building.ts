@@ -153,6 +153,7 @@ export function recogniseAssembly(
 ): BuildAssembly['function'] {
   if (connectedGroups(assembly).length !== 1) return 'unclassified';
   const parts = assembly.components;
+  const position = (part: BuildComponent) => componentAssemblyPosition(assembly, part);
   const timber = parts.filter((part) => part.thing.def === 'timber');
   const vertical = (part: BuildComponent) => {
     const tilt = part.tilt ?? [0, 0];
@@ -168,12 +169,12 @@ export function recogniseAssembly(
   for (const top of tops) {
     const supports = timber.filter((part) =>
       part.id !== top.id
-      && part.y < top.y - 0.18
+      && position(part).y < position(top).y - 0.18
       && vertical(part)
-      && Math.hypot(part.x - top.x, part.z - top.z) <= 0.9);
+      && Math.hypot(position(part).x - position(top).x, position(part).z - position(top).z) <= 0.9);
     for (let i = 0; i < supports.length; i++) {
       for (let j = i + 1; j < supports.length; j++) {
-        if (Math.hypot(supports[i].x - supports[j].x, supports[i].z - supports[j].z) >= 0.55) {
+        if (Math.hypot(position(supports[i]).x - position(supports[j]).x, position(supports[i]).z - position(supports[j]).z) >= 0.55) {
           return 'workbench';
         }
       }
@@ -182,8 +183,8 @@ export function recogniseAssembly(
 
   // Trolley jack: a wheel/roller base, an upright member and a connected lifting head.
   const wheels = parts.filter((part) => modules[part.thing.def]?.slot === 'wheel');
-  const upright = timber.some((part) => part.y >= 0.12 && vertical(part));
-  const head = parts.some((part) => part.thing.def === 'scrapBundle' && part.y >= 0.35);
+  const upright = timber.some((part) => position(part).y >= 0.12 && vertical(part));
+  const head = parts.some((part) => part.thing.def === 'scrapBundle' && position(part).y >= 0.35);
   if (wheels.length >= 1 && upright && head && parts.length >= 3) return 'trolleyJack';
 
   // Generator: a recovered engine and alternator mounted to a connected timber/scrap base.
@@ -497,6 +498,9 @@ export function sectionAssemblyPosition(assembly: BuildAssembly, sectionId: stri
     if (seen.has(current.id)) throw new Error('Section hierarchy contains a cycle');
     seen.add(current.id);
     chain.unshift(current);
+    if (current.parentId && !byId.has(current.parentId)) {
+      throw new Error('Section hierarchy refers to a missing parent');
+    }
     current = current.parentId ? byId.get(current.parentId) : undefined;
     if (chain.length > sections.length) throw new Error('Invalid section hierarchy');
   }
