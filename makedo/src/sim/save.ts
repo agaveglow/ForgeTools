@@ -123,6 +123,7 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
 /** Validate carried-item state in player inventories before loading a world. */
 export function validateSavedInventories(value: unknown): boolean {
   if (!Array.isArray(value)) return false;
+  const finite = (number: unknown): number is number => typeof number === 'number' && Number.isFinite(number);
   const validItem = (item: unknown): boolean => {
     if (!item || typeof item !== 'object') return false;
     const carried = item as Record<string, unknown>;
