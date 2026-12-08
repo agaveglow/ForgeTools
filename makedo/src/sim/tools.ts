@@ -9,7 +9,7 @@ import { areaView, type InspectArea } from './inspect';
 import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
 import type { CarriedItem, Fixed, PartRef, Vehicle } from './types';
-import { componentWorldPosition, nearbyPieceCluster } from './building';
+import { componentWorldPosition, nearbyPieceCluster, sectionAssemblyPosition } from './building';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -685,6 +685,31 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
           const changed = sim.repairAssemblyComponent(assembly.id, component.id, 0.25, p.id);
           const repaired = changed.components.find((part) => part.id === component.id);
           p.said = { text: `Repaired to ${Math.round((repaired?.thing.condition ?? 0) * 100)}% condition.`, at: sim.state.clock };
+        },
+      });
+    }
+  }
+  for (const assembly of sim.state.world.assemblies) {
+    if (assembly.owner !== p.id) continue;
+    for (const section of assembly.sections ?? []) {
+      if (section.condition >= 0.999) continue;
+      const pose = sectionAssemblyPosition(assembly, section.id);
+      const blocked = !sim.carrying('buzzWelder')
+        ? 'needs a welder'
+        : scrapToHand(sim) < 1 ? 'needs a scrap bundle in your bag, hands or on the ground' : undefined;
+      all.push({
+        key: `assembly:repair-section:${assembly.id}:${section.id}`,
+        text: `Weld-repair the ${section.name} section`,
+        seconds: 4,
+        blocked,
+        x: pose.x,
+        z: pose.z,
+        order: -1,
+        run: () => {
+          useScrap(sim, 1);
+          const changed = sim.repairAssemblySection(assembly.id, section.id, 0.25, p.id);
+          const repaired = changed.sections?.find((item) => item.id === section.id);
+          p.said = { text: `Section repaired to ${Math.round((repaired?.condition ?? 0) * 100)}% condition.`, at: sim.state.clock };
         },
       });
     }
