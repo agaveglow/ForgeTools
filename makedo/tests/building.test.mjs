@@ -205,7 +205,7 @@ test('recogniseAssembly identifies a connected generator frame with engine and a
     { ...piece('alternator', 0.5, 0), thing: { def: 'alternator', condition: 0.8 } },
     { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
   ]);
-  assert.equal(recogniseAssembly(assembly), 'generator');
+  assert.equal(recogniseAssembly(assembly, { halden20Petrol: { slot: 'engine' } }), 'generator');
 });
 
 test('recogniseAssembly rejects disconnected arrangements', () => {
