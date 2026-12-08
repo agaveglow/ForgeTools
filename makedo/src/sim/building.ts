@@ -388,7 +388,6 @@ export function nearestAssemblyComponent(
   return best;
 }
 
-/** Transform a component's local position into world space. */
 /** Add an inspectable section. Its transform is relative to its parent section or assembly. */
 export function addBuildSection(
   assembly: BuildAssembly,
