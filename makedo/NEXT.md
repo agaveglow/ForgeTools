@@ -13,6 +13,7 @@ The first architecture/quality groundwork is now committed:
 - `ARCHITECTURE.md` defines the simulation/client boundary, command validation, stable identity, persistence contract, content-pack rules, reusable system order, mobile/rendering constraints and quality gates.
 - `.github/workflows/makedo-validation.yml` runs dependency installation, TypeScript checks and a production build on MakeDo branch pushes and pull requests.
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
+- **Known legacy cleanup:** the current item/module/part data shapes still carry unused `value` fields inherited from the old barter-value model. They must be removed from schemas and base content before implementing the exchange UI; do not use them as prices or hidden conversion values.
 
 These are guardrails, not proof that the underlying systems are complete. The validation workflow must run successfully before the code baseline is considered verified. Next: run the new branch checks, inspect any failures, then audit and implement device persistence before expanding gameplay.
 
@@ -43,7 +44,7 @@ Not built yet: freeform construction, generator power and battery charging, craf
 7. **Crafting at the workbench:** a tow rope from salvaged straps.
 8. **Fuel:** siphon from wreck tanks into the fuel can, then fill the van.
 9. **Mags:** a simple trade screen with a barter comparison of goods and favours offered; no money or fixed conversion values. She mentions Tomasz.
-10. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, get paid in goods plus a small favour in the favour ledger.
+10. **Tomasz's job:** find him on the old moor road, the jump start fails, tow him back, fit a battery, receive goods in exchange and record a reciprocal favour in the favour ledger.
 11. **Saving:** autosave and one manual slot.
 
 **Hands-on repair (step 3, 7 Dec):** every fault on the van can be swapped or patched with parts from the wrecks: the front-left wheel (Brennan pickup wreck), brake pads and a good caliper (same wreck), an exhaust (same wreck, or weld a patch with scrap), and a battery (the Halden's is part-charged; charging comes with the generator, step 5). Holding Salvage undoes a part's fixings one after another ("2 of 4 wheel nuts out"). Bolting a part on puts it on hand-tight; then each fixing gets a **torque moment**: hold Use, the marker climbs, let go in the green. Too early leaves it loose, too late strips the thread (go again). Loose fixings show up on the test drive: a loose wheel shakes the steering and the dash says so; once you've felt it, Bolt offers "Go round the wheel nuts again". Fixings and torque numbers are data (`packs/base/jobs.json`). Cutting a wreck's body now comes after the parts near you.
