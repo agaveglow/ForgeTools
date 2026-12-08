@@ -70,6 +70,15 @@ h2,
 .clock .mood {
   color: var(--slate);
 }
+.clock .save-state {
+  font-size: 0.72em;
+  color: var(--slate);
+  white-space: nowrap;
+}
+/* Existing clock mood rule continues below. */
+.clock .mood {
+  color: var(--slate);
+}
 
 .place {
   position: absolute;
