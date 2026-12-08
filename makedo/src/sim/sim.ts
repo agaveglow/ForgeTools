@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, recogniseAssembly } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, organiseGeneratorSections, recogniseAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -223,6 +223,7 @@ export class Sim {
     const selectedIds = new Set(ids);
     world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
     assembly.function = recogniseAssembly(assembly, MODULES);
+    if (assembly.function === 'generator') assembly = organiseGeneratorSections(assembly, MODULES);
     world.assemblies.push(assembly);
     return assembly;
   }
@@ -245,6 +246,7 @@ export class Sim {
       method,
     );
     changed.function = recogniseAssembly(changed, MODULES);
+    if (changed.function === 'generator') changed = organiseGeneratorSections(changed, MODULES);
     world.pieces = world.pieces.filter((item) => item.id !== pieceId);
     world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
     return changed;
