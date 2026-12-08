@@ -504,8 +504,8 @@ test('section creation rejects non-finite transforms and clamps its starting con
   assert.throws(() => addBuildSection(assembly, { ...section, id: 'bad', x: Number.NaN }), /finite numbers/);
 });
 
-test('section condition reflects local component and child-section condition', async () => {
-  const { addBuildSection, moveComponentToSection, effectiveSectionCondition, setBuildSectionCondition } = await import('../src/sim/building.ts');
+test('section condition reflects local component and child-section condition and can be repaired', async () => {
+  const { addBuildSection, moveComponentToSection, effectiveSectionCondition, setBuildSectionCondition, repairBuildSection } = await import('../src/sim/building.ts');
   let assembly = assemblyFromPieces('condition-tree', 'p1', [
     { ...piece('engine', 0, 0), thing: { def: 'scrapBundle', condition: 0.8 } },
     { ...piece('alternator', 1, 0), thing: { def: 'scrapBundle', condition: 0.4 } },
@@ -523,6 +523,10 @@ test('section condition reflects local component and child-section condition', a
   const damaged = setBuildSectionCondition(assembly, 'engine-section', 0.5);
   assert.ok(Math.abs(effectiveSectionCondition(damaged, 'engine-section') - 0.4) < 1e-9);
   assert.equal(effectiveSectionCondition(damaged, 'powertrain'), 0.4);
+  const repaired = repairBuildSection(damaged, 'engine-section', 0.25);
+  assert.equal(repaired.sections.find((section) => section.id === 'engine-section').condition, 0.75);
+  assert.ok(Math.abs(effectiveSectionCondition(repaired, 'engine-section') - 0.6) < 1e-9);
+  assert.throws(() => repairBuildSection(repaired, 'engine-section', 0), /positive finite/);
   assert.throws(() => setBuildSectionCondition(assembly, 'missing', 0.5), /belong/);
 });
 
