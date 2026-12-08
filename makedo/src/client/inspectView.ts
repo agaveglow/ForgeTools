@@ -424,8 +424,14 @@ export class InspectView {
       const replaceAction = replacement
         ? `<button class="component-remove" data-replace="${this.escapeHtml(replacement.id)}">Replace with ${this.escapeHtml(carryDef(replacement.thing.def).name)}</button>`
         : '';
+      const componentJoints = assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id);
+      const replacementBlock = !this.sim.carrying('socketSet')
+        ? 'Carry a socket set to replace a fitted component.'
+        : componentJoints.some((joint) => joint.method !== 'bolt')
+          ? 'Disconnect welded or service connections before replacing this component.'
+          : 'Place a compatible loose material, part or module nearby to replace this component.';
       const replacementNote = canModify && repairable && !replacement
-        ? '<div class="assembly-note">Place a compatible loose material, part or module nearby to replace this component.</div>'
+        ? `<div class="assembly-note">${this.escapeHtml(replacementBlock)}</div>`
         : '';
       return `<div class="component-detail">
         <b>Component inspection</b>
