@@ -221,7 +221,13 @@ export function assessGenerator(
   const engines = assembly.components.filter((part) => modules[part.thing.def]?.slot === 'engine');
   const alternators = assembly.components.filter((part) => part.thing.def === 'alternator');
   const mounts = assembly.components.filter((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
-  const groups = connectedGroups(assembly);
+  // Only rigid fixing methods count as structural support. A cable or rope may
+  // connect systems, but it cannot secure an engine and alternator to the frame.
+  const mechanicalAssembly = {
+    ...assembly,
+    connections: assembly.connections.filter((joint) => joint.method === 'bolt' || joint.method === 'weld'),
+  };
+  const groups = connectedGroups(mechanicalAssembly);
   const groupFor = (id: string) => groups.find((group) => group.some((part) => part.id === id));
   const sectionFactor = (part: BuildComponent): number => {
     const byId = new Map((assembly.sections ?? []).map((section) => [section.id, section]));
@@ -258,7 +264,7 @@ export function assessGenerator(
   const engineGroup = groupFor(engines[0].id);
   if (!engineGroup?.some((part) => part.id === alternators[0].id)
     || !engineGroup.some((part) => mounts.some((mount) => mount.id === part.id))) {
-    reasons.push('Engine, alternator and mounting frame must be physically connected');
+    reasons.push('Engine, alternator and mounting frame must be secured by bolts or welds');
     return {
       status: 'disconnected', enginePresent: true, alternatorPresent: true, mountingPresent: true,
       engineCondition, alternatorCondition, mountingCondition, structuralCondition: 0, reasons,
