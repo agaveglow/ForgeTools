@@ -224,7 +224,7 @@ export function organiseGeneratorSections(
     { id: `${assembly.id}-section-alternator`, parentId: rootId, name: 'Alternator', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
     { id: `${assembly.id}-section-mounting`, parentId: rootId, name: 'Mounting frame', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
   ];
-  let next = { ...assembly, sections: [...existing, ...definitions], rev: assembly.rev + 1 };
+  let next: BuildAssembly = { ...assembly, sections: [...existing, ...definitions], rev: assembly.rev + 1 };
   for (const componentId of engineIds) next = moveComponentToSection(next, componentId, definitions[1].id);
   for (const componentId of alternatorIds) next = moveComponentToSection(next, componentId, definitions[2].id);
   for (const componentId of mountingIds) next = moveComponentToSection(next, componentId, definitions[3].id);
