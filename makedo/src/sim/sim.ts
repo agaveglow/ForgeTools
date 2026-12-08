@@ -283,8 +283,31 @@ export class Sim {
     this.state.world.pieces.push(piece);
   }
 
-  /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
-  disconnectAssemblyConnection(assemblyId: string, connectionId: string, playerId = LOCAL_PLAYER) {
+  /** Consume one scrap bundle from the player's hands, bag or nearby ground. */
+  private consumeScrapForWork() {
+    if (this.me.hands?.def === 'scrapBundle') {
+      this.me.hands = undefined;
+      return;
+    }
+    const bagIndex = this.me.bag.findIndex((item) => item.def === 'scrapBundle');
+    if (bagIndex >= 0) {
+      this.me.bag.splice(bagIndex, 1);
+      return;
+    }
+    const nearest = this.state.world.pieces
+      .filter((piece) => piece.thing.def === 'scrapBundle' && Math.hypot(piece.x - this.me.x, piece.z - this.me.z) <= RULES.reachInspect)
+      .sort((a, b) => Math.hypot(a.x - this.me.x, a.z - this.me.z) - Math.hypot(b.x - this.me.x, b.z - this.me.z))[0];
+    if (!nearest) throw new Error('You need a scrap bundle in your hands, bag or nearby on the ground');
+    this.state.world.pieces = this.state.world.pieces.filter((piece) => piece.id !== nearest.id);
+  }
+
+  /** Undo a bolt or cut a weld, splitting the construction if it falls into separate groups. */
+  disconnectAssemblyConnection(
+    assemblyId: string,
+    connectionId: string,
+    playerId = LOCAL_PLAYER,
+    method: 'bolt' | 'weld' = 'bolt',
+  ) {
     this.as(playerId);
     const world = this.state.world;
     const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
@@ -301,7 +324,13 @@ export class Sim {
       Math.hypot(poseB.x - this.me.x, poseB.z - this.me.z),
     );
     if (reach > RULES.reachInspect + 0.3) throw new Error('Move closer to the connection before undoing it');
-    if (connection.method !== 'bolt') throw new Error('A welded joint must be cut or the whole construction dismantled');
+    if (connection.method !== method) {
+      throw new Error(method === 'weld' ? 'That connection is not a weld' : 'A welded joint must be cut or the whole construction dismantled');
+    }
+    if (method === 'weld') {
+      if (!this.carrying('buzzWelder')) throw new Error('You need a buzz-box welder to cut this joint');
+      this.consumeScrapForWork();
+    }
     const changed = disconnectComponents(assembly, connectionId);
     const groups = connectedGroups(changed);
     if (groups.length === 1) {
