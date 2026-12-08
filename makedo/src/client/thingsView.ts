@@ -186,6 +186,10 @@ export class ThingsView {
     for (const assembly of world.assemblies) {
       liveAssemblies.add(assembly.id);
       const current = this.assemblies.get(assembly.id);
+      if (current) {
+        current.obj.position.set(assembly.x, assembly.y, assembly.z);
+        current.obj.rotation.y = assembly.rot;
+      }
       if (current?.rev === assembly.rev) continue;
       if (current) this.scene.remove(current.obj);
       const root = new THREE.Group();
