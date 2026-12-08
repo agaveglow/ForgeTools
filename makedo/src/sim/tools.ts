@@ -153,7 +153,9 @@ function assemblyCandidate(sim: Sim, method: 'bolt' | 'weld'): Candidate | undef
     run: () => {
       if (method === 'weld') consumeCarriedScrap(sim, joins);
       sim.createAssemblyFromPieces(pieces.map((piece) => piece.id), method);
-      p.said = { text: `Connected ${pieces.length} parts into an assembly.`, at: sim.state.clock };
+      const created = sim.state.world.assemblies[sim.state.world.assemblies.length - 1];
+      const label = created?.function === 'unclassified' ? 'a new construction' : `a ${created.function === 'workbench' ? 'workbench' : created.function === 'trolleyJack' ? 'trolley jack' : 'generator frame'}`;
+      p.said = { text: `Connected ${pieces.length} parts into ${label}.`, at: sim.state.clock };
     },
   };
 }
