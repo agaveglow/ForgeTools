@@ -70,6 +70,8 @@ export function isBuildAssemblySnapshot(value: unknown): value is BuildAssembly 
       || !finite(component.thing.condition) || component.thing.condition < 0 || component.thing.condition > 1
       || (component.thing.charge !== undefined
         && (!finite(component.thing.charge) || component.thing.charge < 0 || component.thing.charge > 1))
+      || (component.thing.fuel !== undefined
+        && (!finite(component.thing.fuel) || component.thing.fuel < 0 || component.thing.fuel > 1))
       || (component.tilt !== undefined
         && (!Array.isArray(component.tilt) || component.tilt.length !== 2 || !component.tilt.every(finite)))
       || (component.parentId != null && typeof component.parentId !== 'string')
