@@ -22,6 +22,7 @@ export type Control =
   | 'tool2'
   | 'tool3'
   | 'tool4'
+  | 'tool5'
   | 'menu';
 
 /** What each control is called on a touch screen, where there are no keys to show. */
@@ -37,6 +38,7 @@ const TOUCH_LABEL: Partial<Record<Control, string>> = {
   tool2: '2',
   tool3: '3',
   tool4: '4',
+  tool5: '5',
 };
 
 /** How far the thumb-stick has to go before it counts as a flick (for stepping through menus). */
@@ -62,6 +64,7 @@ export const DEFAULT_KEYMAP: Record<Control, string[]> = {
   tool2: ['Digit2'],
   tool3: ['Digit3'],
   tool4: ['Digit4'],
+  tool5: ['Digit5'],
   menu: ['Escape'],
 };
 
