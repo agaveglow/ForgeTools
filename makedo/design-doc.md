@@ -2,6 +2,9 @@
 
 Dec 6, 2026 · @raz
 
+> **Historical design reference — not the current rules authority.** This document contains early ideas that were later superseded. The definitive economy has **no money**: no currency, prices, fixed item values, balances, wages, rent, taxes, scrip, tokens or disguised exchange units. Ignore older passages below that describe internal V values, balance meters, prices, wages, profits, scrip, auctions or customers paying. Exchange is contextual and negotiated through physical goods, services, favours and status. The current rules are in `CLAUDE.md` and `docs/living-world-systems.md`; implementation boundaries are in `ARCHITECTURE.md`.
+
+
 ## Overview
 
 A shared-world life simulation and settlement city builder with business and hands-on engineering at its heart. Players enter a near-future, Yorkshire-inspired region as a war winds down. They begin with modest personal space and resources, then work together to establish, build and manage persistent settlements. Players can use structured construction for reliable buildings or custom freeform tools for improvised creations; both become functional parts of the same world. The world is generated from a seed and changed by its residents. Its visual direction is minimalist, mobile-first 3D pixel art with a quiet, Sable-inspired atmosphere.
