@@ -93,7 +93,7 @@ export class InspectView {
     const tmp = new THREE.Vector3();
     let best = 0;
     let bestD = Infinity;
-    AREA_ORDER.forEach((a, i) => {
+    if (v) AREA_ORDER.forEach((a, i) => {
       toWorld(v, areaView(v, a).at, tmp);
       const d = Math.hypot(tmp.x - p.x, tmp.z - p.z);
       if (d < bestD) {
@@ -218,7 +218,7 @@ export class InspectView {
     const at = new THREE.Vector3(
       assembly.x + local.x * c + local.z * s,
       assembly.y + local.y + 0.35,
-      assembly.z - local.x * s + local.z,
+      assembly.z - local.x * s + local.z * c,
     );
     const yaw = assembly.rot + local.rot + this.orbitYaw;
     const pitch = Math.max(-0.2, Math.min(1.4, 0.28 + this.orbitPitch));
