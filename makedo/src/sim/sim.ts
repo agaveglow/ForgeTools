@@ -238,7 +238,7 @@ export class Sim {
     if (Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4) throw new Error('Move closer to the loose part');
     let number = 1;
     while (assembly.components.some((component) => component.id === `${assembly.id}-part-${number}`)) number++;
-    const changed = addPieceToAssembly(
+    let changed = addPieceToAssembly(
       assembly,
       { ...piece, y: piece.y ?? this.groundY(piece.x, piece.z) },
       `${assembly.id}-part-${number}`,
