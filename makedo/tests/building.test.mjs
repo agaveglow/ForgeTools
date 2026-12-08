@@ -14,6 +14,7 @@ import {
   assessGenerator,
   nextAssemblySequence,
   nearestAssemblyComponent,
+  repairAssemblyComponent,
 } from '../src/sim/building.ts';
 
 function piece(id, x, z, rot = 0, y = 0) {
@@ -460,6 +461,22 @@ test('section transform resolution rejects a missing ancestor instead of flatten
     { id: 'child', parentId: 'missing', name: 'Child', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
   ];
   assert.throws(() => sectionAssemblyPosition(assembly, 'child'), /missing parent/);
+});
+
+test('repairing a fitted component restores condition without changing its connections', () => {
+  const assembly = connectedAssembly('repair-part', [
+    { ...piece('frame', 0, 0), thing: { def: 'scrapBundle', condition: 0.4 } },
+    piece('support', 1, 0),
+  ]);
+  const repaired = repairAssemblyComponent(assembly, assembly.components[0].id, 0.25);
+  assert.equal(repaired.components[0].thing.condition, 0.65);
+  assert.deepEqual(repaired.connections, assembly.connections);
+  assert.equal(repaired.rev, assembly.rev + 1);
+  const toppedUp = repairAssemblyComponent(repaired, assembly.components[0].id, 1);
+  assert.equal(toppedUp.components[0].thing.condition, 1);
+  assert.throws(() => repairAssemblyComponent(toppedUp, assembly.components[0].id), /good condition/);
+  assert.throws(() => repairAssemblyComponent(assembly, assembly.components[0].id, 0), /positive finite/);
+  assert.throws(() => repairAssemblyComponent(assembly, 'missing'), /belong/);
 });
 
 test('section creation rejects non-finite transforms and clamps its starting condition', async () => {
