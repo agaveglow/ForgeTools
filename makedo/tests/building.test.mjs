@@ -8,6 +8,7 @@ import {
   connectedGroups,
   disconnectComponents,
   removeComponentFromAssembly,
+  nearbyPieceCluster,
   nextAssemblySequence,
 } from '../src/sim/building.ts';
 
@@ -150,4 +151,23 @@ test('nextAssemblySequence never reuses an id already present in a saved world',
   assert.equal(nextAssemblySequence(assemblies, 1), 4);
   assert.equal(nextAssemblySequence(assemblies, 8), 8);
   assert.equal(nextAssemblySequence([], 0), 1);
+});
+
+test('nearbyPieceCluster selects only settled pieces physically connected to the nearest cluster', () => {
+  const pieces = [
+    piece('a', 0, 0),
+    piece('b', 1, 0),
+    piece('c', 2, 0),
+    piece('unrelated', 0, 1.7),
+    { ...piece('moving', 0.5, 0), vel: [1, 0, 0] },
+  ];
+  assert.deepEqual(
+    nearbyPieceCluster(pieces, 0, 0, 1.8, 1.1, 6).map((part) => part.id),
+    ['a', 'b', 'c'],
+  );
+});
+
+test('nearbyPieceCluster honours its maximum component count', () => {
+  const pieces = [0, 0.5, 1, 1.5, 2, 2.5, 3].map((x, i) => piece(String(i), x, 0));
+  assert.equal(nearbyPieceCluster(pieces, 0, 0, 2, 1, 4).length, 4);
 });
