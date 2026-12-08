@@ -10,6 +10,7 @@ import { frameDef, rigStats } from './rig';
 import type { Sim } from './sim';
 import type { CarriedItem, Fixed, PartRef, Vehicle } from './types';
 import { componentWorldPosition, nearbyPieceCluster, sectionAssemblyPosition } from './building';
+import { distanceToBox, vehicleBox } from './collision';
 
 export interface ToolTarget {
   /** Identifies the job, so progress resets if you turn to something else. */
@@ -47,6 +48,8 @@ export function findToolTarget(sim: Sim): ToolTarget | undefined {
       return salvageTarget(sim);
     case 'grab':
       return grabTarget(sim);
+    case 'siphon':
+      return siphonTarget(sim);
     case 'bolt':
       return boltTarget(sim);
     case 'weld':
@@ -717,6 +720,46 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
   const build = assemblyCandidate(sim, 'weld');
   if (build) all.push(build);
   return choose(all, p);
+}
+
+/** Recover fuel from the nearest wreck into an empty or partly filled can. */
+function siphonTarget(sim: Sim): ToolTarget | undefined {
+  const p = sim.me;
+  const wreck = sim.state.world.vehicles
+    .filter((vehicle) => vehicle.wreck)
+    .map((vehicle) => ({ vehicle, distance: distanceToBox(p.x, p.z, vehicleBox(vehicle)) }))
+    .filter((entry) => entry.distance <= REACH)
+    .sort((a, b) => a.distance - b.distance || a.vehicle.id.localeCompare(b.vehicle.id))[0];
+  if (!wreck) return undefined;
+  const can = (p.hands?.def === 'fuelCan' && (p.hands.fuel ?? 1) < 1)
+    ? p.hands
+    : p.bag.find((item) => item.def === 'fuelCan' && (item.fuel ?? 1) < 1);
+  const blocked = !sim.carrying('siphonHose')
+    ? 'needs a siphon hose'
+    : !can ? 'needs an empty or partly filled fuel can'
+      : wreck.vehicle.fuel <= 0 ? 'this wreck has no recoverable fuel' : undefined;
+  const dx = wreck.vehicle.x - p.x;
+  const dz = wreck.vehicle.z - p.z;
+  const centreDistance = Math.hypot(dx, dz) || 1;
+  const x = p.x + (dx / centreDistance) * wreck.distance;
+  const z = p.z + (dz / centreDistance) * wreck.distance;
+  return {
+    key: `siphon:${wreck.vehicle.id}`,
+    text: `Siphon fuel from ${wreck.vehicle.name}`,
+    seconds: 4,
+    blocked,
+    x,
+    z,
+    order: -1,
+    run: () => {
+      const transfer = sim.siphonFuelFromWreck(wreck.vehicle.id, 0.25, p.id);
+      const remaining = can ? (can.fuel ?? 1) + transfer.transferred : transfer.transferred;
+      p.said = {
+        text: `Recovered ${transfer.transferred.toFixed(2)} can of fuel. Container now holds ${remaining.toFixed(2)}.`,
+        at: sim.state.clock,
+      };
+    },
+  };
 }
 
 // ── Grab ────────────────────────────────────────────────────
