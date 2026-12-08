@@ -482,6 +482,25 @@ function clampCondition(value: number | undefined): number {
     : 1;
 }
 
+/** Repair structural condition on one inspectable section. */
+export function repairBuildSection(
+  assembly: BuildAssembly,
+  sectionId: string,
+  amount = 0.25,
+): BuildAssembly {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Repair amount must be a positive finite number');
+  const section = (assembly.sections ?? []).find((entry) => entry.id === sectionId);
+  if (!section) throw new Error('Section must belong to this assembly');
+  if (clampCondition(section.condition) >= 1) throw new Error('That section is already in good condition');
+  return {
+    ...assembly,
+    sections: (assembly.sections ?? []).map((entry) => entry.id === sectionId
+      ? { ...entry, condition: Math.min(1, clampCondition(entry.condition) + amount) }
+      : entry),
+    rev: assembly.rev + 1,
+  };
+}
+
 /** Move a component under a section without changing its world-space placement. */
 export function moveComponentToSection(
   assembly: BuildAssembly,
