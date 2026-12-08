@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { AREA_NAMES, AREA_ORDER, CHECKS, areaChecks, areaView, missingTool } from '../sim/inspect';
 import { carryDef } from '../sim/data/items';
 import { MODULES } from '../sim/data/modules';
-import { assessGenerator, componentAssemblyPosition, sectionAssemblyPosition } from '../sim/building';
+import { assessGenerator, componentAssemblyPosition, effectiveSectionCondition, sectionAssemblyPosition } from '../sim/building';
 import { Sim, called } from '../sim/sim';
 import type { BuildAssembly, NoteEntry, Vehicle } from '../sim/types';
 import { PALETTE } from './palette';
@@ -294,7 +294,7 @@ export class InspectView {
     const sections = selectedComponent ? [] : (assembly.sections ?? []).filter((section) => section.parentId === selectedId);
     const components = selectedComponent ? [] : assembly.components.filter((part) => (part.parentId ?? null) === selectedId);
     const sectionRows = sections.map((section) => {
-      const condition = Math.round(Math.max(0, Math.min(1, section.condition)) * 100);
+      const condition = Math.round(effectiveSectionCondition(assembly, section.id) * 100);
       return `<li data-section="${this.escapeHtml(section.id)}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
     }).join('');
     const canModify = assembly.owner === this.sim.player().id;
@@ -304,7 +304,7 @@ export class InspectView {
       const action = canModify
         ? `<button class="component-remove" data-remove="${this.escapeHtml(part.id)}">Remove</button>`
         : '';
-      return `<li data-component="${this.escapeHtml(part.id)}" class="${this.selectedComponentId === part.id ? 'sel' : ''}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
+      return `<li data-component="${this.escapeHtml(part.id)}" class="${this.selectedComponentId === part.id ? 'sel' : ''}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word} · ${Math.round(condition * 100)}%</span>${action}</div></li>`;
     }).join('');
     const back = selected || selectedComponent ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
     const connectionRows = !selectedId && !selectedComponent ? assembly.connections.map((joint) => {
