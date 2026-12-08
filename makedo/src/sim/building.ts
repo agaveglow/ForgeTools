@@ -417,6 +417,26 @@ export function addBuildSection(
   };
 }
 
+/** Repair one fitted component while preserving its identity and connections. */
+export function repairAssemblyComponent(
+  assembly: BuildAssembly,
+  componentId: string,
+  amount = 0.25,
+): BuildAssembly {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Repair amount must be a positive finite number');
+  const component = assembly.components.find((part) => part.id === componentId);
+  if (!component) throw new Error('Component must belong to this assembly');
+  const condition = clampCondition(component.thing.condition);
+  if (condition >= 1) throw new Error('That component is already in good condition');
+  return {
+    ...assembly,
+    components: assembly.components.map((part) => part.id === componentId
+      ? { ...part, thing: { ...part.thing, condition: Math.min(1, condition + amount) } }
+      : part),
+    rev: assembly.rev + 1,
+  };
+}
+
 /** Update a section's own physical condition (0 failed, 1 healthy). */
 export function setBuildSectionCondition(
   assembly: BuildAssembly,
