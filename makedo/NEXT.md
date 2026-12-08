@@ -24,7 +24,7 @@ The first architecture/quality groundwork is now committed:
 - `CLAUDE.md` has been aligned with the current game direction. It explicitly removes the old currency/scrip/value-based trade model and makes the no-money economy authoritative.
 - Removed legacy fixed `value` fields from item, part and vehicle-module schemas and base/example content. Carryable items now expose only gameplay properties such as kind, name, weight and notes; no hidden barter conversion remains.
 
-These are guardrails, not proof that the underlying systems are complete. The latest feature-branch run passed dependency installation, TypeScript checking, all 39 unit tests and the production build. Device persistence, responsive layouts and hands-on construction still need real-browser and phone QA.
+These are guardrails, not proof that the underlying systems are complete. The latest feature-branch run passed dependency installation, TypeScript checking, all 39 unit tests and the production build. Device persistence, responsive layouts and hands-on construction still need real-browser and phone QA. Invalid saved construction data is rejected without silently overwriting the previous snapshot; a fresh session starts with autosave blocked until the player explicitly saves.
 
 ## Persistence milestone — implemented, awaiting device QA
 
