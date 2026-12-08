@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { AREA_NAMES, AREA_ORDER, CHECKS, areaChecks, areaView, missingTool } from '../sim/inspect';
 import { carryDef } from '../sim/data/items';
 import { MODULES } from '../sim/data/modules';
-import { assessGenerator, sectionAssemblyPosition } from '../sim/building';
+import { assessGenerator, componentAssemblyPosition, sectionAssemblyPosition } from '../sim/building';
 import { Sim, called } from '../sim/sim';
 import type { BuildAssembly, NoteEntry, Vehicle } from '../sim/types';
 import { PALETTE } from './palette';
@@ -29,6 +29,7 @@ export class InspectView {
   vehicleId?: string;
   assemblyId?: string;
   private sectionStack: string[] = [];
+  private selectedComponentId?: string;
   private areaIdx = 0;
   private checkIdx = 0;
   /** A message for a check that couldn't be done (missing tool). */
@@ -57,10 +58,11 @@ export class InspectView {
       const arrow = t.closest('[data-step]') as HTMLElement | null;
       const row = t.closest('[data-i]') as HTMLElement | null;
       const section = t.closest('[data-section]') as HTMLElement | null;
+      const component = t.closest('[data-component]') as HTMLElement | null;
       const back = t.closest('[data-back]') as HTMLElement | null;
       const remove = t.closest('[data-remove]') as HTMLElement | null;
       const disconnect = t.closest('[data-disconnect]') as HTMLElement | null;
-      if (!arrow && !row && !section && !back && !remove && !disconnect) return;
+      if (!arrow && !row && !section && !component && !back && !remove && !disconnect) return;
       e.preventDefault();
       e.stopPropagation();
       if (remove && this.assemblyId) {
@@ -70,6 +72,7 @@ export class InspectView {
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not remove that component.';
         }
+        this.selectedComponentId = undefined;
         this.lastHtml = '';
       } else if (disconnect && this.assemblyId) {
         try {
@@ -78,10 +81,17 @@ export class InspectView {
         } catch (error) {
           this.message = error instanceof Error ? error.message : 'Could not undo that connection.';
         }
+        this.selectedComponentId = undefined;
         this.lastHtml = '';
-      } else if (section) this.sectionStack.push(section.dataset.section!);
-      else if (back) this.sectionStack.pop();
-      else if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
+      } else if (section) {
+        this.selectedComponentId = undefined;
+        this.sectionStack.push(section.dataset.section!);
+      } else if (component) {
+        this.selectedComponentId = component.dataset.component;
+      } else if (back) {
+        if (this.selectedComponentId) this.selectedComponentId = undefined;
+        else this.sectionStack.pop();
+      } else if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
       else if (row) {
         this.checkIdx = Number(row.dataset.i);
         this.control({ area: 0, check: 0, use: true });
@@ -126,6 +136,7 @@ export class InspectView {
     this.vehicleId = v?.id;
     this.assemblyId = assembly?.id;
     this.sectionStack = [];
+    this.selectedComponentId = undefined;
     this.areaIdx = best;
     this.resetOrbit();
     this.checkIdx = 0;
@@ -141,6 +152,7 @@ export class InspectView {
     this.vehicleId = undefined;
     this.assemblyId = undefined;
     this.sectionStack = [];
+    this.selectedComponentId = undefined;
     this.marker.visible = false;
     this.panel.classList.add('hidden');
     this.lastHtml = '';
@@ -232,9 +244,13 @@ export class InspectView {
       this.sectionStack = [];
     }
     const selectedId = this.sectionStack[this.sectionStack.length - 1];
-    const local = selectedId
-      ? sectionAssemblyPosition(assembly, selectedId)
-      : { x: 0, y: 0, z: 0, rot: 0 };
+    const selectedComponent = assembly.components.find((part) => part.id === this.selectedComponentId);
+    if (this.selectedComponentId && !selectedComponent) this.selectedComponentId = undefined;
+    const local = selectedComponent
+      ? componentAssemblyPosition(assembly, selectedComponent)
+      : selectedId
+        ? sectionAssemblyPosition(assembly, selectedId)
+        : { x: 0, y: 0, z: 0, rot: 0 };
     const c = Math.cos(assembly.rot);
     const s = Math.sin(assembly.rot);
     const at = new THREE.Vector3(
@@ -258,7 +274,7 @@ export class InspectView {
     this.marker.visible = true;
     this.marker.position.copy(at);
     this.marker.rotation.y = assembly.rot + local.rot;
-    this.marker.scale.setScalar(selectedId ? 0.9 : 1.35);
+    this.marker.scale.setScalar(selectedComponent ? 0.48 : selectedId ? 0.9 : 1.35);
     const html = this.assemblyPanelHtml(assembly);
     if (html !== this.lastHtml) {
       this.panel.innerHTML = html;
@@ -271,12 +287,15 @@ export class InspectView {
   private assemblyPanelHtml(assembly: BuildAssembly) {
     const selectedId = this.sectionStack[this.sectionStack.length - 1] ?? null;
     const selected = (assembly.sections ?? []).find((section) => section.id === selectedId);
-    const parentName = selected?.name ?? 'Construction';
-    const sections = (assembly.sections ?? []).filter((section) => section.parentId === selectedId);
-    const components = assembly.components.filter((part) => (part.parentId ?? null) === selectedId);
+    const selectedComponent = assembly.components.find((part) => part.id === this.selectedComponentId);
+    const parentName = selectedComponent
+      ? carryDef(selectedComponent.thing.def).name
+      : selected?.name ?? 'Construction';
+    const sections = selectedComponent ? [] : (assembly.sections ?? []).filter((section) => section.parentId === selectedId);
+    const components = selectedComponent ? [] : assembly.components.filter((part) => (part.parentId ?? null) === selectedId);
     const sectionRows = sections.map((section) => {
       const condition = Math.round(Math.max(0, Math.min(1, section.condition)) * 100);
-      return `<li data-section="${section.id}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
+      return `<li data-section="${this.escapeHtml(section.id)}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
     }).join('');
     const canModify = assembly.owner === this.sim.player().id;
     const componentRows = components.map((part) => {
@@ -285,10 +304,10 @@ export class InspectView {
       const action = canModify
         ? `<button class="component-remove" data-remove="${this.escapeHtml(part.id)}">Remove</button>`
         : '';
-      return `<li><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
+      return `<li data-component="${this.escapeHtml(part.id)}" class="${this.selectedComponentId === part.id ? 'sel' : ''}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span>${action}</div></li>`;
     }).join('');
-    const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
-    const connectionRows = !selectedId ? assembly.connections.map((joint) => {
+    const back = selected || selectedComponent ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
+    const connectionRows = !selectedId && !selectedComponent ? assembly.connections.map((joint) => {
       const a = assembly.components.find((part) => part.id === joint.a);
       const b = assembly.components.find((part) => part.id === joint.b);
       const aName = a ? carryDef(a.thing.def).name : 'Missing part';
@@ -302,7 +321,7 @@ export class InspectView {
     const connectionPanel = connectionRows
       ? `<div class="assembly-connections"><b>Connections</b><ul>${connectionRows}</ul></div>`
       : '';
-    const generator = assembly.function === 'generator' && !selectedId
+    const generator = assembly.function === 'generator' && !selectedId && !selectedComponent
       ? assessGenerator(assembly, MODULES)
       : undefined;
     const generatorStatus = generator ? ({
@@ -322,14 +341,29 @@ export class InspectView {
       ${generator.reasons.length ? `<div class="assembly-reasons">${generator.reasons.map((reason) => this.escapeHtml(reason)).join(' · ')}</div>` : ''}
       <div class="assembly-note">Structural check only. Fuel supply, wiring and operating load are not yet tested.</div>
     </div>` : '';
+    const componentDetail = selectedComponent ? (() => {
+      const condition = typeof selectedComponent.thing.condition === 'number' ? selectedComponent.thing.condition : 1;
+      const pose = componentAssemblyPosition(assembly, selectedComponent);
+      return `<div class="component-detail">
+        <b>Component inspection</b>
+        <div class="assembly-check-grid">
+          <span>Condition</span><b>${Math.round(condition * 100)}%</b>
+          <span>Position in assembly</span><b>${pose.x.toFixed(2)}, ${pose.y.toFixed(2)}, ${pose.z.toFixed(2)} m</b>
+          <span>Connections</span><b>${assembly.connections.filter((joint) => joint.a === selectedComponent.id || joint.b === selectedComponent.id).length}</b>
+        </div>
+        <div class="assembly-note">Closer component-level inspection. Repair and replacement actions will be added as their simulation rules are implemented.</div>
+        ${canModify ? `<button class="component-remove" data-remove="${this.escapeHtml(selectedComponent.id)}">Remove component</button>` : ''}
+      </div>`;
+    })() : '';
     return `<div class="title">Inspecting construction</div>
       <h2>${back} ${this.escapeHtml(parentName)}</h2>
       ${generatorSummary}
-      <ul>${sectionRows}${componentRows || (!sections.length ? '<li class="off">No components in this section</li>' : '')}</ul>
+      ${componentDetail}
+      <ul>${sectionRows}${componentRows || (!sections.length && !selectedComponent ? '<li class="off">No components in this section</li>' : '')}</ul>
       ${connectionPanel}
       ${this.message ? `<div class="msg">${this.escapeHtml(this.message)}</div>` : ''}
-      <div class="keys touch-help">Tap a section to look inside &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
-      <div class="keys key-help">Select a section to look inside &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
+      <div class="keys touch-help">Tap a section or component to inspect it &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
+      <div class="keys key-help">Select a section or component to inspect it &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
   }
 
   private escapeHtml(value: string): string {
