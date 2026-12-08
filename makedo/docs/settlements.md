@@ -176,7 +176,7 @@ Do not simulate electrical current or fluid dynamics at component-level physics 
 
 Residents should have simple needs and useful roles, not expensive full-life simulation from day one.
 
-Initial needs can include housing, food, water, safety, work and access to services. Their arrival and retention should depend on whether the settlement can support them. NPCs can fill essential gaps, while player-run businesses can offer better price, quality or specialisation.
+Initial needs can include housing, food, water, safety, work and access to services. Their arrival and retention should depend on whether the settlement can support them. NPCs can fill essential gaps, while player-run businesses can offer more reliable service, better quality or specialisation.
 
 ### Businesses and economy
 
@@ -370,7 +370,7 @@ A resident may have:
 - needs such as food, water, shelter, warmth, safety, healthcare and social contact;
 - current activity, destination and schedule;
 - preferences, trust, reputation and personal history;
-- goods or wages they can contribute to local demand.
+- goods or reciprocal contributions they can make to local demand.
 
 Households create demand for housing, food, utilities, repairs and services. Residents arrive when the settlement offers suitable housing, essential supplies, safety and work. They may leave when conditions remain poor, but avoid arbitrary instant population swings. Show why residents arrive, stay, struggle or leave.
 
@@ -425,9 +425,9 @@ Track generation, demand, storage, network capacity, fuel and faults. Players ca
 
 Roads, paths, bridges, rail remnants, docks, depots and loading areas shape the settlement economy. Infrastructure has condition, capacity, access and maintenance requirements.
 
-A damaged bridge can isolate a farm. A repaired road can make deliveries cheaper and bring new NPC customers. A restored rail siding or dock can unlock bulk trade. Vehicle size, weight, traction and cargo affect which routes are practical.
+A damaged bridge can isolate a farm. A repaired road can make deliveries easier and bring new NPC customers. A restored rail siding or dock can unlock bulk trade. Vehicle size, weight, traction and cargo affect which routes are practical.
 
-Public works are multi-stage projects: survey, source materials, prepare the site, build/repair, inspect and maintain. Players can contribute labour, materials, vehicles, specialist equipment or funding/trade goods.
+Public works are multi-stage projects: survey, source materials, prepare the site, build/repair, inspect and maintain. Players can contribute labour, materials, vehicles, specialist equipment or supplies.
 
 ### 11.7 Businesses, jobs and local markets
 
