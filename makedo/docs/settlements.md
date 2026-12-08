@@ -74,7 +74,7 @@ Land is divided into parcels, but not every parcel needs a visible fence. A parc
 - rights holder: settlement, player, group or business;
 - permitted use (residential, commercial, industrial, agricultural, public or unrestricted);
 - access policy and build permissions;
-- optional lease, upkeep or contribution rules.
+- optional lease, upkeep or contribution obligations paid through agreed goods, labour, services or community work; never currency.
 
 A parcel is a rights and planning boundary, not necessarily a physical object. Roads, paths, squares, riverbanks and other public spaces can be settlement-owned shared land.
 
@@ -433,13 +433,13 @@ Public works are multi-stage projects: survey, source materials, prepare the sit
 
 Businesses have premises, operators, staff, stock, inputs, outputs, service quality, operating hours, reputation and costs. They can be player-owned, group-operated or NPC-run.
 
-Local demand comes from residents, businesses, projects, travellers and regional trade. Supply depends on production, imports, storage and transport. Prices and trade values respond to scarcity, distance, quality and reliability rather than a single global price list.
+Local demand comes from residents, businesses, projects, travellers and regional exchange. Supply depends on production, incoming goods, storage and transport. There are no prices or trade values expressed in money. People assess offers through usefulness, scarcity, quality, distance, effort, urgency and trust; exchanges can be negotiated as item-for-item, service-for-item, service-for-service or a recorded favour.
 
 Businesses can:
-- post jobs and hire players or NPCs;
-- request materials and components;
-- accept repair, production and delivery contracts;
-- set opening hours and stock policies;
+- post work opportunities and recruit players or NPCs;
+- request materials and components in exchange for specified goods, services or favours;
+- accept repair, production and delivery agreements;
+- set opening hours and exchange policies;
 - specialise, cooperate or compete;
 - expand, relocate, change operator or close.
 
@@ -489,4 +489,16 @@ Avoid simulating every NPC and machine at full frame rate. Update only affected 
 A small settlement grows around a repaired generator and a workshop. More residents arrive, increasing food and water demand. A nearby farm expands, but its delivery truck cannot cross a damaged bridge. A builder organises a bridge repair project; a mechanic restores the truck; a manufacturer supplies brackets; a farmer provides food for the workers. Once the bridge opens, the market receives more goods, the shop extends its hours and another household moves in.
 
 No single scripted quest needs to dictate this sequence. The connected systems create the problem and the opportunity.
+
+
+ 
+## 12. Settlement exchange without money
+
+Settlements do not use currency. Residents and businesses exchange physical goods, resources, labour, services, favours and access. Community contributions are made in materials, time, skills, equipment or supplies. There are no taxes, monetary rent, rates, cash wages or settlement treasury balance.
+
+A settlement's stores track actual quantities and condition: food, fuel, building materials, spare parts, tools, medical supplies and other useful goods. Community stewards can coordinate contributions and allocations, but must not create a token or scrip system. A public project might request timber, steel brackets, a mechanic's time and a vehicle to haul stone. Contributors gain reputation, relationships, access or reciprocal help rather than money.
+
+NPC households have needs and exchange preferences, not wallets. Businesses track inventory, production capacity, work commitments, suppliers, customers and reputation—not cash flow or profit. A shop is a place where goods are exchanged and sourced, with stock and local demand shaping what it can offer.
+
+Plots and facilities may have stewardship and contribution expectations, but never monetary rent. Access can be earned through membership, work, trust, shared responsibility or an agreed favour. Keep all terms visible and allow community rules to be negotiated.
 
