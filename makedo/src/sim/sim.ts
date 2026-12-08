@@ -250,6 +250,26 @@ export class Sim {
     return changed;
   }
 
+  /**
+   * Return a construction component to the loose world without throwing it away from its
+   * original position or orientation. This keeps stacked and carefully aligned builds intact.
+   */
+  restoreAssemblyComponent(assembly: BuildAssembly, component: BuildAssembly['components'][number]) {
+    const pose = componentWorldPosition(assembly, component);
+    const id = this.dropCount++;
+    const ground = this.groundY(pose.x, pose.z);
+    const piece: Piece = {
+      id: `piece-${id}`,
+      thing: component.thing,
+      x: pose.x,
+      z: pose.z,
+      rot: pose.rot,
+      ...(pose.y > ground + 0.02 ? { y: pose.y } : {}),
+      ...(pose.tilt ? { tilt: pose.tilt } : {}),
+    };
+    this.state.world.pieces.push(piece);
+  }
+
   /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
   disconnectAssemblyConnection(assemblyId: string, connectionId: string) {
     const world = this.state.world;
@@ -268,8 +288,7 @@ export class Sim {
     const split: BuildAssembly[] = [];
     groups.forEach((components, index) => {
       if (components.length === 1) {
-        const at = componentWorldPosition(changed, components[0]);
-        this.dropNear(components[0].thing, at, 0.2, 0.35);
+        this.restoreAssemblyComponent(changed, components[0]);
         return;
       }
       const componentIds = new Set(components.map((part) => part.id));
