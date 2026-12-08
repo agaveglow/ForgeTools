@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isBuildAssemblySnapshot } from '../src/sim/save.ts';
+import { isBuildAssemblySnapshot, validateSavedAssemblies } from '../src/sim/save.ts';
 import {
   addPieceToAssembly,
   assemblyFromPieces,
@@ -341,6 +341,16 @@ test('saved construction validation accepts valid and legacy flat assemblies', (
   const legacy = { ...assembly };
   delete legacy.sections;
   assert.equal(isBuildAssemblySnapshot(legacy), true);
+});
+
+test('saved construction collection validation rejects duplicate assembly ids', () => {
+  const assembly = connectedAssembly('save-duplicate', [piece('a', 0, 0), piece('b', 1, 0)]);
+  assert.equal(validateSavedAssemblies([assembly]), true);
+  assert.equal(validateSavedAssemblies([{ ...assembly, sections: undefined }]), true);
+  assert.equal(validateSavedAssemblies([assembly, { ...assembly }]), false);
+  assert.equal(validateSavedAssemblies([assembly, { ...assembly, id: 'another-id' }]), true);
+  assert.equal(validateSavedAssemblies([assembly, { ...assembly, components: [{ ...assembly.components[0], parentId: 'missing' }] }]), false);
+  assert.equal(validateSavedAssemblies({ not: 'an array' }), false);
 });
 
 test('saved construction validation rejects dangling references and cyclic section trees', () => {
