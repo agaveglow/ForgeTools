@@ -90,6 +90,10 @@ test('disconnectComponents removes only the selected link and preserves componen
   assert.equal(disconnected.components.length, 3);
   assert.equal(disconnected.rev, connected.rev + 1);
   assert.equal(disconnectComponents(disconnected, 'missing'), disconnected);
+  const welded = connectComponents(assembly, 'build-disconnect-part-1', 'build-disconnect-part-2', 'weld');
+  const cut = disconnectComponents(welded, welded.connections[0].id);
+  assert.equal(cut.connections.length, 0);
+  assert.equal(cut.components.length, assembly.components.length);
 });
 
 test('addPieceToAssembly preserves the new piece world transform and links it to the chosen component', () => {
