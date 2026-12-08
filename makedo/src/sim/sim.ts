@@ -164,7 +164,7 @@ export class Sim {
       seed: world.seed,
       packs,
       clock,
-      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots, assemblies: world.assemblies },
+      changed: { vehicles: world.vehicles, pieces: world.pieces, heaps: world.heaps, stations: world.stations, plots: world.plots, assemblies: world.assemblies, nextAssemblyId: world.nextAssemblyId },
       players: this.state.players.map(({ id, x, z, rot, inVehicle, bag, hands, tool, notebook }) => ({ id, x, z, rot, inVehicle, bag, hands, tool, notebook })),
       tow: tow && { towing: tow.towing, towed: tow.towed, length: tow.length },
       nextPiece: this.dropCount,
@@ -196,7 +196,8 @@ export class Sim {
       ...piece,
       y: piece.y ?? this.groundY(piece.x, piece.z),
     }));
-    const id = `assembly-${world.seed}-${world.assemblies.length + 1}`;
+    const id = `assembly-${world.seed}-${world.nextAssemblyId}`;
+    world.nextAssemblyId++;
     let assembly = assemblyFromPieces(id, this.me.id, grounded);
     for (let i = 1; i < assembly.components.length; i++) {
       assembly = connectComponents(
