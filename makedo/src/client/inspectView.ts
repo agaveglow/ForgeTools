@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { AREA_NAMES, AREA_ORDER, CHECKS, areaChecks, areaView, missingTool } from '../sim/inspect';
 import { carryDef } from '../sim/data/items';
-import { sectionAssemblyPosition } from '../sim/building';
+import { MODULES } from '../sim/data/modules';
+import { assessGenerator, sectionAssemblyPosition } from '../sim/building';
 import { Sim, called } from '../sim/sim';
 import type { BuildAssembly, NoteEntry, Vehicle } from '../sim/types';
 import { PALETTE } from './palette';
@@ -265,8 +266,29 @@ export class InspectView {
       return `<li class="off"><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span></div></li>`;
     }).join('');
     const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
+    const generator = assembly.function === 'generator' && !selectedId
+      ? assessGenerator(assembly, MODULES)
+      : undefined;
+    const generatorStatus = generator ? ({
+      incomplete: 'Incomplete',
+      disconnected: 'Disconnected',
+      damaged: 'Severely damaged',
+      degraded: 'Needs repair',
+      ready: 'Mechanically assembled',
+    } as const)[generator.status] : '';
+    const generatorSummary = generator ? `<div class="assembly-check">
+      <div><b>Generator structure: ${generatorStatus}</b></div>
+      <div class="assembly-check-grid">
+        <span>Engine</span><b>${Math.round(generator.engineCondition * 100)}%</b>
+        <span>Alternator</span><b>${Math.round(generator.alternatorCondition * 100)}%</b>
+        <span>Mounting frame</span><b>${Math.round(generator.mountingCondition * 100)}%</b>
+      </div>
+      ${generator.reasons.length ? `<div class="assembly-reasons">${generator.reasons.map((reason) => this.escapeHtml(reason)).join(' · ')}</div>` : ''}
+      <div class="assembly-note">Structural check only. Fuel supply, wiring and operating load are not yet tested.</div>
+    </div>` : '';
     return `<div class="title">Inspecting construction</div>
       <h2>${back} ${this.escapeHtml(parentName)}</h2>
+      ${generatorSummary}
       <ul>${sectionRows}${componentRows || (!sections.length ? '<li class="off">No components in this section</li>' : '')}</ul>
       <div class="keys touch-help">Tap a section to look inside &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
       <div class="keys key-help">Select a section to look inside &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
