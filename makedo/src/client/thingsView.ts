@@ -147,6 +147,7 @@ function lowestCorner(o: THREE.Object3D): number {
 
 export class ThingsView {
   private pieces = new Map<string, THREE.Object3D>();
+  private assemblies = new Map<string, { rev: number; obj: THREE.Group }>();
   private heaps = new Map<string, { left: number; obj: THREE.Object3D }>();
   private handsObj?: THREE.Object3D;
   private handsThing?: CarriedItem;
@@ -177,6 +178,33 @@ export class ThingsView {
       if (live.has(id)) continue;
       this.scene.remove(o);
       this.pieces.delete(id);
+    }
+
+    // Player-built assemblies are composed from the same loose-piece models. Rebuild only
+    // when the simulation increments the assembly revision.
+    const liveAssemblies = new Set<string>();
+    for (const assembly of world.assemblies) {
+      liveAssemblies.add(assembly.id);
+      const current = this.assemblies.get(assembly.id);
+      if (current?.rev === assembly.rev) continue;
+      if (current) this.scene.remove(current.obj);
+      const root = new THREE.Group();
+      root.position.set(assembly.x, assembly.y, assembly.z);
+      root.rotation.y = assembly.rot;
+      for (const component of assembly.components) {
+        const object = look(thingObject(component.thing));
+        object.rotation.order = 'YXZ';
+        object.rotation.y = component.rot;
+        object.position.set(component.x, component.y + lowestCorner(object), component.z);
+        root.add(object);
+      }
+      this.scene.add(root);
+      this.assemblies.set(assembly.id, { rev: assembly.rev, obj: root });
+    }
+    for (const [id, current] of this.assemblies) {
+      if (liveAssemblies.has(id)) continue;
+      this.scene.remove(current.obj);
+      this.assemblies.delete(id);
     }
 
     for (const h of world.heaps) {
