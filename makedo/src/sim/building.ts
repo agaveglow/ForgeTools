@@ -1,6 +1,7 @@
 // Pure building helpers. These operate on simulation data only; no Three.js or DOM.
 // Keeping construction rules here makes them deterministic for multiplayer and save/load.
 
+import { MODULES } from './data/modules';
 import type { BuildAssembly, BuildComponent, BuildConnection, Piece } from './types';
 
 /** Convert loose pieces into one assembly while preserving their world positions. */
@@ -138,6 +139,55 @@ export function removeComponentFromAssembly(assembly: BuildAssembly, componentId
     function: 'unclassified',
     rev: assembly.rev + 1,
   };
+}
+
+/**
+ * Recognise useful constructions from connected components and their physical arrangement.
+ * This is deliberately tolerant: the player is building from irregular salvaged parts.
+ */
+export function recogniseAssembly(assembly: BuildAssembly): BuildAssembly['function'] {
+  if (connectedGroups(assembly).length !== 1) return 'unclassified';
+  const parts = assembly.components;
+  const timber = parts.filter((part) => part.thing.def === 'timber');
+  const vertical = (part: BuildComponent) => {
+    const tilt = part.tilt ?? [0, 0];
+    return Math.max(Math.abs(Math.sin(tilt[0])), Math.abs(Math.sin(tilt[1]))) > 0.72;
+  };
+  const flat = (part: BuildComponent) => {
+    const tilt = part.tilt ?? [0, 0];
+    return Math.abs(tilt[0]) < 0.35 && Math.abs(tilt[1]) < 0.35;
+  };
+
+  // Workbench: one raised, level timber top supported by two separated upright members.
+  const tops = timber.filter((part) => part.y >= 0.35 && flat(part));
+  for (const top of tops) {
+    const supports = timber.filter((part) =>
+      part.id !== top.id
+      && part.y < top.y - 0.18
+      && vertical(part)
+      && Math.hypot(part.x - top.x, part.z - top.z) <= 0.9);
+    for (let i = 0; i < supports.length; i++) {
+      for (let j = i + 1; j < supports.length; j++) {
+        if (Math.hypot(supports[i].x - supports[j].x, supports[i].z - supports[j].z) >= 0.55) {
+          return 'workbench';
+        }
+      }
+    }
+  }
+
+  // Trolley jack: a wheel/roller base, an upright member and a connected lifting head.
+  const wheels = parts.filter((part) => MODULES[part.thing.def]?.slot === 'wheel');
+  const upright = timber.some((part) => part.y >= 0.12 && vertical(part));
+  const head = parts.some((part) => part.thing.def === 'scrapBundle' && part.y >= 0.35);
+  if (wheels.length >= 1 && upright && head && parts.length >= 3) return 'trolleyJack';
+
+  // Generator: a recovered engine and alternator mounted to a connected timber/scrap base.
+  const engine = parts.some((part) => MODULES[part.thing.def]?.slot === 'engine');
+  const alternator = parts.some((part) => part.thing.def === 'alternator');
+  const base = parts.some((part) => part.thing.def === 'timber' || part.thing.def === 'scrapBundle');
+  if (engine && alternator && base && parts.length >= 3) return 'generator';
+
+  return 'unclassified';
 }
 
 /** Choose a connection id that cannot collide after an earlier link was removed. */
