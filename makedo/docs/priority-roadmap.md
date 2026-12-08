@@ -16,14 +16,14 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Character and controls | Walking, running, inventory, notebook, inspect mode, mobile touch | Implemented first pass |
 | Vehicles | Modular van and wrecks, driving, towing, repair faults | Strong prototype foundation |
 | Salvage and loose objects | Salvage, grab, weld, bolt, stacking and basic physics | Implemented first pass |
-| Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces to nearest component; nested sections; drill-down inspection; safe component removal; bolt undo/splitting; welder-and-scrap component repair; workbench/jack/generator recognition | Hierarchy and first engineering actions implemented; component replacement, operational functions and device QA remain |
+| Freeform construction | Bolt/Weld cluster creation; carry/move; add pieces to nearest component; nested sections; drill-down inspection; safe component removal; compatible in-place replacement; bolt undo and weld cutting; welder-and-scrap component/section repair; workbench/jack/generator recognition | Hierarchy and first engineering actions implemented; operational functions and device QA remain |
 | Crafting, fuel and power | Vehicle refuelling from fuel cans is implemented, including partial-can retention; fuel recovery, storage, generator power and charging remain planned | Partial first slice |
 | NPCs and economy | Mags and Tomasz are present; trade, job and favour systems remain queued | Partial |
 | Saving | IndexedDB world/profile snapshot, startup restore, 30-second autosave, manual save and failure feedback | Implemented; desktop/phone QA outstanding |
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, thirty-nine construction unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, 39 construction tests, 5 fuel-transfer tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes thirty-nine pure construction unit tests and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes 39 construction tests and 5 fuel-transfer tests, and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
