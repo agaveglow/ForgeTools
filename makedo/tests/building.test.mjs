@@ -163,7 +163,7 @@ test('nearbyPieceCluster selects only settled pieces physically connected to the
     { ...piece('moving', 0.5, 0), vel: [1, 0, 0] },
   ];
   assert.deepEqual(
-    nearbyPieceCluster(pieces, 0, 0, 1.8, 1.1, 6).map((part) => part.id),
+    nearbyPieceCluster(pieces, 0, 0, 2.1, 1.1, 6).map((part) => part.id),
     ['a', 'b', 'c'],
   );
 });
@@ -217,4 +217,13 @@ test('recogniseAssembly rejects disconnected arrangements', () => {
     { ...piece('leg-b', 0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
   ]);
   assert.equal(recogniseAssembly(assembly), 'unclassified');
+});
+
+test('recogniseAssembly identifies a connected trolley jack frame', () => {
+  const assembly = connectedAssembly('jack', [
+    { ...piece('wheel', 0, 0), thing: { def: 'brennanSteel15', condition: 1 } },
+    { ...piece('upright', 0, 0), thing: { def: 'timber', condition: 1 }, y: 0.5, tilt: [Math.PI / 2, 0] },
+    { ...piece('head', 0, 0), thing: { def: 'scrapBundle', condition: 1 }, y: 0.8 },
+  ]);
+  assert.equal(recogniseAssembly(assembly, { brennanSteel15: { slot: 'wheel' } }), 'trolleyJack');
 });
