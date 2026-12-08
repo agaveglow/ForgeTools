@@ -327,7 +327,7 @@ export function moveComponentToSection(
   if (!component) throw new Error('Component must belong to this assembly');
   if (sectionId === null) {
     if (!component.parentId) return assembly;
-    const current = componentLocalToAssembly(assembly, component);
+    const current = componentAssemblyPosition(assembly, component);
     return {
       ...assembly,
       components: assembly.components.map((entry) => entry.id === componentId
@@ -336,8 +336,8 @@ export function moveComponentToSection(
       rev: assembly.rev + 1,
     };
   }
-  const parent = sectionLocalToAssembly(assembly, sectionId);
-  const current = componentLocalToAssembly(assembly, component);
+  const parent = sectionAssemblyPosition(assembly, sectionId);
+  const current = componentAssemblyPosition(assembly, component);
   const dx = current.x - parent.x;
   const dz = current.z - parent.z;
   const c = Math.cos(parent.rot);
