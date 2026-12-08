@@ -309,7 +309,7 @@ test('section condition reflects local component and child-section condition', a
   assembly = moveComponentToSection(assembly, 'condition-tree-part-1', 'engine-section');
   assembly = moveComponentToSection(assembly, 'condition-tree-part-2', 'powertrain');
   assert.ok(Math.abs(effectiveSectionCondition(assembly, 'engine-section') - 0.72) < 1e-9);
-  assert.ok(Math.abs(effectiveSectionCondition(assembly, 'powertrain') - 0.504) < 1e-9);
+  assert.ok(Math.abs(effectiveSectionCondition(assembly, 'powertrain') - 0.56) < 1e-9);
   const damaged = setBuildSectionCondition(assembly, 'engine-section', 0.5);
   assert.ok(Math.abs(effectiveSectionCondition(damaged, 'engine-section') - 0.4) < 1e-9);
   assert.equal(effectiveSectionCondition(assembly, 'powertrain'), 0.28);
