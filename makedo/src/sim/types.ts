@@ -267,6 +267,8 @@ export interface World {
   pieces: Piece[];
   /** Player-made constructions, stored as real components and their connections. */
   assemblies: BuildAssembly[];
+  /** Monotonic id counter; never reuse an assembly id after dismantling one. */
+  nextAssemblyId: number;
   /** Where the player starts. */
   spawn: { x: number; z: number; rot: number };
 }
