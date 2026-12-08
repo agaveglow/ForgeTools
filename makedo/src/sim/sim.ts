@@ -1366,6 +1366,7 @@ function startingKit(): CarriedItem[] {
     { def: 'wheelBrace', condition: 0.8 },
     { def: 'socketSet', condition: 0.7 },
     { def: 'multimeter', condition: 0.9 },
+    { def: 'siphonHose', condition: 1 },
   ];
 }
 
