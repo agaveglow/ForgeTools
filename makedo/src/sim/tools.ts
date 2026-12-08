@@ -723,7 +723,7 @@ function weldTarget(sim: Sim): ToolTarget | undefined {
 }
 
 /** Recover fuel from the nearest wreck into an empty or partly filled can. */
-function siphonTarget(sim: Sim): ToolTarget | undefined {
+function siphonTarget(sim: Sim): Candidate | undefined {
   const p = sim.me;
   const wreck = sim.state.world.vehicles
     .filter((vehicle) => vehicle.wreck)
