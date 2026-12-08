@@ -405,7 +405,7 @@ export class InspectView {
       ${connectionPanel}
       ${this.message ? `<div class="msg">${this.escapeHtml(this.message)}</div>` : ''}
       <div class="keys touch-help">Tap a section or component to inspect it &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
-      <div class="keys key-help">${this.keyLabel('forward')}/${this.keyLabel('back')} choose &middot; ${this.keyLabel('right')} inspect &middot; ${this.keyLabel('left')} back &middot; ${this.keyLabel('inspect')} done</div>`;
+      <div class="keys key-help">${this.keyLabel('forward')}/${this.keyLabel('back')} choose &middot; ${this.keyLabel('right')} or ${this.keyLabel('interact')} inspect &middot; ${this.keyLabel('left')} back &middot; ${this.keyLabel('inspect')} done</div>`;
   }
 
   private escapeHtml(value: string): string {
