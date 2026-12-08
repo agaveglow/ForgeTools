@@ -75,3 +75,48 @@ The first three useful outcomes are:
 - Do not make every loose item connect automatically; the player must deliberately position and connect it.
 - Do not implement generator power, charging, crafting, or vehicle lifting in this milestone. The first pass recognises the equipment; the next milestones make it operational.
 - Keep performance suitable for phones: update only changed assemblies and avoid rebuilding every component every frame.
+
+
+## Hierarchical object specification — required before expanding the build UI
+
+The flat assembly list above is an initial interaction prototype. It is not sufficient for MakeDo's intended object model: objects may contain independently inspectable sections, and sections may contain their own components and internal parts.
+
+### Object structure
+
+Use a single nested model:
+
+- **Object root:** complete generator, engine, vehicle, building, workshop or other constructed object.
+- **Sections:** independently meaningful systems or structural groups. A generator may contain an engine section, alternator section, fuel system and control panel.
+- **Components:** the actual functional pieces inside a section. An engine may contain a crankshaft, pistons, cylinder head, bearings, starter, alternator drive and wiring.
+- **Micro-detail:** close visual/material detail, with only selected features promoted to individually simulated components when their state matters.
+
+Each simulation-level node has stable identity, parent/child membership, a local transform, definition/type, condition/state and typed connections. Sections can be opened for inspection and detached as a unit. Their children retain identity and local arrangement. Reattaching a section restores its relationships; replacing a component changes the appropriate connections and can alter the section/object's function.
+
+### Functional and damage relationships
+
+- Components have their own condition and relevant state.
+- Sections derive operational state from their required components and connections.
+- The parent object derives its capabilities from its sections.
+- Damage propagates only along defined dependencies. A failed alternator affects charging/electrical output; it should not arbitrarily damage the engine.
+- Connections describe real relationships: structural, bolted, welded, hinged, rotational/axle, electrical, fluid or flexible.
+- A disconnected wire, seized bearing, leaking hose or damaged contact must have a distinct consequence where that detail is represented.
+
+### Progressive inspection
+
+The player moves between world view, object inspection, section inspection, component inspection and optional micro-detail. Deeper inspection reveals more of the same object, not a duplicate. Tools and actions operate at the selected level: inspect, test, loosen, disconnect, remove, repair, replace and reconnect. The view should make parent/child navigation obvious on touch and desktop.
+
+### Visual detail versus simulation detail
+
+Voxel/micro-voxel geometry supplies the appearance and material surface. It is not the mechanical data model. Do not create a simulated entity for every visible voxel. Generate fine visual detail on demand for the currently inspected area; keep functional parts, damage sites and meaningful fasteners as explicit components only when they need gameplay behaviour.
+
+### First proof: a serviceable generator
+
+Build a nested generator that demonstrates:
+1. The complete generator is one persistent object.
+2. It contains separately inspectable engine, alternator, fuel and control/electrical sections.
+3. The engine/alternator sections contain removable internal components with stable IDs and local transforms.
+4. The player can inspect a section, remove a component, see the relevant functional state change, replace it and reconnect it.
+5. Save/reload preserves the complete hierarchy and any in-progress repair state.
+
+This proof precedes a general-purpose construction UI. Once it works, apply the same model to a vehicle engine and then structural building sections (house → rooms → wall/floor/roof/service assemblies → framing, insulation, wiring and pipes).
+
