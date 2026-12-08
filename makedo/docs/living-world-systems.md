@@ -315,3 +315,8 @@ Plots and buildings can have ownership, stewardship and use rights, but no monet
 
 The economy should make people depend on one another because each person can provide something useful. **Progress is measured in capability, relationships, reputation, access and what the community can accomplish—not how much money a player has.**
 
+
+
+## Settlers and population
+
+Population is built from discovered survivors, households and groups. Recovery, voluntary recruitment, relationships, specialist knowledge and household needs connect exploration to settlement growth. Captivity is a distinct faction and rescue system, not a default recruitment path. See `docs/settlers-and-population.md` for the lifecycle, trust model, roles, consequences and first playable slice.
