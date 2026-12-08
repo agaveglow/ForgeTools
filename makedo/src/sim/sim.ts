@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, recogniseAssembly } from './building';
+import { addPieceToAssembly, assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence, recogniseAssembly } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { MODULES } from './data/modules';
@@ -225,6 +225,29 @@ export class Sim {
     assembly.function = recogniseAssembly(assembly, MODULES);
     world.assemblies.push(assembly);
     return assembly;
+  }
+
+  /** Attach one settled loose piece to a construction the current player owns. */
+  addPieceToAssemblyFromWorld(assemblyId: string, pieceId: string, method: Extract<BuildConnection['method'], 'bolt' | 'weld'>) {
+    const world = this.state.world;
+    const assembly = world.assemblies.find((item) => item.id === assemblyId && item.owner === this.me.id);
+    if (!assembly) throw new Error('That construction is not yours to alter');
+    const piece = world.pieces.find((item) => item.id === pieceId);
+    if (!piece || piece.vel) throw new Error('That loose part is no longer available');
+    if (Math.hypot(piece.x - this.me.x, piece.z - this.me.z) > 2.4) throw new Error('Move closer to the loose part');
+    let number = 1;
+    while (assembly.components.some((component) => component.id === `${assembly.id}-part-${number}`)) number++;
+    const changed = addPieceToAssembly(
+      assembly,
+      { ...piece, y: piece.y ?? this.groundY(piece.x, piece.z) },
+      `${assembly.id}-part-${number}`,
+      assembly.components[0].id,
+      method,
+    );
+    changed.function = recogniseAssembly(changed, MODULES);
+    world.pieces = world.pieces.filter((item) => item.id !== pieceId);
+    world.assemblies = world.assemblies.map((item) => item.id === assemblyId ? changed : item);
+    return changed;
   }
 
   /** Undo a mechanical bolt connection, splitting the construction if it falls into separate groups. */
