@@ -5,7 +5,7 @@
 import type { ItemId } from './items';
 import base from '../../../packs/base/jobs.json';
 
-export type ToolId = 'salvage' | 'grab' | 'weld' | 'bolt';
+export type ToolId = 'salvage' | 'grab' | 'siphon' | 'weld' | 'bolt';
 
 export interface ToolDef {
   name: string;
@@ -13,12 +13,13 @@ export interface ToolDef {
   does: string;
 }
 
-/** In tool-bar order: key 1 is salvage, 2 grab, 3 weld, 4 bolt. */
-export const TOOL_ORDER: ToolId[] = ['salvage', 'grab', 'weld', 'bolt'];
+/** In tool-bar order: salvage, grab, siphon, weld and bolt. */
+export const TOOL_ORDER: ToolId[] = ['salvage', 'grab', 'siphon', 'weld', 'bolt'];
 
 export const TOOLS: Record<ToolId, ToolDef> = {
   salvage: { name: 'Salvage', does: 'Strip parts off wrecks; pull scrap from heaps' },
   grab: { name: 'Grab', does: 'Pick things up and put them down' },
+  siphon: { name: 'Siphon', does: 'Recover fuel from wrecks into a fuel can' },
   weld: { name: 'Weld', does: 'Patch holes; weld scrap plate on' },
   bolt: { name: 'Bolt', does: 'Fit what you are holding onto a rig' },
 };
