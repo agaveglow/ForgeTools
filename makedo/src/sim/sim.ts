@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, connectComponents } from './building';
+import { assemblyFromPieces, connectComponents, nextAssemblySequence } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -139,12 +139,7 @@ export class Sim {
       Object.assign(world, save.changed);
       // Older snapshots predate the explicit counter. Derive a safe next id from saved
       // assemblies so loading them can never reuse an existing construction id.
-      const highestAssemblyId = world.assemblies.reduce((highest, assembly) => {
-        const suffix = Number(assembly.id.slice(assembly.id.lastIndexOf('-') + 1));
-        return Number.isSafeInteger(suffix) ? Math.max(highest, suffix) : highest;
-      }, 0);
-      const savedNextAssemblyId = Number.isSafeInteger(world.nextAssemblyId) ? world.nextAssemblyId : 1;
-      world.nextAssemblyId = Math.max(savedNextAssemblyId, highestAssemblyId + 1);
+      world.nextAssemblyId = nextAssemblySequence(world.assemblies, world.nextAssemblyId);
       this.state.clock = save.clock;
       this.dropCount = save.nextPiece;
       const missing = save.packs.filter((id) => !this.state.packs.includes(id));
