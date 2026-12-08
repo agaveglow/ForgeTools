@@ -56,6 +56,10 @@ export function thingObject(t: CarriedItem): THREE.Object3D {
       case 'caliper':
         add(box(0.18, 0.14, 0.12, t.seized ? 'rust' : 'terracotta'));
         break;
+      case 'alternator':
+        add(box(0.34, 0.22, 0.22, 'slate'));
+        add(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 8), 0, 0.18, 0);
+        break;
       case 'brakePads':
         add(box(0.16, 0.03, 0.08, 'slate'));
         add(box(0.16, 0.03, 0.08, 'slate'), 0, 0.04, 0);
