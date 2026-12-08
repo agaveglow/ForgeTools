@@ -68,3 +68,9 @@ Not built yet: freeform construction, generator power and battery charging, craf
 > 4. Commit and push to main when a step works. If you have to use a branch, tell me so I can merge it.
 >
 > I'm not an experienced coder, so keep explanations simple and tell me exactly how to run and test each change.
+
+
+## Expanded restoration, engineering and manufacturing direction
+
+**Design agreed; staged implementation.** Found technology should be useful, not decorative. Players can diagnose, repair, restore, dismantle, recycle, reverse-engineer and reproduce scrap machinery. Repair rewards include goods, components, favours, reputation, skill and technical knowledge. Blueprints can be found, pieced together, reverse-engineered or created from scratch; they describe designs but never grant free materials or finished objects. Manufacturing follows real input chains and requires appropriate stations, power, tools, skills and maintenance. Larger restoration projects can bring infrastructure and services back to whole settlements. Keep this as a connected progression, not a giant recipe menu. Full design and staged acceptance criteria: `docs/restoration-engineering-manufacturing.md`.
+
