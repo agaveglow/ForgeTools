@@ -13,7 +13,7 @@ import { AREA_NAMES, CHECKS, missingTool, runCheck, type CheckId, type InspectAr
 import { Physics, bodyYaw, initPhysics } from './physics';
 import { FIRST_PLAYER } from './types';
 import { loadedPacks } from './content';
-import { SAVE_VERSION, copy, type ProfileSave, type WorldSave } from './save';
+import { SAVE_VERSION, copy, validateSavedAssemblies, type ProfileSave, type WorldSave } from './save';
 import type { Action, BuildAssembly, BuildConnection, CarriedItem, GameState, Hint, PlayerState, Piece, Place, Vehicle } from './types';
 import { PUSHABLE, pieceSize } from './data/sizes';
 import { generateWorld } from './world/generate';
@@ -129,6 +129,10 @@ export class Sim {
   /** Carry on a saved world: rebuilt from its seed, then everything that changed put back. */
   static async load(save: WorldSave): Promise<Sim> {
     if (save.version !== SAVE_VERSION) throw new Error(`Save version ${save.version} isn't supported`);
+    const assemblies = (save.changed as Partial<WorldSave['changed']> | undefined)?.assemblies ?? [];
+    if (!validateSavedAssemblies(assemblies)) {
+      throw new Error('This save contains invalid or duplicate construction data');
+    }
     await initPhysics();
     return new Sim(save.seed, copy(save));
   }
