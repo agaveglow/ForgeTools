@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { refuelFromCan, siphonIntoCan } from '../src/sim/fuel.ts';
+import { validateSavedInventories } from '../src/sim/save.ts';
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 
@@ -48,4 +49,15 @@ test('invalid siphon amounts are rejected', () => {
   assert.throws(() => siphonIntoCan(-0.1, 1, 0.8), /Siphon amounts/);
   assert.throws(() => siphonIntoCan(0.2, 1, Number.NaN), /Siphon amounts/);
   assert.throws(() => siphonIntoCan(0.2, 1, 0.8, 0), /Siphon amounts/);
+});
+
+test('saved player inventories accept partial fuel cans and reject invalid quantities', () => {
+  assert.equal(validateSavedInventories([{
+    bag: [{ def: 'fuelCan', condition: 1, fuel: 0.35 }],
+    hands: { def: 'siphonHose', condition: 1 },
+  }]), true);
+  assert.equal(validateSavedInventories([{ bag: [{ def: 'fuelCan', condition: 1, fuel: 1.2 }] }]), false);
+  assert.equal(validateSavedInventories([{ bag: [{ def: 'fuelCan', condition: -0.1 }] }]), false);
+  assert.equal(validateSavedInventories([{ bag: [], hands: { def: 'fuelCan', condition: 1, fuel: Number.NaN } }]), false);
+  assert.equal(validateSavedInventories([{ hands: { def: 'fuelCan', condition: 1 } }]), false);
 });
