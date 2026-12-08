@@ -39,7 +39,7 @@ export interface WorldSave {
   packs: string[];
   clock: number;
   /** Everything that changes as you play; the rest of the world comes from the seed. */
-  changed: Pick<World, 'vehicles' | 'pieces' | 'heaps' | 'stations' | 'plots'>;
+  changed: Pick<World, 'vehicles' | 'pieces' | 'heaps' | 'stations' | 'plots' | 'assemblies'>;
   players: WorldPlayer[];
   tow?: Omit<TowLink, 'tension'>;
   /** Counter for new piece ids, so loaded and new pieces never share one. */
