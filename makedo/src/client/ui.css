@@ -906,3 +906,23 @@ body.touch .inspect {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* Nested construction inspection: section rows are drill-down targets, not actions on parts. */
+.inspect [data-section] {
+  min-height: 42px;
+}
+.inspect [data-back] {
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  padding: 4px 8px 4px 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.inspect [data-section] .kg,
+.inspect li .kg {
+  margin-left: auto;
+  white-space: nowrap;
+}
