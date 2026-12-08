@@ -229,6 +229,8 @@ export interface World {
   heaps: Heap[];
   /** Loose things on the ground. */
   pieces: Piece[];
+  /** Player-made constructions, stored as real components and their connections. */
+  assemblies: BuildAssembly[];
   /** Where the player starts. */
   spawn: { x: number; z: number; rot: number };
 }
