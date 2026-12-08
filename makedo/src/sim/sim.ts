@@ -137,6 +137,14 @@ export class Sim {
     this.state = { world, packs: loadedPacks.map((p) => p.id), players: [], clock: RULES.startHour };
     if (save) {
       Object.assign(world, save.changed);
+      // Older snapshots predate the explicit counter. Derive a safe next id from saved
+      // assemblies so loading them can never reuse an existing construction id.
+      const highestAssemblyId = world.assemblies.reduce((highest, assembly) => {
+        const suffix = Number(assembly.id.slice(assembly.id.lastIndexOf('-') + 1));
+        return Number.isSafeInteger(suffix) ? Math.max(highest, suffix) : highest;
+      }, 0);
+      const savedNextAssemblyId = Number.isSafeInteger(world.nextAssemblyId) ? world.nextAssemblyId : 1;
+      world.nextAssemblyId = Math.max(savedNextAssemblyId, highestAssemblyId + 1);
       this.state.clock = save.clock;
       this.dropCount = save.nextPiece;
       const missing = save.packs.filter((id) => !this.state.packs.includes(id));
