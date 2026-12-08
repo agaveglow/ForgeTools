@@ -315,3 +315,28 @@ test('section condition reflects local component and child-section condition', a
   assert.equal(effectiveSectionCondition(damaged, 'powertrain'), 0.4);
   assert.throws(() => setBuildSectionCondition(assembly, 'missing', 0.5), /belong/);
 });
+
+
+test('recognised generator can be organised into nested serviceable sections without moving parts', async () => {
+  const { organiseGeneratorSections } = await import('../src/sim/building.ts');
+  let assembly = connectedAssembly('serviceable-generator', [
+    { ...piece('engine', 0, 0), thing: { def: 'halden20Petrol', condition: 0.7 } },
+    { ...piece('alternator', 0.5, 0), thing: { def: 'alternator', condition: 0.8 } },
+    { ...piece('base', -0.5, 0), thing: { def: 'timber', condition: 1 } },
+  ]);
+  const modules = { halden20Petrol: { slot: 'engine' } };
+  const before = assembly.components.map((part) => componentWorldPosition(assembly, part));
+  assembly = { ...assembly, function: 'generator' };
+  const organised = organiseGeneratorSections(assembly, modules);
+  assert.equal(organised.sections.length, 4);
+  assert.equal(organised.sections.find((s) => s.name === 'Engine').parentId, 'serviceable-generator-section-power-unit');
+  assert.equal(organised.components.find((p) => p.thing.def === 'halden20Petrol').parentId, 'serviceable-generator-section-engine');
+  assert.equal(organised.components.find((p) => p.thing.def === 'alternator').parentId, 'serviceable-generator-section-alternator');
+  organised.components.forEach((part, i) => {
+    const after = componentWorldPosition(organised, part);
+    assert.ok(Math.abs(after.x - before[i].x) < 1e-9);
+    assert.ok(Math.abs(after.y - before[i].y) < 1e-9);
+    assert.ok(Math.abs(after.z - before[i].z) < 1e-9);
+  });
+  assert.throws(() => organiseGeneratorSections(organised, modules), /already/);
+});
