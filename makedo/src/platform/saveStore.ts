@@ -76,7 +76,10 @@ export class IndexedDbSaveStore implements SaveStore {
       };
       request.onsuccess = () => {
         const db = request.result;
-        db.onversionchange = () => db.close();
+        db.onversionchange = () => {
+          db.close();
+          this.database = undefined;
+        };
         resolve(db);
       };
       request.onerror = () => reject(request.error ?? new Error('Could not open local game storage.'));
