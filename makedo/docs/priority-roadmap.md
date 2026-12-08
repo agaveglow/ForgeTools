@@ -23,7 +23,7 @@ The main risk is **breadth outrunning the playable game**. The design now descri
 | Multiplayer | Player IDs and per-player simulation actions exist; no real networked shared world yet | Foundation only |
 | Settlements and population | Detailed design, little or no gameplay implementation | Later milestone |
 | Mobile performance | Touch UI and quality settings exist; real-device performance still needs testing | Needs validation |
-| Build/test confidence | GitHub Actions passes TypeScript check, eighteen assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
+| Build/test confidence | GitHub Actions passes TypeScript check, nineteen assembly unit tests and production build | Automated baseline verified; browser/device QA outstanding |
 
 ## Master priority flow
 
@@ -47,7 +47,7 @@ flowchart TD
 
 ### P0 — Establish a trustworthy baseline
 
-**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes eighteen pure assembly unit tests and creates a production build. All passed on the current feature branch.
+**Automated baseline complete.** The MakeDo GitHub Actions workflow now installs dependencies, runs the TypeScript check, executes nineteen pure assembly unit tests and creates a production build. All passed on the current feature branch.
 
 Still required:
 - Run the prototype on desktop and a real phone.
@@ -66,7 +66,7 @@ Follow `docs/persistence-testing.md` to test new game, save, reload, autosave, c
 
 ### P2 — Complete freeform building as a real gameplay feature
 
-The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers. In-game, Bolt/Weld connect a deliberate cluster of settled parts; Grab carries the assembly as one object; Bolt/Weld add a loose component while carrying it; Bolt undoes mechanical joints and splits disconnected groups; Salvage dismantles the construction. The simulation recognises basic workbench, trolley-jack and generator-frame arrangements. Eighteen pure tests cover the helpers and recognition rules. The remaining P2 work is hands-on validation, tuning recognition with real arrangements, and proving edited assemblies survive save/reload.
+The data foundation includes assembly creation, component insertion/removal, connection management, connected-group detection and transform helpers. In-game, Bolt/Weld connect a deliberate cluster of settled parts; Grab carries the assembly as one object; Bolt/Weld add a loose component while carrying it; Bolt undoes mechanical joints and splits disconnected groups; Salvage dismantles the construction. The simulation recognises basic workbench, trolley-jack and generator-frame arrangements. Eighteen pure tests cover the helpers and recognition rules. Dismantling and splitting now restore loose parts at their original world positions and orientations. The remaining P2 work is hands-on validation, tuning recognition with real arrangements, and proving edited assemblies survive save/reload.
 
 Build three functional creations from loose components:
 - a workbench for repair/crafting;
