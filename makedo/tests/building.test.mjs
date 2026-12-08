@@ -292,3 +292,26 @@ test('section creation rejects duplicate ids and missing parents', async () => {
   assert.throws(() => addBuildSection(first, section), /unique/);
   assert.throws(() => addBuildSection(assembly, { ...section, id: 'fuel', parentId: 'missing' }), /Parent section/);
 });
+
+
+test('section condition reflects local component and child-section condition', async () => {
+  const { addBuildSection, moveComponentToSection, effectiveSectionCondition, setBuildSectionCondition } = await import('../src/sim/building.ts');
+  let assembly = assemblyFromPieces('condition-tree', 'p1', [
+    { ...piece('engine', 0, 0), thing: { def: 'scrapBundle', condition: 0.8 } },
+    { ...piece('alternator', 1, 0), thing: { def: 'scrapBundle', condition: 0.4 } },
+  ]);
+  assembly = addBuildSection(assembly, {
+    id: 'powertrain', parentId: null, name: 'Powertrain', x: 0, y: 0, z: 0, rot: 0, condition: 1,
+  });
+  assembly = addBuildSection(assembly, {
+    id: 'engine-section', parentId: 'powertrain', name: 'Engine', x: 0, y: 0, z: 0, rot: 0, condition: 0.9,
+  });
+  assembly = moveComponentToSection(assembly, 'condition-tree-part-1', 'engine-section');
+  assembly = moveComponentToSection(assembly, 'condition-tree-part-2', 'powertrain');
+  assert.ok(Math.abs(effectiveSectionCondition(assembly, 'engine-section') - 0.72) < 1e-9);
+  assert.ok(Math.abs(effectiveSectionCondition(assembly, 'powertrain') - 0.504) < 1e-9);
+  const damaged = setBuildSectionCondition(assembly, 'engine-section', 0.5);
+  assert.ok(Math.abs(effectiveSectionCondition(damaged, 'engine-section') - 0.4) < 1e-9);
+  assert.equal(effectiveSectionCondition(assembly, 'powertrain'), 0.28);
+  assert.throws(() => setBuildSectionCondition(assembly, 'missing', 0.5), /belong/);
+});
