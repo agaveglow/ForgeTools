@@ -54,7 +54,7 @@ Still required:
 - Record load time, frame rate, memory/thermal behaviour where possible, and touch-control problems.
 - Keep changes inside `makedo/`; work on the feature branch; do not merge or deploy without approval.
 
-**Gate:** automated checks pass and the existing prototype launches and plays on desktop and phone. The real-device portion is not yet verified.
+**Gate:** automated checks pass and the existing prototype launches and plays on desktop and phone. The real-device portion is not yet verified. Responsive work now listens to window, orientation and visual viewport changes, and adds safe-area-aware landscape and compact portrait layouts.
 
 ### P1 — Make progress persistent
 
