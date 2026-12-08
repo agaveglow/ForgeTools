@@ -332,6 +332,34 @@ test('section creation rejects duplicate ids and missing parents', async () => {
 });
 
 
+test('recognition evaluates component positions after nested section transforms', async () => {
+  const { addBuildSection, moveComponentToSection } = await import('../src/sim/building.ts');
+  const modules = {};
+  let assembly = connectedAssembly('transformed-bench', [
+    { ...piece('top', 0, 0), thing: { def: 'timber', condition: 1 }, y: 0.75 },
+    { ...piece('leg-a', -0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+    { ...piece('leg-b', 0.65, 0), thing: { def: 'timber', condition: 1 }, tilt: [Math.PI / 2, 0] },
+  ]);
+  assembly = addBuildSection(assembly, {
+    id: 'shifted-leg', parentId: null, name: 'Shifted leg', x: 0, y: 0, z: 0, rot: 0, condition: 1,
+  });
+  assembly = moveComponentToSection(assembly, 'transformed-bench-part-3', 'shifted-leg');
+  assembly = {
+    ...assembly,
+    sections: assembly.sections.map((section) => section.id === 'shifted-leg' ? { ...section, x: 5 } : section),
+  };
+  assert.equal(recogniseAssembly(assembly, modules), 'unclassified');
+});
+
+test('section transform resolution rejects a missing ancestor instead of flattening the hierarchy', async () => {
+  const { sectionAssemblyPosition } = await import('../src/sim/building.ts');
+  const assembly = assemblyFromPieces('missing-ancestor', 'p1', [piece('a', 0, 0), piece('b', 1, 0)]);
+  assembly.sections = [
+    { id: 'child', parentId: 'missing', name: 'Child', x: 0, y: 0, z: 0, rot: 0, condition: 1 },
+  ];
+  assert.throws(() => sectionAssemblyPosition(assembly, 'child'), /missing parent/);
+});
+
 test('section condition reflects local component and child-section condition', async () => {
   const { addBuildSection, moveComponentToSection, effectiveSectionCondition, setBuildSectionCondition } = await import('../src/sim/building.ts');
   let assembly = assemblyFromPieces('condition-tree', 'p1', [
