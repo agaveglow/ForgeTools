@@ -4,8 +4,10 @@
 
 import * as THREE from 'three';
 import { AREA_NAMES, AREA_ORDER, CHECKS, areaChecks, areaView, missingTool } from '../sim/inspect';
+import { carryDef } from '../sim/data/items';
+import { componentAssemblyPosition, sectionAssemblyPosition } from '../sim/building';
 import { Sim, called } from '../sim/sim';
-import type { NoteEntry, Vehicle } from '../sim/types';
+import type { BuildAssembly, NoteEntry, Vehicle } from '../sim/types';
 import { PALETTE } from './palette';
 
 interface Local {
@@ -24,6 +26,8 @@ function toWorld(v: Vehicle, p: Local, out: THREE.Vector3, base = 0) {
 export class InspectView {
   /** The rig being inspected, or undefined when not in inspect mode. */
   vehicleId?: string;
+  assemblyId?: string;
+  private sectionStack: string[] = [];
   private areaIdx = 0;
   private checkIdx = 0;
   /** A message for a check that couldn't be done (missing tool). */
@@ -51,10 +55,14 @@ export class InspectView {
       const t = e.target as HTMLElement;
       const arrow = t.closest('[data-step]') as HTMLElement | null;
       const row = t.closest('[data-i]') as HTMLElement | null;
-      if (!arrow && !row) return;
+      const section = t.closest('[data-section]') as HTMLElement | null;
+      const back = t.closest('[data-back]') as HTMLElement | null;
+      if (!arrow && !row && !section && !back) return;
       e.preventDefault();
       e.stopPropagation();
-      if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
+      if (section) this.sectionStack.push(section.dataset.section!);
+      else if (back) this.sectionStack.pop();
+      else if (arrow) this.control({ area: Number(arrow.dataset.step), check: 0, use: false });
       else if (row) {
         this.checkIdx = Number(row.dataset.i);
         this.control({ area: 0, check: 0, use: true });
@@ -63,17 +71,24 @@ export class InspectView {
   }
 
   get active() {
-    return this.vehicleId !== undefined;
+    return this.vehicleId !== undefined || this.assemblyId !== undefined;
   }
 
   private get vehicle() {
     return this.vehicleId ? this.sim.vehicle(this.vehicleId) : undefined;
   }
 
+  private get assembly(): BuildAssembly | undefined {
+    return this.assemblyId
+      ? this.sim.state.world.assemblies.find((item) => item.id === this.assemblyId)
+      : undefined;
+  }
+
   /** Start inspecting the rig next to you, at the area closest to where you stand. */
   open(camera: THREE.Camera) {
     const v = this.sim.inspectTarget();
-    if (!v) return;
+    const assembly = v ? undefined : this.sim.inspectAssemblyTarget();
+    if (!v && !assembly) return;
     const p = this.sim.player();
     const tmp = new THREE.Vector3();
     let best = 0;
@@ -86,7 +101,9 @@ export class InspectView {
         bestD = d;
       }
     });
-    this.vehicleId = v.id;
+    this.vehicleId = v?.id;
+    this.assemblyId = assembly?.id;
+    this.sectionStack = [];
     this.areaIdx = best;
     this.resetOrbit();
     this.checkIdx = 0;
@@ -100,6 +117,8 @@ export class InspectView {
 
   close() {
     this.vehicleId = undefined;
+    this.assemblyId = undefined;
+    this.sectionStack = [];
     this.marker.visible = false;
     this.panel.classList.add('hidden');
     this.lastHtml = '';
@@ -147,6 +166,8 @@ export class InspectView {
 
   /** Move the camera in on the current area. Returns false if inspect mode ended. */
   update(camera: THREE.PerspectiveCamera, dt: number): boolean {
+    const assembly = this.assembly;
+    if (assembly) return this.updateAssembly(camera, dt, assembly);
     const v = this.vehicle;
     if (!v) {
       this.close();
@@ -180,6 +201,78 @@ export class InspectView {
     }
     this.panel.classList.remove('hidden');
     return true;
+  }
+
+  /** Close-up inspection of a construction, drilling down through its real section tree. */
+  private updateAssembly(camera: THREE.PerspectiveCamera, dt: number, assembly: BuildAssembly): boolean {
+    const sectionId = this.sectionStack[this.sectionStack.length - 1];
+    if (sectionId && !(assembly.sections ?? []).some((section) => section.id === sectionId)) {
+      this.sectionStack = [];
+    }
+    const selectedId = this.sectionStack[this.sectionStack.length - 1];
+    const local = selectedId
+      ? sectionAssemblyPosition(assembly, selectedId)
+      : { x: 0, y: 0, z: 0, rot: 0 };
+    const c = Math.cos(assembly.rot);
+    const s = Math.sin(assembly.rot);
+    const at = new THREE.Vector3(
+      assembly.x + local.x * c + local.z * s,
+      assembly.y + local.y + 0.35,
+      assembly.z - local.x * s + local.z,
+    );
+    const yaw = assembly.rot + local.rot + this.orbitYaw;
+    const pitch = Math.max(-0.2, Math.min(1.4, 0.28 + this.orbitPitch));
+    const distance = 2.8 * this.zoom;
+    const from = new THREE.Vector3(
+      at.x + Math.sin(yaw) * Math.cos(pitch) * distance,
+      at.y + Math.sin(pitch) * distance,
+      at.z + Math.cos(yaw) * Math.cos(pitch) * distance,
+    );
+    const k = Math.min(1, 5 * dt);
+    this.camPos.lerp(from, k);
+    this.camAt.lerp(at, k);
+    camera.position.copy(this.camPos);
+    camera.lookAt(this.camAt);
+    this.marker.visible = true;
+    this.marker.position.copy(at);
+    this.marker.rotation.y = assembly.rot + local.rot;
+    this.marker.scale.setScalar(selectedId ? 0.9 : 1.35);
+    const html = this.assemblyPanelHtml(assembly);
+    if (html !== this.lastHtml) {
+      this.panel.innerHTML = html;
+      this.lastHtml = html;
+    }
+    this.panel.classList.remove('hidden');
+    return true;
+  }
+
+  private assemblyPanelHtml(assembly: BuildAssembly) {
+    const selectedId = this.sectionStack[this.sectionStack.length - 1] ?? null;
+    const selected = (assembly.sections ?? []).find((section) => section.id === selectedId);
+    const parentName = selected?.name ?? 'Construction';
+    const sections = (assembly.sections ?? []).filter((section) => section.parentId === selectedId);
+    const components = assembly.components.filter((part) => (part.parentId ?? null) === selectedId);
+    const sectionRows = sections.map((section) => {
+      const condition = Math.round(Math.max(0, Math.min(1, section.condition)) * 100);
+      return `<li data-section="${section.id}"><div class="row"><span class="pick">&#9654;</span><span>${this.escapeHtml(section.name)}</span><span class="kg">${condition}%</span></div></li>`;
+    }).join('');
+    const componentRows = components.map((part) => {
+      const condition = typeof part.thing.condition === 'number' ? part.thing.condition : 1;
+      const word = condition >= 0.85 ? 'Good' : condition >= 0.6 ? 'Used' : condition >= 0.3 ? 'Worn' : 'Scrap';
+      return `<li class="off"><div class="row"><span class="pick"></span><span>${this.escapeHtml(carryDef(part.thing.def).name)}</span><span class="kg">${word}</span></div></li>`;
+    }).join('');
+    const back = selected ? '<button class="arrow" data-back>&#9664; Back</button>' : '';
+    return `<div class="title">Inspecting construction</div>
+      <h2>${back} ${this.escapeHtml(parentName)}</h2>
+      <ul>${sectionRows}${componentRows || (!sections.length ? '<li class="off">No components in this section</li>' : '')}</ul>
+      <div class="keys touch-help">Tap a section to look inside &middot; drag to turn &middot; pinch to zoom &middot; close inspection when done</div>
+      <div class="keys key-help">Select a section to look inside &middot; drag to turn &middot; ${this.keyLabel('inspect')} done</div>`;
+  }
+
+  private escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]!);
   }
 
   private panelHtml(v: Vehicle) {
