@@ -315,7 +315,7 @@ export function moveComponentToSection(
 
 /** Resolve a component through every parent transform to world space. */
 export function componentWorldPosition(assembly: BuildAssembly, part: BuildComponent) {
-  const local = componentLocalToAssembly(assembly, part);
+  const local = componentAssemblyPosition(assembly, part);
   const c = Math.cos(assembly.rot);
   const s = Math.sin(assembly.rot);
   return {
@@ -327,7 +327,7 @@ export function componentWorldPosition(assembly: BuildAssembly, part: BuildCompo
   };
 }
 
-function sectionLocalToAssembly(assembly: BuildAssembly, sectionId: string) {
+export function sectionAssemblyPosition(assembly: BuildAssembly, sectionId: string) {
   const sections = assembly.sections ?? [];
   const byId = new Map(sections.map((section) => [section.id, section]));
   const chain: BuildSection[] = [];
@@ -353,9 +353,9 @@ function sectionLocalToAssembly(assembly: BuildAssembly, sectionId: string) {
   }, { x: 0, y: 0, z: 0, rot: 0 });
 }
 
-function componentLocalToAssembly(assembly: BuildAssembly, part: BuildComponent) {
+export function componentAssemblyPosition(assembly: BuildAssembly, part: BuildComponent) {
   if (!part.parentId) return { x: part.x, y: part.y, z: part.z, rot: part.rot };
-  const parent = sectionLocalToAssembly(assembly, part.parentId);
+  const parent = sectionAssemblyPosition(assembly, part.parentId);
   const c = Math.cos(parent.rot);
   const s = Math.sin(parent.rot);
   return {
