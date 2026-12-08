@@ -2,7 +2,7 @@
 // Keeping construction rules here makes them deterministic for multiplayer and save/load.
 
 import type { BuildAssembly, BuildComponent, BuildConnection, BuildSection, Piece } from './types';
-import { PARTS } from './data/modules';
+import { PARTS } from './data/modules.ts';
 
 /** Convert loose pieces into one assembly while preserving their world positions. */
 export function assemblyFromPieces(id: string, owner: string, pieces: Piece[]): BuildAssembly {
