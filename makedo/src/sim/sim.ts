@@ -328,7 +328,7 @@ export class Sim {
       throw new Error(method === 'weld' ? 'That connection is not a weld' : 'A welded joint must be cut or the whole construction dismantled');
     }
     if (method === 'weld') {
-      if (!this.carrying('buzzWelder')) throw new Error('You need a buzz-box welder to cut this joint');
+      if (this.me.tool !== 'weld' || !this.carrying('buzzWelder')) throw new Error('Select and carry a buzz-box welder to cut this joint');
       this.consumeScrapForWork();
     }
     const changed = disconnectComponents(assembly, connectionId);
