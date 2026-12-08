@@ -3,7 +3,7 @@
 // or a dedicated server later.
 
 import { buildStaticColliders, distanceToBox, resolveCircle, vehicleBox, type Box } from './collision';
-import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nextAssemblySequence } from './building';
+import { assemblyFromPieces, componentWorldPosition, connectedGroups, connectComponents, disconnectComponents, nearbyPieceCluster, nextAssemblySequence } from './building';
 import { canDrive, canRoll, canStart, frameDef, rigProblems, rigStats, feelLoose, wheelDef, wheelLooseness } from './rig';
 import { carryDef, type ItemId } from './data/items';
 import { HEAVY_IN_HANDS, TORQUE } from './data/tools';
@@ -202,13 +202,22 @@ export class Sim {
     const id = `assembly-${world.seed}-${world.nextAssemblyId}`;
     world.nextAssemblyId++;
     let assembly = assemblyFromPieces(id, this.me.id, grounded);
-    for (let i = 1; i < assembly.components.length; i++) {
-      assembly = connectComponents(
-        assembly,
-        assembly.components[i - 1].id,
-        assembly.components[i].id,
-        method,
-      );
+    // Build a short, deterministic nearest-neighbour spanning tree. This mirrors the physical
+    // arrangement rather than linking pieces in arbitrary array order.
+    const connected = new Set([assembly.components[0].id]);
+    while (connected.size < assembly.components.length) {
+      let best: { a: string; b: string; distance: number } | undefined;
+      for (const a of assembly.components) {
+        if (!connected.has(a.id)) continue;
+        for (const b of assembly.components) {
+          if (connected.has(b.id)) continue;
+          const distance = Math.hypot(a.x - b.x, a.z - b.z);
+          if (!best || distance < best.distance) best = { a: a.id, b: b.id, distance };
+        }
+      }
+      if (!best) throw new Error('Could not connect the selected pieces');
+      assembly = connectComponents(assembly, best.a, best.b, method);
+      connected.add(best.b);
     }
     const selectedIds = new Set(ids);
     world.pieces = world.pieces.filter((piece) => !selectedIds.has(piece.id));
