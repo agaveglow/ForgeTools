@@ -1,7 +1,6 @@
 // Pure building helpers. These operate on simulation data only; no Three.js or DOM.
 // Keeping construction rules here makes them deterministic for multiplayer and save/load.
 
-import { MODULES } from './data/modules';
 import type { BuildAssembly, BuildComponent, BuildConnection, Piece } from './types';
 
 /** Convert loose pieces into one assembly while preserving their world positions. */
@@ -145,7 +144,10 @@ export function removeComponentFromAssembly(assembly: BuildAssembly, componentId
  * Recognise useful constructions from connected components and their physical arrangement.
  * This is deliberately tolerant: the player is building from irregular salvaged parts.
  */
-export function recogniseAssembly(assembly: BuildAssembly): BuildAssembly['function'] {
+export function recogniseAssembly(
+  assembly: BuildAssembly,
+  modules: Record<string, { slot: string }> = {},
+): BuildAssembly['function'] {
   if (connectedGroups(assembly).length !== 1) return 'unclassified';
   const parts = assembly.components;
   const timber = parts.filter((part) => part.thing.def === 'timber');
@@ -176,7 +178,7 @@ export function recogniseAssembly(assembly: BuildAssembly): BuildAssembly['funct
   }
 
   // Trolley jack: a wheel/roller base, an upright member and a connected lifting head.
-  const wheels = parts.filter((part) => MODULES[part.thing.def]?.slot === 'wheel');
+  const wheels = parts.filter((part) => modules[part.thing.def]?.slot === 'wheel');
   const upright = timber.some((part) => part.y >= 0.12 && vertical(part));
   const head = parts.some((part) => part.thing.def === 'scrapBundle' && part.y >= 0.35);
   if (wheels.length >= 1 && upright && head && parts.length >= 3) return 'trolleyJack';
