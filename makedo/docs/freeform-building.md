@@ -1,6 +1,8 @@
 # Make Do: freeform building, first pass
 
-Status: implementation brief, 8 December 2026  
+Status: implementation brief, 8 December 2026
+
+Current code status: assembly/component/connection data is saved with the world. Pure helpers now support creating assemblies from loose pieces, adding/removing components, connecting/disconnecting parts, finding connected groups and converting local/world transforms. Ten automated tests cover these helper rules. No in-game building controls, assembly physics or assembly rendering are implemented yet.  
 Scope: `makedo/` only. This is the next 0.1 milestone.
 
 ## Player-facing goal
