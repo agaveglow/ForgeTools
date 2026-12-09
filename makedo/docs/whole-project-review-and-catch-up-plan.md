@@ -1,6 +1,6 @@
 # MakeDo — Whole-project review and catch-up plan
 
-**Review target:** `feature/save-and-restore-foundation`  
+**Review target:** `feature/makedo-settlement-catchup`  
 **Purpose:** Establish what the current prototype actually does, identify where older systems fall behind the newer engineering/device work, and define the work required before the next major playtest.
 
 This is a source-and-documentation review, not a claim that every feature has been verified in a live browser session. “Implemented” means there is a corresponding simulation/client implementation and/or regression coverage. The next review pass must exercise the game in a running browser, including touch.
@@ -29,8 +29,8 @@ However, the overall game is not yet at the level implied by its wider design. T
 | World generation | Two authored presets: Garage Street/Graft and Moorland Service Depot; deterministic seed variation | Seeds vary dressing/condition/variants, not complete terrain, towns, roads, buildings or interiors |
 | World management | Title/loading flow, shared menu, named save slots, import/export, new-world seed/preset, mod library | Needs end-to-end UX validation, clearer settings/accessibility, stronger save failure handling and mobile testing |
 | Mods | Validated data-only content packs and enabled load order | Small supported content surface; existing-world placement/update and richer content types remain limited |
-| NPCs | Named NPCs on both presets now have proximity-based conversations, authored dialogue, contextual prompts and a touch/keyboard dialogue panel | No schedules, movement/pathfinding, needs, service transactions, job state, customer decisions, relationships or settlement simulation |
-| Economy/business | Salvage/material inventory plus a persistent first recovery contract offered by Nell; completion rewards scrap and components | No quotation, customer diagnosis/repair workflow, pricing, wages, upkeep, reputation, stock, phone ordering or functioning rival garage loop |
+| NPCs and settlements | Named NPCs on both presets have proximity-based conversations; survivors are dispersed across four generated camp groups per map, can be recruited into a travelling group, and can be assigned to player-founded camps with shelter, stockpiles and resident work orders | No general NPC navigation/pathfinding, autonomous scavenging, broad schedules, relationships or full settlement tiers; resident work is limited to current specialist duties |
+| Economy/business | Salvage/material inventory plus a persistent first recovery contract offered by Nell; settlement stockpiles and resident work orders support limited shared resource production/storage | No quotation, general customer diagnosis/repair workflow, pricing, wages, upkeep, reputation, phone ordering or functioning rival garage loop |
 | Missions/progression | Technical capability progression is emerging through tools and devices | No robust objective/quest framework, character creation/backgrounds, skill progression or onboarding campaign |
 | Survival/risk | Environmental world setting and engineering failure concepts | Health, hunger, thirst, fatigue, temperature, weather exposure, combat and hostile-group loops are not established as a coherent playable system |
 | Audio/presentation | Three.js world, procedural models, HUD, loading/title UI and touch controls | No actual radio audio; broader ambient sound, music, animation, settings and accessibility polish require work |
@@ -64,7 +64,7 @@ Catch-up work:
 
 ### C. NPCs, jobs and the business core
 
-The design describes a garage business where customers bring faults, negotiate, source parts, receive repairs and affect reputation. The first conversation layer is now implemented on both maps, and Nell offers a persistent Tomasz recovery contract that completes when his cab is physically towed into the player's yard. NPCs remain stationary; there are no general customer transactions, repair contracts or schedules yet.
+The design describes a garage business where customers bring faults, negotiate, source parts, receive repairs and affect reputation. The first conversation layer is implemented on both maps, and Nell offers a persistent Tomasz recovery contract that completes when his cab is physically towed into the player's yard. Generated survivors are dispersed across the maps, can be recruited, and can populate player-founded camps with limited shelter, stockpile and work-order systems. General NPC navigation, autonomous scavenging and customer transactions remain unfinished.
 
 Catch-up work:
 - Build an NPC schedule/state model before adding large numbers of characters.

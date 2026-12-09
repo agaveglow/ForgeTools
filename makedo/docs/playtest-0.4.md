@@ -80,9 +80,10 @@ This is a new catch-up feature. Job status is stored in save format v11; v10 and
 
 ## Regional technology and construction
 
-- [ ] Build and operate the regional reconstruction machine.
-- [ ] Select a local radius and inspect the preview before committing regeneration.
-- [ ] Confirm the operation is bounded to the selected region and preserves the rest of the district.
+- [ ] Assemble the regional controller from recovered components and confirm its structural readiness report.
+- [ ] Run the regional operation planner in survey/restore/reconstruct/repurpose/clear/terraform modes where the machine capability allows it.
+- [ ] Select a local radius and inspect the preview, costs, diagnostics and preservation rules.
+- [ ] Confirm planning is non-mutating: the current prototype produces a reviewable change plan; it does **not** yet execute an in-world radius regeneration job. Record execution as a known missing feature, not a failed playtest step.
 - [ ] Test construction placement, stability, connections and dismantling.
 - [ ] Test survey scans and confirm scan history survives save/load.
 
