@@ -7,6 +7,7 @@ try {
   const storage = { values: new Map(), getItem(key) { return this.values.get(key) ?? null; }, setItem(key, value) { this.values.set(key, value); } };
   const valid = { version: 1, id: 'seed-test-1', name: 'Graft test', seed: 41021, mapId: 'graft', startLocationId: 'graft-yard', createdAt: '2026-12-08T12:00:00.000Z' };
   assert.deepEqual(parseWorldSeedConfig(JSON.stringify(valid)), valid, 'valid seed JSON parses');
+  assert.ok(parseWorldSeedConfig(JSON.stringify({ ...valid, startLocationId: 'prefer-people' })), 'preference-based starts can be saved and imported');
   assert.equal(parseWorldSeedConfig('{broken'), undefined, 'invalid JSON is rejected');
   assert.equal(parseWorldSeedConfig(JSON.stringify({ ...valid, seed: 0 })), undefined, 'zero seed is rejected');
   assert.equal(parseWorldSeedConfig(JSON.stringify({ ...valid, mapId: 'unknown' })), undefined, 'unknown map is rejected');
