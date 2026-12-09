@@ -34,7 +34,12 @@ export function chooseStartingLocation(mapId: WorldMapId, seed: number, selectio
     if (selected) return { ...selected, factors: { ...selected.factors } };
   }
   const rng = createRng((seed ^ (mapId === 'graft' ? 0x53544152 : 0x4d4f4f52)) >>> 0);
-  const ranked = candidates.map((candidate) => ({ candidate, score: Object.values(candidate.factors).reduce((sum, value) => sum + value, 0) + rng.range(-1.5, 1.5) })).sort((a, b) => b.score - a.score);
+  const preference = isStartPreferenceId(selectionId) ? selectionId.slice(7) as StartPreferenceProfile : undefined;
+  const ranked = candidates.map((candidate) => {
+    const balancedScore = Object.values(candidate.factors).reduce((sum, value) => sum + value, 0);
+    const preferenceScore = preference ? candidate.factors[preference] * 8 : 0;
+    return { candidate, score: balancedScore + preferenceScore + rng.range(-1.5, 1.5) };
+  }).sort((a, b) => b.score - a.score);
   const selected = ranked[0].candidate;
   return { ...selected, factors: { ...selected.factors } };
 }
