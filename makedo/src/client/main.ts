@@ -1970,13 +1970,15 @@ async function start() {
       lastJobSignature=jobSignature;
     }else if(!job)lastJobSignature='';
     const hints = sim.hints();
-    const stationHints = hints.filter((hint) => ['interact', 'inspect', 'circuitSource', 'circuitTarget', 'circuitConnect'].includes(hint.control));
-    const stationContext = stationHints.length > 0 && !conversation && !driving;
-    const stationTitle = stationHints.some((hint) => hint.text.toLowerCase().includes('generator')) ? 'GENERATOR'
-      : stationHints.some((hint) => hint.control.startsWith('circuit')) || stationHints.some((hint) => hint.text.toLowerCase().includes('circuit')) ? 'ELECTRONICS BENCH'
-      : stationHints.some((hint) => hint.text.toLowerCase().includes('workbench')) ? 'VEHICLE WORKBENCH'
-      : stationHints.some((hint) => hint.text.toLowerCase().includes('assembly')) ? 'DEVICE ASSEMBLY'
-      : 'WORKSTATION';
+    const stationCandidateHints = hints.filter((hint) => ['interact', 'inspect', 'circuitSource', 'circuitTarget', 'circuitConnect'].includes(hint.control));
+    const hasStationContext = stationCandidateHints.some((hint) => hint.control.startsWith('circuit') ||
+      /generator|workbench|assembly bench|electronics bench/i.test(hint.text));
+    const stationHints = hasStationContext ? stationCandidateHints : [];
+    const stationContext = hasStationContext && !conversation && !driving;
+    const stationTitle = stationHints.some((hint) => /generator/i.test(hint.text)) ? 'GENERATOR'
+      : stationHints.some((hint) => hint.control.startsWith('circuit') || /electronics bench|circuit/i.test(hint.text)) ? 'ELECTRONICS BENCH'
+      : stationHints.some((hint) => /workbench/i.test(hint.text)) ? 'VEHICLE WORKBENCH'
+      : 'DEVICE ASSEMBLY';
     const stationSignature = stationContext ? stationTitle + '|' + stationHints.map((hint) => hint.control + ':' + hint.text).join('|') : '';
     stationPanel.classList.toggle('hidden', !stationContext);
     if (stationContext && stationSignature !== lastStationPanel) {
