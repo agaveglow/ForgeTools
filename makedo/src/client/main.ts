@@ -413,6 +413,7 @@ async function start() {
         <button class="title-continue" type="button">Continue</button>
         <button class="title-load" type="button">Load game</button>
         <button class="title-new" type="button">New game</button>
+        <button class="title-mods" type="button">Mods &amp; content</button>
       </div>
     </div>
   `;
@@ -1057,6 +1058,7 @@ async function start() {
     }
   });
   q('.title-new').addEventListener('click', () => { startGame(false); (q('.menu-new') as HTMLButtonElement).click(); });
+  q('.title-mods').addEventListener('click', () => { startGame(false); openWorldMenu(); });
 
 
   // ── Recovered-component workbench (first playable slice) ──
