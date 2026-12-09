@@ -1067,16 +1067,24 @@ async function start() {
     }
     if (!window.confirm('Generate a new world? Named save slots will be kept; the automatic recovery world will be replaced.')) return;
     try {
-      suppressExitSave = true;
-      localStorage.removeItem(SAVE_KEY);
-      for (const key of LEGACY_SAVE_KEYS) localStorage.removeItem(key);
-      localStorage.setItem('makedo.pending-world-action', 'new');
+      // Write the complete request before publishing the action flag. Startup only
+      // treats the request as intentional once every parameter has been stored.
       localStorage.setItem('makedo.pending-world-seed', String(seed));
       localStorage.setItem('makedo.pending-world-map', mapId);
       localStorage.setItem('makedo.pending-world-start', startId);
+      localStorage.setItem('makedo.pending-world-action', 'new');
+      suppressExitSave = true;
+      localStorage.removeItem(SAVE_KEY);
+      for (const key of LEGACY_SAVE_KEYS) localStorage.removeItem(key);
       window.location.reload();
     } catch {
       suppressExitSave = false;
+      try {
+        localStorage.removeItem('makedo.pending-world-action');
+        localStorage.removeItem('makedo.pending-world-seed');
+        localStorage.removeItem('makedo.pending-world-map');
+        localStorage.removeItem('makedo.pending-world-start');
+      } catch { /* Storage may remain unavailable; do not mask the original failure. */ }
       newWorldStatus.textContent = 'Browser storage is unavailable; the new world could not be started.';
     }
   });
