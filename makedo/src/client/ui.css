@@ -212,6 +212,58 @@ h2,
 .prompt div + div {
   margin-top: 4px;
 }
+
+.station-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 142px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 28px));
+  padding: 12px 14px;
+  pointer-events: auto;
+}
+.station-panel-title {
+  display: block;
+  color: var(--teal);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: .9em;
+  letter-spacing: .08em;
+}
+.station-panel-status {
+  margin-top: 6px;
+  color: var(--sand);
+  font-size: .9em;
+  line-height: 1.4;
+}
+.station-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.station-panel-actions button {
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--teal);
+  background: #242A39;
+  color: var(--sand);
+  font: 600 .85em 'Karla', system-ui, sans-serif;
+  cursor: pointer;
+}
+.station-panel-actions button:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .station-panel {
+    bottom: 154px;
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+  .station-panel-actions button {
+    flex: 1 1 44%;
+  }
+}
 .npc-dialogue {
   position: absolute;
   z-index: 18;

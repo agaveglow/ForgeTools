@@ -2,8 +2,8 @@
 
 ## Build and launch
 
-1. Check out `feature/save-and-restore-foundation`.
-2. Install dependencies with `npm install`.
+1. Check out `feature/makedo-settlement-catchup`.
+2. Install dependencies with `npm ci`.
 3. Run `npm run check` and `npm run build`.
 4. Run the full test set listed in `package.json` (the GitHub Actions workflow runs the same suite).
 5. Start the local game with `npm run dev`.
@@ -12,7 +12,9 @@
 
 - [ ] Confirm the boot/loading screen appears before the game.
 - [ ] Confirm Continue, Load game and New game are available on the title screen.
-- [ ] Start New game; confirm the shared world menu opens and the generator panel is visible.
+- [ ] Start New game; confirm the shared world menu opens and the title-screen Mods & content entry is available.
+- [ ] Approach the generator, electronics bench and vehicle/device workbenches; confirm the contextual station panel appears only at the relevant station.
+- [ ] Use the on-screen station actions and confirm they trigger the same authoritative simulation actions as the keyboard controls.
 - [ ] Generate Garage Street and Moorland Service Depot using both a fixed seed and a random seed.
 - [ ] Confirm the same map preset and seed reproduce the same district.
 - [ ] Confirm named save slots survive new-world generation while the automatic recovery save is replaced.
@@ -90,6 +92,7 @@ This is a new catch-up feature. Job status is stored in save format v11; v10 and
 - [ ] Confirm radio tuning and volume controls are present and respond.
 - [ ] Confirm CCTV open/history/next-camera controls work.
 - [ ] Confirm the shared menu remains usable on a narrow screen and touch controls do not duplicate keyboard actions.
+- [ ] Confirm station panels fit within the viewport, their buttons are tappable, and they do not cover the movement stick or essential contextual controls.
 
 ## Known limits to record, not treat as regressions
 
