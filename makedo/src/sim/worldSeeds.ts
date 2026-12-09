@@ -1,5 +1,5 @@
 import type { WorldMapId } from './types';
-import { getStartingLocations } from './world/startLocations';
+import { getStartingLocations, isStartPreferenceId } from './world/startLocations';
 
 export const WORLD_SEED_LIBRARY_KEY = 'makedo.world-seeds.v1';
 export const WORLD_SEED_CONFIG_VERSION = 1;
@@ -22,7 +22,7 @@ export function validateWorldSeedConfig(value: unknown): value is WorldSeedConfi
       !Number.isInteger(config.seed) || config.seed! < 1 || config.seed! > 2_147_483_647 ||
       (config.mapId !== 'graft' && config.mapId !== 'moorland-depot') || typeof config.startLocationId !== 'string' ||
       typeof config.createdAt !== 'string' || !Number.isFinite(Date.parse(config.createdAt))) return false;
-  return config.startLocationId === 'generator' || getStartingLocations(config.mapId).some((site) => site.id === config.startLocationId);
+  return config.startLocationId === 'generator' || isStartPreferenceId(config.startLocationId) || getStartingLocations(config.mapId).some((site) => site.id === config.startLocationId);
 }
 
 export function parseWorldSeedConfig(raw: string): WorldSeedConfig | undefined {

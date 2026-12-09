@@ -12,6 +12,13 @@ try {
   const { foundSettlement, buildSettlementShelter, assignSurvivorToSettlement, transferSettlementSupplies, setSettlementResidentDuty, startSettlementWorkOrder, advanceSettlementWork, updateSettlementResidents } = await server.ssrLoadModule('/src/sim/world/settlements.ts');
   assert.equal(getStartingLocations('graft').length, 3, 'Graft exposes three starting sites');
   assert.equal(getStartingLocations('moorland-depot').length, 3, 'Moorland exposes three starting sites');
+  for (const preference of ['resources', 'shelter', 'roads', 'infrastructure', 'people']) {
+    const selected = generateWorld(41021, [], 'graft', `prefer-${preference}`);
+    assert.ok(selected.startLocation, `preference ${preference} selects a valid start`);
+    assert.deepEqual(selected.startLocation, generateWorld(41021, [], 'graft', `prefer-${preference}`).startLocation, `preference ${preference} is deterministic for a fixed seed`);
+  }
+  assert.equal(generateWorld(41021, [], 'graft', 'prefer-resources').startLocation.id, 'graft-yard', 'resource preference favours the highest-resource Graft start');
+  assert.equal(generateWorld(41021, [], 'graft', 'prefer-people').startLocation.id, 'graft-market-edge', 'people preference favours the Graft market start');
   assert.deepEqual(generateWorld(41021).startLocation, generateWorld(41021).startLocation, 'generator-selected starts are deterministic');
   const alternateStart = generateWorld(41021, [], 'graft', 'graft-east-road');
   assert.notDeepEqual(alternateStart.spawn, graft.spawn, 'changing the start does not silently retain the preset spawn');

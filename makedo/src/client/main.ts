@@ -953,13 +953,26 @@ async function start() {
   const refreshStartOptions = () => {
     const mapId: WorldMapId = newWorldMap.value === 'moorland-depot' ? 'moorland-depot' : 'graft';
     const previous = newWorldStart.value || 'generator';
-    newWorldStart.replaceChildren(new Option('Let generator choose (balanced)', 'generator'));
+    newWorldStart.replaceChildren(new Option('Balanced start (all factors)', 'generator'));
+    newWorldStart.add(new Option('Prioritise resources', 'prefer-resources'));
+    newWorldStart.add(new Option('Prioritise shelter', 'prefer-shelter'));
+    newWorldStart.add(new Option('Prioritise road access', 'prefer-roads'));
+    newWorldStart.add(new Option('Prioritise infrastructure', 'prefer-infrastructure'));
+    newWorldStart.add(new Option('Prioritise nearby people', 'prefer-people'));
+    newWorldStart.add(new Option('— Specific location —', '', true, false));
     for (const site of getStartingLocations(mapId)) newWorldStart.add(new Option(site.name, site.id));
     newWorldStart.value = [...newWorldStart.options].some(option => option.value === previous) ? previous : 'generator';
     const selected = getStartingLocations(mapId).find(site => site.id === newWorldStart.value);
+    const preferenceLabels: Record<string, string> = {
+      'prefer-resources': 'resource availability', 'prefer-shelter': 'shelter and protection',
+      'prefer-roads': 'road access', 'prefer-infrastructure': 'existing infrastructure',
+      'prefer-people': 'nearby people and potential recruits',
+    };
     newWorldStartPreview.textContent = selected
       ? `${selected.description}. Resources ${selected.factors.resources}/5 · shelter ${selected.factors.shelter}/5 · roads ${selected.factors.roads}/5 · infrastructure ${selected.factors.infrastructure}/5 · nearby people ${selected.factors.people}/5.`
-      : 'The generator will select a balanced starting site deterministically from this world seed.';
+      : preferenceLabels[newWorldStart.value]
+        ? `The generator will favour ${preferenceLabels[newWorldStart.value]} while retaining the world seed's deterministic selection.`
+        : 'The generator will select a balanced starting site deterministically from this world seed.';
   };
   newWorldMap.addEventListener('change', refreshStartOptions);
   newWorldStart.addEventListener('change', refreshStartOptions);
