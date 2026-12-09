@@ -8,12 +8,9 @@ MakeDo is a first-person survival-crafting and engineering sandbox built around 
 
 You need Node.js (already installed). In this folder:
 
-```powershell
-npm.cmd install
-```
-
-```powershell
-npm.cmd run dev
+```cmd
+npm ci
+npm run dev
 ```
 
 Then open http://localhost:5173 in your browser. Click the page to start; use MENU or Escape while playing to open world management. The automatic recovery save is separate from named save slots.
@@ -99,8 +96,9 @@ Stand beside a wreck and press **F** to recover one component at a time. Availab
 ### World management and surveying
 
 - Press **V** while on foot to scan a 24 m local radius. The HUD shows nearby terrain, structures, stations, objects, vehicles and salvage, including scan confidence and available component material families.
+- The title screen provides **Continue**, **Load Game**, **New Game** and **Mods & content**. The shared in-game menu is also the single-player pause menu; it provides world management, save slots, the workbench, mod library and physical network management. Opening it pauses simulation updates.
 - Use **MENU** to create a named save, load, duplicate, rename or delete a slot, or start a new seeded world. Loading another world now asks for confirmation before replacing the active automatic recovery world; named save slots are retained when starting a new world.
-- New seeds currently vary district dressing, object condition and component variants. New worlds can select a starting site or let the generator choose a deterministic balanced site; the selected site and its suitability factors are saved separately from the seed. The New World screen also has a local seed library with validated JSON import/export, separate from full save files. The two map presets are still authored layouts. Seeds vary district dressing and object/component condition; full procedural towns, road networks and interiors are not implemented yet.
+- New seeds currently vary district dressing, object condition and component variants. New worlds can select a fixed starting site, let the generator choose a deterministic balanced site, or choose a weighted preference for **resources**, **shelter**, **roads**, **infrastructure** or **people**. Each preset has several candidate sites with suitability factors; the selected site and its factors are saved separately from the seed. The New World flow stores its complete map, seed and starting-location request before triggering the reload that creates the world. The New World screen also has a local seed library with validated JSON import/export, separate from full save files. The two map presets are still authored layouts. Seeds vary district dressing and object/component condition; full procedural towns, road networks and interiors are not implemented yet.
 - See [the 0.3 playtest route and acceptance checks](docs/playtest-milestone-0.3.md).
 
 ### Recovered-component workbench
