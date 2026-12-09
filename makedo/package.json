@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
+    "test": "npm run test:input && npm run test:electronics && npm run test:item-creator && npm run test:device-assembly && npm run test:device-operation && npm run test:device-deployment && npm run test:component-diagnostics && npm run test:world-objects && npm run test:save-slots && npm run test:regional-reconstruction && npm run test:regional-machine && npm run test:survey && npm run test:component-repair && npm run test:assembly-bench && npm run test:device-power && npm run test:radio-environment && npm run test:construction && npm run test:mods && npm run test:mod-library && npm run test:world-maps && npm run test:security-camera && npm run test:network-recorder && npm run test:npc-dialogue && npm run test:jobs && npm run test:world-seeds",
     "test:input": "node scripts/test-input.mjs",
     "test:electronics": "node scripts/test-electronics.mjs",
     "test:item-creator": "node scripts/test-item-creator.mjs",
