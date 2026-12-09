@@ -223,9 +223,10 @@ export class Input {
     if (code === 'Escape' && control !== 'menu') {
       return { ok: false, message: 'Escape is reserved for the pause menu.' };
     }
-    for (const [other, keys] of Object.entries(this.keymap) as [Control, string[]][]) {
-      if (other !== control) this.keymap[other] = keys.filter((key) => key !== code);
-      if (!this.keymap[other].length) this.keymap[other] = [...DEFAULT_KEYMAP[other]];
+    const conflict = (Object.entries(this.keymap) as [Control, string[]][])
+      .find(([other, keys]) => other !== control && keys.includes(code));
+    if (conflict) {
+      return { ok: false, message: 'That key is already assigned to ' + conflict[0] + '.' };
     }
     this.keymap[control] = [code];
     this.down.clear();
