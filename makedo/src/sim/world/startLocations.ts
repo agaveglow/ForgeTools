@@ -1,7 +1,13 @@
 import { createRng } from '../rng';
 import type { WorldMapId, WorldStartLocation } from '../types';
 
-export interface StartingSite extends WorldStartLocation { rot: number; description: string; }\n\nexport const START_PREFERENCE_PROFILES = ['resources', 'shelter', 'roads', 'infrastructure', 'people'] as const;\nexport type StartPreferenceProfile = typeof START_PREFERENCE_PROFILES[number];\nexport function isStartPreferenceId(value: string): value is `prefer-${StartPreferenceProfile}` {\n  return value.startsWith('prefer-') && START_PREFERENCE_PROFILES.includes(value.slice(7) as StartPreferenceProfile);\n}
+export interface StartingSite extends WorldStartLocation { rot: number; description: string; }
+
+export const START_PREFERENCE_PROFILES = ['resources', 'shelter', 'roads', 'infrastructure', 'people'] as const;
+export type StartPreferenceProfile = typeof START_PREFERENCE_PROFILES[number];
+export function isStartPreferenceId(value: string): value is `prefer-${StartPreferenceProfile}` {
+  return value.startsWith('prefer-') && START_PREFERENCE_PROFILES.includes(value.slice(7) as StartPreferenceProfile);
+}
 
 const CANDIDATES: Record<WorldMapId, StartingSite[]> = {
   graft: [
