@@ -37,7 +37,7 @@ export function chooseStartingLocation(mapId: WorldMapId, seed: number, selectio
   const preference = isStartPreferenceId(selectionId) ? selectionId.slice(7) as StartPreferenceProfile : undefined;
   const ranked = candidates.map((candidate) => {
     const balancedScore = Object.values(candidate.factors).reduce((sum, value) => sum + value, 0);
-    const preferenceScore = preference ? candidate.factors[preference] * 8 : 0;
+    const preferenceScore = preference ? candidate.factors[preference] * 12 : 0;
     return { candidate, score: balancedScore + preferenceScore + rng.range(-1.5, 1.5) };
   }).sort((a, b) => b.score - a.score);
   const selected = ranked[0].candidate;
