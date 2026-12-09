@@ -140,9 +140,25 @@ export class Input {
   mouseDX = 0;
   mouseDY = 0;
   locked = false;
+  private pendingBinding: Control | null = null;
+  private bindingResult: ((success: boolean, message: string) => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener('keydown', (e) => {
+      if (this.pendingBinding) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const control = this.pendingBinding;
+        this.pendingBinding = null;
+        if (e.code === 'Escape') {
+          this.bindingResult?.(false, 'Binding cancelled.');
+        } else {
+          const result = this.setBinding(control, e.code);
+          this.bindingResult?.(result.ok, result.message);
+        }
+        this.bindingResult = null;
+        return;
+      }
       // Stop Tab moving focus and arrows scrolling the page.
       if (this.isBound(e.code)) e.preventDefault();
       if (!e.repeat) this.pressedNow.add(e.code);
@@ -191,6 +207,48 @@ export class Input {
     };
     canvas.addEventListener('pointerup', endLook);
     canvas.addEventListener('pointercancel', endLook);
+  }
+
+  /** Begin capturing one replacement key. Escape cancels without changing the map. */
+  captureBinding(control: Control, onResult: (success: boolean, message: string) => void) {
+    this.pendingBinding = control;
+    this.bindingResult = onResult;
+  }
+
+  /** Replace a control's primary key and remove that key from every other action. */
+  setBinding(control: Control, code: string): { ok: boolean; message: string } {
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(code) || code.length > 24) {
+      return { ok: false, message: 'That key cannot be assigned.' };
+    }
+    if (code === 'Escape' && control !== 'menu') {
+      return { ok: false, message: 'Escape is reserved for the pause menu.' };
+    }
+    for (const [other, keys] of Object.entries(this.keymap) as [Control, string[]][]) {
+      if (other !== control) this.keymap[other] = keys.filter((key) => key !== code);
+      if (!this.keymap[other].length) this.keymap[other] = [...DEFAULT_KEYMAP[other]];
+    }
+    this.keymap[control] = [code];
+    this.down.clear();
+    this.pressedNow.clear();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.keymap));
+      return { ok: true, message: 'Binding saved.' };
+    } catch {
+      return { ok: true, message: 'Binding applied for this session; browser storage is unavailable.' };
+    }
+  }
+
+  /** Restore all default keyboard bindings. */
+  resetKeymap(): string {
+    this.keymap = parseKeymap(null);
+    this.down.clear();
+    this.pressedNow.clear();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.keymap));
+      return 'Default controls restored.';
+    } catch {
+      return 'Defaults applied for this session; browser storage is unavailable.';
+    }
   }
 
   private isBound(code: string) {

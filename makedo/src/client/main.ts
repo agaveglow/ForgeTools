@@ -22,7 +22,7 @@ import { validateRegionalMachineAssembly } from '../sim/regionalReconstruction';
 import { previewRegionalMachineOperation, executeRegionalMachineOperation } from '../sim/regionalMachineOperation';
 import type { RegionalTerrainRequest } from '../sim/regionalReconstruction';
 import { shared } from './clearLine';
-import { Input } from './input';
+import { DEFAULT_KEYMAP, Input, type Control } from './input';
 import { lightingAt } from './palette';
 import { RopeView } from './rope';
 import { buildRig } from './rigView';
@@ -291,6 +291,11 @@ async function start() {
             <select class="setting-render-quality"><option value="low">Low · performance</option><option value="standard">Standard · balanced</option><option value="high">High · device maximum</option></select>
           </label>
         </div>
+        <h3>Keyboard controls</h3>
+        <p class="menu-subtitle">Select a binding, then press a key. Assigning a key already in use moves it to the new action. Escape cancels capture and remains reserved for the pause menu.</p>
+        <div class="keybinding-list"></div>
+        <button class="keybinding-reset" type="button">Restore default controls</button>
+        <p class="keybinding-status" aria-live="polite"></p>
         <p class="settings-status" aria-live="polite"></p>
       </section>
       <section class="new-world-panel hidden">
@@ -1139,6 +1144,55 @@ async function start() {
       settingsStatus.textContent = 'Applied for this session; browser storage is unavailable, so settings will not persist.';
     }
   };
+  const keybindingList = q('.keybinding-list');
+  const keybindingStatus = q('.keybinding-status');
+  const controlNames: Record<Control, string> = {
+    forward: 'Move forward', back: 'Move backward', left: 'Move left', right: 'Move right',
+    run: 'Run', handbrake: 'Handbrake', turnLeft: 'Look left', turnRight: 'Look right',
+    interact: 'Interact', inspect: 'Inspect', survey: 'Survey', notebook: 'Notebook',
+    inventory: 'Inventory', tow: 'Tow vehicle', menu: 'Pause menu',
+    circuitSource: 'Circuit source', circuitTarget: 'Circuit target', circuitConnect: 'Connect circuit',
+    radioTuneDown: 'Radio tune down', radioTuneUp: 'Radio tune up',
+    radioVolumeDown: 'Radio volume down', radioVolumeUp: 'Radio volume up',
+    cameraView: 'Camera view', cameraHistory: 'Camera history', cameraNext: 'Next camera',
+    buildMode: 'Construction mode', buildPlace: 'Place construction', buildDismantle: 'Dismantle',
+    buildRepair: 'Repair construction', buildPartNext: 'Next part', buildPartPrevious: 'Previous part',
+    buildRepairPart: 'Repair part', buildRemovePart: 'Remove part', buildReplacePart: 'Replace part',
+    buildRotateLeft: 'Rotate left', buildRotateRight: 'Rotate right',
+    buildPiece1: 'Select piece 1', buildPiece2: 'Select piece 2',
+    buildPiece3: 'Select piece 3', buildPiece4: 'Select piece 4', buildPieceNext: 'Next piece',
+  };
+  const keyName = (code: string) => code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Arrow/, '').replace(/^Bracket/, '').replace(/Left$/, ' (left)').replace(/Right$/, ' (right)').replace(/^Page/, 'Page ');
+  const refreshKeybindings = () => {
+    keybindingList.replaceChildren();
+    for (const control of Object.keys(DEFAULT_KEYMAP) as Control[]) {
+      const row = document.createElement('div');
+      row.className = 'keybinding-row';
+      const name = document.createElement('span');
+      name.textContent = controlNames[control];
+      const key = document.createElement('kbd');
+      key.textContent = input.keymap[control].map(keyName).join(' / ');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Change';
+      button.setAttribute('aria-label', 'Change ' + controlNames[control] + ' binding');
+      button.addEventListener('click', () => {
+        button.textContent = 'Press a key…';
+        keybindingStatus.textContent = 'Press a key for ' + controlNames[control] + '. Press Escape to cancel.';
+        input.captureBinding(control, (_success, message) => {
+          keybindingStatus.textContent = message;
+          refreshKeybindings();
+        });
+      });
+      row.append(name, key, button);
+      keybindingList.append(row);
+    }
+  };
+  refreshKeybindings();
+  q('.keybinding-reset').addEventListener('click', () => {
+    keybindingStatus.textContent = input.resetKeymap();
+    refreshKeybindings();
+  });
   settingsTextScale.addEventListener('change', applyClientSettings);
   settingsRenderQuality.addEventListener('change', applyClientSettings);
   settingsToggle.addEventListener('click', () => {
