@@ -139,7 +139,22 @@ async function start() {
 
   // ── Renderer, scene, camera ───────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const CLIENT_SETTINGS_KEY = 'makedo.client-settings.v1';
+  type ClientSettings = { textScale: '1' | '1.15' | '1.3'; renderQuality: 'low' | 'standard' | 'high' };
+  const defaultClientSettings: ClientSettings = { textScale: '1', renderQuality: 'standard' };
+  let clientSettings = defaultClientSettings;
+  try {
+    const stored = JSON.parse(localStorage.getItem(CLIENT_SETTINGS_KEY) ?? 'null') as Partial<ClientSettings> | null;
+    if (stored && ['1', '1.15', '1.3'].includes(String(stored.textScale)) && ['low', 'standard', 'high'].includes(String(stored.renderQuality))) {
+      clientSettings = { textScale: stored.textScale!, renderQuality: stored.renderQuality! };
+    }
+  } catch { /* Keep accessible defaults when browser storage is unavailable. */ }
+  const renderPixelRatio = () => {
+    const deviceRatio = Math.min(window.devicePixelRatio || 1, 2);
+    return clientSettings.renderQuality === 'low' ? 1 : clientSettings.renderQuality === 'high' ? deviceRatio : Math.min(deviceRatio, 1.5);
+  };
+  renderer.setPixelRatio(renderPixelRatio());
+  document.documentElement.style.setProperty('--text-scale', clientSettings.textScale);
   renderer.setSize(window.innerWidth, window.innerHeight);
   app.appendChild(renderer.domElement);
 
@@ -263,7 +278,21 @@ async function start() {
         <button class="menu-save" type="button">Save current world</button>
         <button class="menu-new" type="button">New world</button>
         <button class="menu-workbench" type="button">Open workbench</button>
+        <button class="menu-settings-toggle" type="button" aria-expanded="false">Settings</button>
       </div>
+      <section class="menu-settings new-world-panel hidden" aria-label="Game settings">
+        <h3>Game settings</h3>
+        <p class="menu-subtitle">Display preferences are saved in this browser and apply immediately.</p>
+        <div class="settings-controls">
+          <label>Interface text size
+            <select class="setting-text-scale"><option value="1">Standard · 100%</option><option value="1.15">Large · 115%</option><option value="1.3">Extra large · 130%</option></select>
+          </label>
+          <label>Rendering quality
+            <select class="setting-render-quality"><option value="low">Low · performance</option><option value="standard">Standard · balanced</option><option value="high">High · device maximum</option></select>
+          </label>
+        </div>
+        <p class="settings-status" aria-live="polite"></p>
+      </section>
       <section class="new-world-panel hidden">
         <h3>Generate a new world</h3>
         <p class="menu-subtitle">Choose a district preset and a reproducible seed. Leave the seed blank to generate one automatically. Named save slots are kept.</p>
@@ -419,6 +448,7 @@ async function start() {
         <button class="title-load" type="button">Load game</button>
         <button class="title-new" type="button">New game</button>
         <button class="title-mods" type="button">Mods &amp; content</button>
+        <button class="title-settings" type="button">Settings</button>
       </div>
     </div>
   `;
@@ -1090,6 +1120,40 @@ async function start() {
   });
   q('.title-new').addEventListener('click', () => { startGame(false); (q('.menu-new') as HTMLButtonElement).click(); });
   q('.title-mods').addEventListener('click', () => { startGame(false); openWorldMenu(); });
+  const settingsPanel = q('.menu-settings');
+  const settingsToggle = q('.menu-settings-toggle') as HTMLButtonElement;
+  const settingsTextScale = q('.setting-text-scale') as HTMLSelectElement;
+  const settingsRenderQuality = q('.setting-render-quality') as HTMLSelectElement;
+  const settingsStatus = q('.settings-status');
+  settingsTextScale.value = clientSettings.textScale;
+  settingsRenderQuality.value = clientSettings.renderQuality;
+  const applyClientSettings = () => {
+    clientSettings = { textScale: settingsTextScale.value as ClientSettings['textScale'], renderQuality: settingsRenderQuality.value as ClientSettings['renderQuality'] };
+    document.documentElement.style.setProperty('--text-scale', clientSettings.textScale);
+    renderer.setPixelRatio(renderPixelRatio());
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    try {
+      localStorage.setItem(CLIENT_SETTINGS_KEY, JSON.stringify(clientSettings));
+      settingsStatus.textContent = 'Settings saved.';
+    } catch {
+      settingsStatus.textContent = 'Applied for this session; browser storage is unavailable, so settings will not persist.';
+    }
+  };
+  settingsTextScale.addEventListener('change', applyClientSettings);
+  settingsRenderQuality.addEventListener('change', applyClientSettings);
+  settingsToggle.addEventListener('click', () => {
+    const opening = settingsPanel.classList.contains('hidden');
+    settingsPanel.classList.toggle('hidden', !opening);
+    settingsToggle.setAttribute('aria-expanded', String(opening));
+    settingsToggle.textContent = opening ? 'Hide settings' : 'Settings';
+  });
+  q('.title-settings').addEventListener('click', () => {
+    startGame(false);
+    openWorldMenu();
+    settingsPanel.classList.remove('hidden');
+    settingsToggle.setAttribute('aria-expanded', 'true');
+    settingsToggle.textContent = 'Hide settings';
+  });
 
 
   // ── Recovered-component workbench (first playable slice) ──

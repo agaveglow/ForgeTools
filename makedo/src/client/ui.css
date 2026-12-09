@@ -432,6 +432,37 @@ h2,
 .menu-actions {
   margin-top: 14px;
 }
+.settings-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.settings-controls label {
+  display: grid;
+  gap: 5px;
+  color: var(--sky);
+  font-size: .88em;
+}
+.settings-controls select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--teal);
+  background: #171923;
+  color: var(--sand);
+  padding: 9px;
+  font: .92em Karla, sans-serif;
+}
+.settings-status {
+  min-height: 1.3em;
+  margin: 10px 0 0;
+  color: var(--teal);
+  font-size: .84em;
+}
+@media (max-width: 560px) {
+  .settings-controls { grid-template-columns: minmax(0, 1fr); }
+}
+
 .new-world-panel {
   margin: 16px 0;
   padding: 14px;
