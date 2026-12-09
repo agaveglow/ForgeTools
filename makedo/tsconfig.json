@@ -10,8 +10,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": [],
-    "resolveJsonModule": true
+    "types": []
   },
   "include": ["src"]
 }

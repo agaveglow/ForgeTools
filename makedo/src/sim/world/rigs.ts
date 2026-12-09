@@ -1,7 +1,6 @@
-// The hand-placed rigs of 0.1: your dead box-van, the wrecks to strip, and
-// Tomasz's lorry cab. Each one is assembled from modules (see data/modules.ts).
+// The hand-placed rigs of 0.1: your dead box-van, the wrecks to strip, and a few
+// working rigs around Graft. Each one is assembled from modules (see data/modules.ts).
 
-import { FIRST_PLAYER } from '../types';
 import type { ModuleId, PartId } from '../data/modules';
 import type { ModuleRef, PaletteKey, PartRef, Vehicle } from '../types';
 
@@ -19,7 +18,7 @@ export function deadBoxVan(at: Placement): Vehicle {
   return {
     ...at,
     name: 'Your box-van rig',
-    owner: FIRST_PLAYER,
+    owner: 'player',
     frame: m('brennanPickupFrame', 0.7, 'rust'),
     engine: m('brennan24Diesel', 0.65),
     drivetrain: m('brennanRwd5', 0.7),
@@ -57,7 +56,6 @@ export function wrecks(at: Placement[]): Vehicle[] {
         exhaust: p('exhaustSection', 0.75),
         brakePads: p('brakePadSet', 0.6),
         caliper: p('brakeCaliper', 0.6),
-        alternator: p('alternator', 0.5),
       },
       mods: { roof: 'scaffoldRack' },
       fuel: 0.8,
@@ -78,7 +76,6 @@ export function wrecks(at: Placement[]): Vehicle[] {
         exhaust: p('exhaustSection', 0.2, { holed: true }),
         brakePads: p('brakePadSet', 0.55),
         caliper: p('brakeCaliper', 0.5),
-        alternator: p('alternator', 0.65),
       },
       mods: {},
       fuel: 0.6,
@@ -100,7 +97,6 @@ export function wrecks(at: Placement[]): Vehicle[] {
         exhaust: p('exhaustSection', 0.6),
         brakePads: p('brakePadSet', 0.3),
         caliper: p('brakeCaliper', 0.4, { seized: true }),
-        alternator: p('alternator', 0.4),
       },
       mods: {},
       fuel: 0.4,
@@ -143,6 +139,29 @@ export function tomaszCab(at: Placement): Vehicle {
     },
     mods: { front: 'cableTiedLights', body: 'sidePlate' },
     fuel: 4,
+    rev: 0,
+  };
+}
+
+/** A working rig belonging to someone in town, parked up. */
+export function townRig(at: Placement, name: string, kind: 'pickup' | 'mule', paint: PaletteKey): Vehicle {
+  return {
+    ...at,
+    name,
+    owner: 'npc',
+    frame: m('brennanPickupFrame', 0.8, 'ink'),
+    engine: m('brennan24Diesel', 0.8),
+    drivetrain: m('brennanRwd5', 0.8),
+    body: m(kind === 'mule' ? 'muleFlatbed' : 'pickupCabBody', 0.75, paint),
+    wheels: [m('brennanSteel15', 0.8), m('brennanSteel15', 0.8), m('brennanSteel15', 0.7), m('haldenAlloy15', 0.7)],
+    parts: {
+      battery: p('carBattery', 0.8, { charge: 0.9 }),
+      exhaust: p('exhaustSection', 0.8),
+      brakePads: p('brakePadSet', 0.7),
+      caliper: p('brakeCaliper', 0.8),
+    },
+    mods: kind === 'mule' ? { front: 'bullBar' } : { roof: 'scaffoldRack' },
+    fuel: 2,
     rev: 0,
   };
 }

@@ -9,8 +9,7 @@ import {
   type ModuleId,
   type WheelDef,
 } from './data/modules';
-import { BOLT_JOBS, type BoltSlot } from './data/tools';
-import type { Fixed, ModuleRef, Vehicle } from './types';
+import type { ModuleRef, Vehicle } from './types';
 
 export const frameDef = (m: ModuleRef) => MODULES[m.def as ModuleId] as FrameDef;
 export const engineDef = (m: ModuleRef) => MODULES[m.def as ModuleId] as EngineDef;
@@ -31,6 +30,9 @@ export interface RigStats {
   wheelbase: number;
   maxSteer: number;
   grip: number;
+  /** Effective grip at each axle, including individual tyre wear. */
+  frontGrip: number;
+  rearGrip: number;
   fuelCapacity: number;
   thirst: number;
 }
@@ -47,10 +49,27 @@ export function rigStats(v: Vehicle): RigStats {
     f.mass + (body?.mass ?? 0) + (eng?.mass ?? 0) + (dt?.mass ?? 0) + wheels.reduce((s, w) => s + w.mass, 0);
   // Worn engines pull less.
   const force = eng ? eng.force * (0.6 + 0.4 * (v.engine?.condition ?? 1)) : 0;
-  // Mismatched wheels grip worse than a matched set.
+  // Grip is derived from each installed tyre, its wear and whether it fits the hub.
+  const axleGrip = (indices: number[]) => {
+    const values = indices.map((i) => {
+      const ref = v.wheels[i];
+      if (!ref) return 0.12;
+      const def = wheelDef(ref);
+      const fit = def.boltPattern === f.boltPattern ? 1 : 0.62;
+      return def.grip * (0.3 + 0.7 * ref.condition) * fit;
+    });
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  };
+  const frontGrip = axleGrip([0, 1]);
+  const rearGrip = axleGrip([2, 3]);
   const radii = wheels.map((w) => w.radius);
-  const mismatch = radii.length > 1 && Math.max(...radii) - Math.min(...radii) > 0.01 ? 0.05 : 0;
-  const grip = wheels.length ? wheels.reduce((s, w) => s + w.grip, 0) / wheels.length - mismatch : 0.5;
+  const mismatch = radii.length > 1 && Math.max(...radii) - Math.min(...radii) > 0.01 ? 0.06 : 0;
+  const grip = Math.max(0.12, (frontGrip + rearGrip) / 2 - mismatch);
+  const padCondition = v.parts.brakePads ? Math.max(0.18, v.parts.brakePads.condition) : 0.28;
+  const caliperCondition = v.parts.caliper ? (v.parts.caliper.seized ? 0.08 : Math.max(0.35, v.parts.caliper.condition)) : 0.42;
+  // The current pad/caliper assembly acts on the front axle, so front tyre grip
+  // limits how much braking force can be put into the ground without locking up.
+  const brake = 9 * padCondition * caliperCondition * Math.max(0.45, Math.min(1, frontGrip / 0.82));
 
   return {
     length: Math.max(f.length, body?.length ?? 0),
@@ -58,12 +77,14 @@ export function rigStats(v: Vehicle): RigStats {
     height: f.deckHeight + (body ? body.height - 0.4 : 0.3),
     mass,
     accel: force / mass,
-    brake: 9,
+    brake,
     topSpeed: dt?.topSpeed ?? 0,
     reverseSpeed: dt?.reverseSpeed ?? 0,
     wheelbase: f.frontAxle - f.rearAxle,
     maxSteer: f.maxSteer,
     grip,
+    frontGrip,
+    rearGrip,
     fuelCapacity: f.tank,
     thirst: eng?.thirst ?? 1,
   };
@@ -80,38 +101,7 @@ export type RigProblem =
   | 'brakesSeized'
   | 'brakesWorn'
   | 'exhaustHoled'
-  | 'exhaustMissing'
-  // Missed or loose fixings: it still goes, but the test drive shows it.
-  | 'wheelLoose'
-  | 'brakesLoose'
-  | 'batteryLoose'
-  | 'exhaustLoose';
-
-/** Is something bolted on less than properly tight (fixings not torqued, or left loose)? */
-export function isLoose(ref: Fixed | null | undefined, slot: BoltSlot): boolean {
-  if (!ref || ref.torqued === undefined) return false;
-  return ref.torqued < (BOLT_JOBS[slot].fixings?.count ?? 0) || (ref.under ?? 0) > 0;
-}
-
-/** Driving on something loose: you feel it (a wobble, a rattle), so you know to check it. */
-export function feelLoose(v: Vehicle) {
-  v.wheels.forEach((w) => w && isLoose(w, 'wheel') && (w.felt = true));
-  const { battery, exhaust, caliper } = v.parts;
-  if (isLoose(battery, 'battery')) battery!.felt = true;
-  if (isLoose(exhaust, 'exhaust')) exhaust!.felt = true;
-  if (isLoose(caliper, 'caliper')) caliper!.felt = true;
-}
-
-/** How badly the wheels are held on: 0 (all tight) and up, one for each loose or missing nut. */
-export function wheelLooseness(v: Vehicle): number {
-  const n = BOLT_JOBS.wheel.fixings?.count ?? 4;
-  let loose = 0;
-  for (const w of v.wheels) {
-    if (!w || w.torqued === undefined) continue;
-    loose += n - w.torqued + (w.under ?? 0);
-  }
-  return loose;
-}
+  | 'exhaustMissing';
 
 /**
  * What's wrong with a rig, as facts. The player doesn't see this list directly:
@@ -135,10 +125,6 @@ export function rigProblems(v: Vehicle): RigProblem[] {
   const ex = v.parts.exhaust;
   if (!ex) out.push('exhaustMissing');
   else if (ex.holed) out.push('exhaustHoled');
-  if (v.wheels.some((w) => isLoose(w, 'wheel'))) out.push('wheelLoose');
-  if (isLoose(cal, 'caliper')) out.push('brakesLoose');
-  if (isLoose(bat, 'battery')) out.push('batteryLoose');
-  if (isLoose(ex, 'exhaust')) out.push('exhaustLoose');
   return out;
 }
 

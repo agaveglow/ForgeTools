@@ -3,24 +3,23 @@
 import * as THREE from 'three';
 import type { PaletteKey } from '../sim/types';
 
+// MakeDo's Sable-meets-cyber-goth palette: weathered materials with restrained
+// electric accents. Neon is an accent, not a replacement for readable forms.
 export const PALETTE: Record<PaletteKey, string> = {
-  sand: '#EBD9B4',
-  terracotta: '#D9744A',
-  sage: '#A9C4A2',
-  teal: '#3F8C8C',
-  sky: '#DCEFF0',
-  ink: '#1E1E24',
-  gritstone: '#D8CDB8',
-  slate: '#6E7681',
+  sand: '#B8AA91',
+  terracotta: '#B76550',
+  sage: '#718C83',
+  teal: '#39A9B5',
+  sky: '#8CA7B0',
+  ink: '#171923',
+  gritstone: '#777B7B',
+  slate: '#454D5C',
   // Extra ground tones, mixed from the main palette.
-  tarmac: '#8A8C8E',
-  grass: '#BFD3A8',
-  moor: '#A89C7E',
-  rust: '#B0603E',
-  cream: '#F4EBD6',
-  // Moorland: heather and dead bracken.
-  heather: '#A88BA2',
-  bracken: '#C4925F',
+  tarmac: '#555B63',
+  grass: '#727F70',
+  moor: '#827967',
+  rust: '#96533F',
+  cream: '#D5D0C1',
 };
 
 export const INK = PALETTE.ink;
@@ -35,18 +34,18 @@ interface Mood {
   shadow: number;
 }
 
-// Key moments of the day; colours blend between them.
+// Muted daylight gives way to blue-violet nights; dusk remains warm and dusty.
 const MOODS: Mood[] = [
-  { hour: 0, name: 'Night', tint: [0.34, 0.38, 0.58], sky: '#1F2638', shadow: 0.8 },
-  { hour: 5, name: 'Night', tint: [0.34, 0.38, 0.58], sky: '#1F2638', shadow: 0.8 },
-  { hour: 7, name: 'Morning', tint: [1.0, 0.93, 0.84], sky: '#F2E2C4', shadow: 0.74 },
-  { hour: 10, name: 'Morning', tint: [1.0, 0.98, 0.95], sky: '#DCEFF0', shadow: 0.72 },
-  { hour: 12, name: 'Midday', tint: [1, 1, 1], sky: '#DCEFF0', shadow: 0.72 },
-  { hour: 16.5, name: 'Afternoon', tint: [1, 0.97, 0.92], sky: '#DCEFF0', shadow: 0.72 },
-  { hour: 19, name: 'Dusk', tint: [1.0, 0.74, 0.6], sky: '#E7A27C', shadow: 0.68 },
-  { hour: 20.5, name: 'Night', tint: [0.42, 0.42, 0.62], sky: '#3A3550', shadow: 0.78 },
-  { hour: 22, name: 'Night', tint: [0.34, 0.38, 0.58], sky: '#1F2638', shadow: 0.8 },
-  { hour: 24, name: 'Night', tint: [0.34, 0.38, 0.58], sky: '#1F2638', shadow: 0.8 },
+  { hour: 0, name: 'Night', tint: [0.42, 0.43, 0.68], sky: '#171B2B', shadow: 0.76 },
+  { hour: 5, name: 'Night', tint: [0.42, 0.43, 0.68], sky: '#171B2B', shadow: 0.76 },
+  { hour: 7, name: 'Morning', tint: [0.88, 0.83, 0.78], sky: '#B1A69B', shadow: 0.72 },
+  { hour: 10, name: 'Morning', tint: [0.94, 0.93, 0.90], sky: '#AABBC0', shadow: 0.72 },
+  { hour: 12, name: 'Midday', tint: [0.96, 0.95, 0.92], sky: '#AABBC0', shadow: 0.72 },
+  { hour: 16.5, name: 'Afternoon', tint: [0.96, 0.88, 0.82], sky: '#B6A49B', shadow: 0.70 },
+  { hour: 19, name: 'Dusk', tint: [0.95, 0.68, 0.62], sky: '#76566A', shadow: 0.68 },
+  { hour: 20.5, name: 'Night', tint: [0.52, 0.48, 0.72], sky: '#302C4B', shadow: 0.76 },
+  { hour: 22, name: 'Night', tint: [0.42, 0.43, 0.68], sky: '#171B2B', shadow: 0.76 },
+  { hour: 24, name: 'Night', tint: [0.42, 0.43, 0.68], sky: '#171B2B', shadow: 0.76 },
 ];
 
 export interface Lighting {

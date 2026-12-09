@@ -31,9 +31,7 @@ export class RopeView {
     const sag = Math.min(EYE_HEIGHT - 0.03, Math.sqrt(spare * tow.length) * 0.35) * (1 - tow.tension);
     for (let i = 0; i <= SEGMENTS; i++) {
       const t = i / SEGMENTS;
-      const x = a.x + (b.x - a.x) * t;
-      const z = a.z + (b.z - a.z) * t;
-      this.points[i].set(x, sim.groundY(x, z) + EYE_HEIGHT - sag * 4 * t * (1 - t), z);
+      this.points[i].set(a.x + (b.x - a.x) * t, EYE_HEIGHT - sag * 4 * t * (1 - t), a.z + (b.z - a.z) * t);
     }
     const curve = new THREE.CatmullRomCurve3(this.points);
     this.mesh.geometry.dispose();

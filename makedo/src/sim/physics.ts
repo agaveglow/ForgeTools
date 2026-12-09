@@ -6,7 +6,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Box } from './collision';
 import { rigStats } from './rig';
-import type { Vehicle, World } from './types';
+import type { Block, Vehicle, World } from './types';
+import { constructionCollisionParts } from './construction';
 
 let ready: Promise<void> | undefined;
 
@@ -21,6 +22,7 @@ const yawQuat = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.co
 export class Physics {
   readonly world: RAPIER.World;
   readonly bodies = new Map<string, RAPIER.RigidBody>();
+  private readonly constructionBodies = new Map<string, RAPIER.RigidBody>();
 
   constructor(world: World, statics: Box[], dt: number) {
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
@@ -47,6 +49,31 @@ export class Physics {
       RAPIER.RigidBodyDesc.fixed().setTranslation(b.x, 1, b.z).setRotation(yawQuat(b.rot)),
     );
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(b.hw, 1, b.hd).setFriction(0.3), body);
+  }
+
+  addConstructionBlock(block: Block) {
+    this.removeConstructionBlock(block.id);
+    const parts = constructionCollisionParts(block);
+    if (!parts.length) return;
+    const body = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(block.x, (block.y ?? 0) + block.h / 2, block.z).setRotation(yawQuat(block.rot ?? 0)),
+    );
+    for (const part of parts) {
+      this.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(part.w / 2, part.h / 2, part.d / 2)
+          .setTranslation(part.x, part.y - block.h / 2, part.z)
+          .setFriction(0.3),
+        body,
+      );
+    }
+    this.constructionBodies.set(block.id, body);
+  }
+
+  removeConstructionBlock(id: string) {
+    const body = this.constructionBodies.get(id);
+    if (!body) return;
+    this.world.removeRigidBody(body);
+    this.constructionBodies.delete(id);
   }
 
   private addVehicle(v: Vehicle) {

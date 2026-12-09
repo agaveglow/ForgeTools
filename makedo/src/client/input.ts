@@ -1,8 +1,5 @@
-// The one input layer. Keyboard, mouse and touch all end up here as the same named
-// controls, and the game only ever asks this file "is forward held?", never which key.
-// Keys are remappable: every key goes through KEYMAP, which is saved in the browser
-// (a settings screen to change it comes later). Touch buttons press controls directly
-// (see touch.ts), the thumb-stick gives an analogue direction, and dragging looks around.
+// Keyboard and mouse. Keys are remappable: every control goes through KEYMAP,
+// which is saved in the browser (a settings screen to change it comes later).
 
 export type Control =
   | 'forward'
@@ -15,34 +12,37 @@ export type Control =
   | 'turnRight'
   | 'interact'
   | 'inspect'
+  | 'survey'
   | 'notebook'
   | 'inventory'
   | 'tow'
-  | 'tool1'
-  | 'tool2'
-  | 'tool3'
-  | 'tool4'
-  | 'menu';
-
-/** What each control is called on a touch screen, where there are no keys to show. */
-const TOUCH_LABEL: Partial<Record<Control, string>> = {
-  interact: 'Use',
-  inspect: 'Look',
-  notebook: 'Notes',
-  inventory: 'Bag',
-  tow: 'Tow',
-  run: 'Run',
-  handbrake: 'Brake',
-  tool1: '1',
-  tool2: '2',
-  tool3: '3',
-  tool4: '4',
-};
-
-/** How far the thumb-stick has to go before it counts as a flick (for stepping through menus). */
-const FLICK = 0.6;
-/** Turning speed for dragging a finger to look, compared with the mouse. */
-const TOUCH_LOOK = 1.6;
+  | 'menu'
+  | 'circuitSource'
+  | 'circuitTarget'
+  | 'circuitConnect'
+  | 'radioTuneDown'
+  | 'radioTuneUp'
+  | 'radioVolumeDown'
+  | 'radioVolumeUp'
+  | 'cameraView'
+  | 'cameraHistory'
+  | 'cameraNext'
+  | 'buildMode'
+  | 'buildPlace'
+  | 'buildDismantle'
+  | 'buildRepair'
+  | 'buildPartNext'
+  | 'buildPartPrevious'
+  | 'buildRepairPart'
+  | 'buildRemovePart'
+  | 'buildReplacePart'
+  | 'buildRotateLeft'
+  | 'buildRotateRight'
+  | 'buildPiece1'
+  | 'buildPiece2'
+  | 'buildPiece3'
+  | 'buildPiece4'
+  | 'buildPieceNext';
 
 export const DEFAULT_KEYMAP: Record<Control, string[]> = {
   forward: ['KeyW', 'ArrowUp'],
@@ -55,50 +55,91 @@ export const DEFAULT_KEYMAP: Record<Control, string[]> = {
   turnRight: ['ArrowRight'],
   interact: ['KeyE'],
   inspect: ['KeyF'],
+  survey: ['KeyV'],
   notebook: ['Tab'],
   inventory: ['KeyI'],
   tow: ['KeyR'],
-  tool1: ['Digit1'],
-  tool2: ['Digit2'],
-  tool3: ['Digit3'],
-  tool4: ['Digit4'],
   menu: ['Escape'],
+  circuitSource: ['KeyQ'],
+  circuitTarget: ['KeyG'],
+  circuitConnect: ['KeyH'],
+  radioTuneDown: ['Minus'],
+  radioTuneUp: ['Equal'],
+  radioVolumeDown: ['Comma'],
+  radioVolumeUp: ['Period'],
+  cameraView: ['KeyO'],
+  cameraHistory: ['KeyY'],
+  cameraNext: ['PageDown'],
+  buildMode: ['KeyB'],
+  buildPlace: ['KeyP'],
+  buildDismantle: ['KeyX'],
+  buildRepair: ['KeyU'],
+  buildPartNext: ['KeyN'],
+  buildPartPrevious: ['KeyM'],
+  buildRepairPart: ['KeyL'],
+  buildRemovePart: ['KeyK'],
+  buildReplacePart: ['KeyJ'],
+  buildRotateLeft: ['KeyZ'],
+  buildRotateRight: ['KeyC'],
+  buildPiece1: ['Digit1'],
+  buildPiece2: ['Digit2'],
+  buildPiece3: ['Digit3'],
+  buildPiece4: ['Digit4'],
+  buildPieceNext: ['BracketRight'],
 };
 
 const STORAGE_KEY = 'makedo.keymap.v1';
 
+/**
+ * Parse browser-stored bindings defensively. Local storage is user-editable and
+ * may contain stale or malformed values; never let it break the input loop.
+ */
+export function parseKeymap(raw: string | null): Record<Control, string[]> {
+  if (!raw) return Object.fromEntries(
+    Object.entries(DEFAULT_KEYMAP).map(([control, keys]) => [control, [...keys]]),
+  ) as Record<Control, string[]>;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parseKeymap(null);
+    const stored = parsed as Record<string, unknown>;
+    const result = {} as Record<Control, string[]>;
+    for (const [control, defaults] of Object.entries(DEFAULT_KEYMAP) as [Control, string[]][]) {
+      const candidate = stored[control];
+      if (!Array.isArray(candidate)) {
+        result[control] = [...defaults];
+        continue;
+      }
+      const valid = [...new Set(candidate.filter((code): code is string =>
+        typeof code === 'string' && code.length <= 24 && /^[A-Za-z][A-Za-z0-9]*$/.test(code),
+      ))].slice(0, 4);
+      result[control] = valid.length ? valid : [...defaults];
+    }
+    return result;
+  } catch {
+    return parseKeymap(null);
+  }
+}
+
 function loadKeymap(): Record<Control, string[]> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...DEFAULT_KEYMAP, ...JSON.parse(raw) };
+    return parseKeymap(localStorage.getItem(STORAGE_KEY));
   } catch {
     // Storage blocked or broken: use the defaults.
+    return parseKeymap(null);
   }
-  return { ...DEFAULT_KEYMAP };
 }
 
 export class Input {
   keymap = loadKeymap();
   private down = new Set<string>();
   private pressedNow = new Set<string>();
+  private touchDown = new Set<Control>();
+  private touchPressed = new Set<Control>();
+  private touchAxes = { x: 0, y: 0 };
   /** Mouse movement since the last frame, in pixels. */
   mouseDX = 0;
   mouseDY = 0;
-  /** Zoom since the last frame: positive is closer (pinch out, or wheel up). */
-  zoomDelta = 0;
   locked = false;
-  /** True on phones and tablets (or with ?touch in the address, to try it on a PC). */
-  touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
-  /** On touch screens there's no mouse to capture: the first tap starts the game. */
-  started = false;
-  /** Controls held or tapped by on-screen buttons. */
-  private virtualDown = new Set<Control>();
-  private virtualPressed = new Set<Control>();
-  /** The thumb-stick, -1 to 1 on each axis (y is forward). */
-  private stick = { x: 0, y: 0 };
-  private flicked = new Set<Control>();
-  /** Toggle instead of hold, for Run on touch (an accessibility setting for keys later). */
-  runToggled = false;
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener('keydown', (e) => {
@@ -108,52 +149,21 @@ export class Input {
       this.down.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => {
+      this.down.clear();
+      this.clearTouch();
+      this.mouseDX = 0;
+      this.mouseDY = 0;
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.clearTouch();
+    });
 
+    canvas.style.touchAction = 'none';
+    canvas.style.userSelect = 'none';
     canvas.addEventListener('click', () => {
-      if (this.touch) return;
-      if (!this.locked) canvas.requestPointerLock?.();
+      if (!this.locked && window.matchMedia('(pointer: fine)').matches) canvas.requestPointerLock?.();
     });
-    // Drag a finger across the scene to look around.
-    const drags = new Map<number, { x: number; y: number }>();
-    canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse') return;
-      this.touch = true;
-      drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    });
-    let pinch = 0;
-    const spread = () => {
-      const [a, b] = [...drags.values()];
-      return Math.hypot(a.x - b.x, a.y - b.y);
-    };
-    canvas.addEventListener('pointermove', (e) => {
-      const d = drags.get(e.pointerId);
-      if (!d) return;
-      if (drags.size >= 2) {
-        // Two fingers: pinch to zoom, no looking.
-        d.x = e.clientX;
-        d.y = e.clientY;
-        const now = spread();
-        if (pinch > 0) this.zoomDelta += (now - pinch) / 150;
-        pinch = now;
-        return;
-      }
-      pinch = 0;
-      this.mouseDX += (e.clientX - d.x) * TOUCH_LOOK;
-      this.mouseDY += (e.clientY - d.y) * TOUCH_LOOK;
-      d.x = e.clientX;
-      d.y = e.clientY;
-    });
-    const end = (e: PointerEvent) => {
-      drags.delete(e.pointerId);
-      pinch = 0;
-    };
-    canvas.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      this.zoomDelta -= e.deltaY / 500;
-    }, { passive: false });
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
     });
@@ -162,75 +172,74 @@ export class Input {
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });
+    let lookPointer: number | undefined;
+    let lastTouch = { x: 0, y: 0 };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || lookPointer !== undefined) return;
+      lookPointer = e.pointerId;
+      lastTouch = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || e.pointerId !== lookPointer) return;
+      this.mouseDX += e.clientX - lastTouch.x;
+      this.mouseDY += e.clientY - lastTouch.y;
+      lastTouch = { x: e.clientX, y: e.clientY };
+    });
+    const endLook = (e: PointerEvent) => {
+      if (e.pointerId === lookPointer) lookPointer = undefined;
+    };
+    canvas.addEventListener('pointerup', endLook);
+    canvas.addEventListener('pointercancel', endLook);
   }
 
   private isBound(code: string) {
     return Object.values(this.keymap).some((keys) => keys.includes(code));
   }
 
-  /** Playing: the mouse is captured, or (on touch) the first tap has been made. */
-  get active() {
-    return this.locked || this.started;
-  }
-
   held(c: Control): boolean {
-    if (c === 'run' && this.runToggled) return true;
-    return this.virtualDown.has(c) || this.keymap[c].some((k) => this.down.has(k));
+    if (this.touchDown.has(c)) return true;
+    if (c === 'forward' && this.touchAxes.y < -0.18) return true;
+    if (c === 'back' && this.touchAxes.y > 0.18) return true;
+    if (c === 'left' && this.touchAxes.x < -0.18) return true;
+    if (c === 'right' && this.touchAxes.x > 0.18) return true;
+    return this.keymap[c].some((k) => this.down.has(k));
   }
 
-  /** True once, on the frame the key went down (or the button was tapped, or the stick flicked). */
+  /** Set the virtual joystick axes (-1..1). */
+  setTouchAxes(x: number, y: number) {
+    this.touchAxes.x = Math.max(-1, Math.min(1, x));
+    this.touchAxes.y = Math.max(-1, Math.min(1, y));
+  }
+
+  /** Press/release a touch action using the same action map as the keyboard. */
+  setTouchControl(c: Control, active: boolean) {
+    if (active && !this.touchDown.has(c)) this.touchPressed.add(c);
+    if (active) this.touchDown.add(c);
+    else this.touchDown.delete(c);
+  }
+
+  clearTouch() {
+    this.touchDown.clear();
+    this.touchPressed.clear();
+    this.touchAxes = { x: 0, y: 0 };
+  }
+
+  /** True once, on the frame the key went down. */
   pressed(c: Control): boolean {
-    return this.virtualPressed.has(c) || this.keymap[c].some((k) => this.pressedNow.has(k));
-  }
-
-  /** On-screen buttons: press and hold, then let go. */
-  buttonDown(c: Control) {
-    if (!this.virtualDown.has(c)) this.virtualPressed.add(c);
-    this.virtualDown.add(c);
-  }
-  buttonUp(c: Control) {
-    this.virtualDown.delete(c);
-  }
-
-  /** The thumb-stick moved: x is right, y is forward, each -1 to 1. */
-  setStick(x: number, y: number) {
-    this.stick = { x, y };
-    // A flick past the edge counts as one press of that direction (to step through lists).
-    const dirs: [Control, boolean][] = [['right', x > FLICK], ['left', x < -FLICK], ['forward', y > FLICK], ['back', y < -FLICK]];
-    for (const [c, on] of dirs) {
-      if (on && !this.flicked.has(c)) {
-        this.flicked.add(c);
-        this.virtualPressed.add(c);
-      } else if (!on) this.flicked.delete(c);
-    }
-  }
-
-  /** Which way to go, from the keys or the stick: x right, z forward, each -1 to 1. */
-  axis() {
-    const x = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0) + this.stick.x;
-    const z = (this.held('forward') ? 1 : 0) - (this.held('back') ? 1 : 0) + this.stick.y;
-    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-    return { x: clamp(x), z: clamp(z) };
+    return this.touchPressed.has(c) || this.keymap[c].some((k) => this.pressedNow.has(k));
   }
 
   /** Call at the end of every frame. */
   endFrame() {
     this.pressedNow.clear();
-    this.virtualPressed.clear();
+    this.touchPressed.clear();
   }
 
-  /** A short label for a control: the first key bound to it, e.g. "E", or a button name on touch. */
+  /** A short label for the first key bound to a control, e.g. "E". */
   label(c: Control): string {
-    if (this.touch && TOUCH_LABEL[c]) return TOUCH_LABEL[c]!;
     const code = this.keymap[c][0] ?? '?';
     return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/(Left|Right)$/, '') || code;
-  }
-
-  /** Read and reset the zoom. */
-  takeZoom() {
-    const z = this.zoomDelta;
-    this.zoomDelta = 0;
-    return z;
   }
 
   /** Read and reset the mouse movement. */

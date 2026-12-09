@@ -4,6 +4,7 @@
 import { STATIONS } from './data/stations';
 import { rigStats } from './rig';
 import type { Vehicle, World } from './types';
+import { constructionCollisionParts, constructionKindFromId } from './construction';
 
 export interface Box {
   x: number;
@@ -22,6 +23,18 @@ export function buildStaticColliders(world: World): Box[] {
   for (const b of world.blocks) {
     if (b.solid === false || b.shape === 'hill') continue;
     if ((b.y ?? 0) > HEAD_HEIGHT) continue;
+    if (constructionKindFromId(b.id)) {
+      const cos = Math.cos(b.rot ?? 0), sin = Math.sin(b.rot ?? 0);
+      for (const part of constructionCollisionParts(b)) {
+        if ((b.y ?? 0) + part.y - part.h / 2 > HEAD_HEIGHT) continue;
+        boxes.push({
+          x: b.x + part.x * cos + part.z * sin,
+          z: b.z - part.x * sin + part.z * cos,
+          hw: part.w / 2, hd: part.d / 2, rot: b.rot ?? 0,
+        });
+      }
+      continue;
+    }
     boxes.push({ x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot ?? 0 });
   }
   for (const s of world.stations) {

@@ -1,13 +1,13 @@
 # Make Do: Game Design Document v0.1
 
+> **Design target, not a statement of current implementation.** This document describes the intended full game. Many systems below—procedural regional generation, survival needs, NPC services and schedules, customer jobs, economy, settlement growth and multiplayer—remain future work or partial foundations. Compare it with [the current whole-project review](docs/whole-project-review-and-catch-up-plan.md) before treating a design section as implemented.
+
+
 Dec 6, 2026 · @raz
-
-> **Historical design reference — not the current rules authority.** This document contains early ideas that were later superseded. The definitive economy has **no money**: no currency, prices, fixed item values, balances, wages, rent, taxes, scrip, tokens or disguised exchange units. Ignore older passages below that describe internal V values, balance meters, prices, wages, profits, scrip, auctions or customers paying. Exchange is contextual and negotiated through physical goods, services, favours and status. The current rules are in `CLAUDE.md` and `docs/living-world-systems.md`; implementation boundaries are in `ARCHITECTURE.md`.
-
 
 ## Overview
 
-A shared-world life simulation and settlement city builder with business and hands-on engineering at its heart. Players enter a near-future, Yorkshire-inspired region as a war winds down. They begin with modest personal space and resources, then work together to establish, build and manage persistent settlements. Players can use structured construction for reliable buildings or custom freeform tools for improvised creations; both become functional parts of the same world. The world is generated from a seed and changed by its residents. Its visual direction is minimalist, mobile-first 3D pixel art with a quiet, Sable-inspired atmosphere.
+A survival-crafting city builder with a business game at its heart. Each player is dropped alone onto a plot in a near-future, Yorkshire-inspired region as a war winds down, in a world generated from a seed. You scavenge a risky land, craft and build, grow your plot from a camp into a town, and run businesses that NPCs and other players depend on. It's drawn in a Sable-inspired Clear Line style.
 
 The game runs on three loops:
 
@@ -17,32 +17,27 @@ The game runs on three loops:
 
 Design pillars:
 
-1. **Scavenge anything, rebuild the world.** Every broken machine can be torn down and recycled into something new. That's the core loop.
-2. **Build anything, share everything.** Freeform DIY building, in the spirit of Garry's Mod, with tools the community can use to make its own creations, foundations and mods.
-3. **Skill is what you sell.** Anyone can try a job, but trained players do it faster, better or at all. Players need each other because nobody can do everything.
-4. **NPCs fill the gaps, sparingly.** The moor is empty and the people are few, but every service exists somewhere, and players can beat the NPCs at it.
-5. **Your game, your way.** Dropped alone into a junkland, you choose how to play: build, trade, team up or compete.
-6. **Hands-on work feels good.** Fixing a rig, welding a frame or wiring a generator is satisfying on its own, not a menu click.
-7. **Tools, not guns.** Fighting is melee with crafted, customisable tool-weapons and gadgets, so the best fighters are also the best makers.
+1. **Skill is what you sell.** Anyone can try a job, but trained players do it faster, better or at all. Players pay each other because nobody can do everything.
+2. **Nothing comes from nowhere.** Everything starts as something gathered from a risky world, then gets processed, crafted and sold. Every business depends on others.
+3. **NPCs fill every gap.** Every service exists from day one, run by NPCs. Players win customers by beating them on speed, price, quality or specialism.
+4. **Your game, your way.** Dropped onto a plot, you choose how to play: build a business, take work, team up or compete.
+5. **Hands-on work feels good.** Fixing a car, crafting a tool or wiring a generator is satisfying on its own, not a menu click.
+6. **Tools, not guns.** Fighting is melee with crafted, customisable tool-weapons and gadgets, so the best fighters are also the best makers.
 
 Companion files: the [Whiteboard](https://claude.ai/artifact/LXzbvWRXzVrSscQj882R65) (the big picture, business map, town map and hosting roadmap), the [Art Direction canvas](https://claude.ai/artifact/JMPTxku9PnmvgQtXuPERmm) (look, setting and screens) and CLAUDE.md, the brief for building in Claude Code.
 
-## Population and community
-
-Settlements grow through people choosing to rebuild their lives there. Survivors and households are discovered in the world, helped with practical problems, and invited to join when the settlement can offer suitable shelter, essentials, safety and meaningful participation. Residents bring skills, knowledge, relationships and personal goals; they are not interchangeable labour units. Captivity is a separate system focused on rescue, negotiation, release and difficult social consequences, never a shortcut to loyal workers. MakeDo has no money: arrangements are based on goods, services, favours, access, trust and reputation. See `docs/settlers-and-population.md`.
-
 ## Look and feel
 
- The visual direction is **minimalist 3D pixel art**, with a quiet, Sable-inspired atmosphere. Cyber-tech gothic and Mad Max influences should appear through architecture, salvage and improvised machinery, not overwhelming neon or visual clutter.
+The chosen look is **Clear Line**, inspired by Sable and Moebius comics: thin, even ink lines, flat pastel colours, wide pale skies and almost no shading, set in a northern town in soft light. Concepts are on the [Art Direction canvas](https://claude.ai/artifact/JMPTxku9PnmvgQtXuPERmm) (direction C).
 
-- **Rendering:** lightweight voxel/low-poly hybrid meshes; keep the terrain smooth and readable. Use restrained directional lighting and limited shadows.
-- **Palette:** muted stone, dusty earth, charcoal, faded greens and steel, with occasional warm light. Avoid constant neon.
-- **Models:** clear silhouettes and deliberate detail. Objects gain detail as the player approaches or inspects them; distant scenes stay economical.
-- **Camera:** third-person exploration and close-up hands-on inspection. The wider settlement/world camera approach remains an open design decision.
-- **UI:** minimal, readable and touch-first, with large practical controls and limited screen clutter.
-- **Performance:** mobile is a first-class target. Use distance-aware detail, simple collision, cached nearby meshes and scalable view distance/effects.
-- **Art early on:** code-built placeholder shapes are fine if they follow the same silhouette, palette and performance rules.
-- **Design principle:** visual simplicity does not mean shallow simulation. Mechanical and building detail should appear when it matters to play.
+- **Rendering:** flat, unlit colours with no textures, a thin outline pass on every edge, and at most one flat shadow tone.
+- **Palette:** sand buildings, terracotta accents, sage shops, teal doors and signs, a pale sky and ink lines.
+- **Time of day:** the whole palette shifts (morning, midday, dusk, night) instead of realistic lighting.
+- **Models:** simple low-poly shapes. These are quick to make, run on modest PCs and suit flat colour.
+- **Camera:** third-person, following the player around the city; it moves in close for hands-on work like fitting a part.
+- **UI:** thin 1.5 px lines, flat fills and plenty of space. Headings are in Josefin Sans and body text in Karla.
+- **Art early on:** placeholder shapes drawn in code, swapped for proper models later. Brands and parts are invented but realistic.
+- **Watch out:** the style is calm, so busy moments (a rush of customers, a breakdown) need extra colour and motion to avoid feeling too quiet.
 
 **Vehicles are DIY.** Nobody drives a showroom car. Every vehicle is a rig cobbled together from pre-war wrecks: welded tube frames, mismatched panels, an engine from one make on the chassis of another, roof racks of scaffold pole, headlights wired on with cable ties. The old makes (Kestrel, Halden, Brennan) survive only as parts and badges. Rigs range from buggies and trikes to box-van rigs, flatbed mules, sidecar bikes and tractor hybrids, and no two look the same.
 
@@ -52,12 +47,10 @@ The game is set about 20 years from now in a fictional, Yorkshire-inspired regio
 
 - **The land:** dales and moors, drystone walls, stone market towns, farms and barns, with a river running out to an estuary and old docks (the nod to Hull). All place names are invented; every player's first town is Graft.
 - **The war:** fictional and ending. A ceasefire is holding and the region is rebuilding. It shows up as checkpoints on some roads, ration and permit papers, damaged districts under repair, restricted zones full of military wrecks, and supply convoys. The war itself is the backdrop, not the gameplay; fighting is scrappy melee against gangs and in lawless zones (see Combat).
-- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and exchange availability and relative desirability change. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
+- **Why it drives the economy:** new goods are scarce, so people repair rather than replace, salvage is valuable and trade values swing. As in-game months pass and peace settles, supply lines reopen, new districts unlock and the region slowly recovers.
 - **The tech layer, a slight breach into the future:** cars and tools are mostly familiar. On top of that come holographic shop signs, phone screens and diagnostic overlays; car computers that can be tuned or hacked; delivery drones; and ex-military parts and vehicles.
 - **Hacking:** a legal trade (tuning car computers, fitting security systems, repairing electronics) with an underground side (unlocking cars with no papers, wiping trackers, cracking military tech) that raises heat like the illegal car route.
 - **Tone:** quiet, strange and a bit rogue, but hopeful. It's a story of rebuilding, not grimdark.
-
-**The feel: a barren, natural wasteland.** The region is mostly empty moorland: rolling hills that rise and fall, heather and bracken, peat bogs, gritstone tors, becks cutting through valleys, drystone walls running off into the mist. Settlements are small and far apart, and people are few. Between them lie the **junklands**, hollows where the war's broken hardware was dumped, which are the richest places to salvage. The ground is never flat and empty in a boring way: it should feel wild, windswept and lonely, with the scrap of the old world poking out of it.
 
 Assumed for now: about 20 years ahead, a ceasefire rather than active fighting, and hacking as a legal trade with a shady side. All three are easy to change.
 
@@ -67,11 +60,11 @@ Every new game builds its world from a **seed**, a number or word. The same seed
 
 | The seed decides | Stays the same in every world |
 | --- | --- |
-| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts supplier and a rival garage |
+| Terrain: dales, moors, the river's course, the coast and estuary | Each player's base plot is within a short drive of a town with a parts shop and a rival garage |
 | Where towns and villages sit, their layout and the road network | The tutorial jobs and the first few customers |
 | Farms, barns, wrecks and hidden salvage | The look, the businesses on offer and the rules |
 | Which areas are war-damaged, restricted or under repair |  |
-| NPC businesses, their stock and exchange preferences |  |
+| NPC businesses, their stock and prices |  |
 | The timeline of events: convoys, shortages, districts reopening |  |
 
 - **How it's built:** hand-made building blocks (street pieces, stone terraces, farms, barns, checkpoints, wreck sites) placed by rules on generated terrain. That's more reliable than pure randomness and keeps the Clear Line look consistent.
@@ -83,11 +76,11 @@ The town map on the Whiteboard shows one example world.
 
 ## The start: arrive, create, build
 
-Every player arrives with little and joins a **shared settlement** in a living region already inhabited by a small number of NPCs. Players can claim or be assigned a personal work plot within that community, but the settlement's streets, shared services and future growth are collective projects. Nobody is handed a business: players build businesses and services themselves.
+Every player arrives alone with almost nothing, in a living region already full of NPCs, and claims a **base plot** to build from. Nobody is handed a business: you build one.
 
 - **Arrival:** you get off a convoy truck or a rail halt in your starting vehicle with a bag, a few cans of fuel, ration papers and a few hand tools.
-- **First foothold:** the world seed determines the settlement's location and character: perhaps a damaged town edge, abandoned farmstead cluster, railway lock-ups or an old depot. The first playable area can still begin in the junkland hollow.
-- **First hours:** contribute to a communal hub or claim an available work plot, establish shelter and a basic workshop, and take part-time work to obtain the goods, services and support needed for further development. Players can specialise, collaborate or establish competing businesses within the shared economy.
+- **The base plot:** the seed decides what it is: a bombed-out yard on a town's edge, an abandoned farmstead, a lock-up under the railway, or a corner of an old army depot. It's always within a short drive of a town with a parts shop and NPC rivals.
+- **First hours:** clear the plot, build a shelter and a basic workshop, and take part-time work in town to fund it. From there the base grows into whatever business your skills point to.
 
 ### Character creation
 
@@ -128,25 +121,21 @@ Every player also picks a starting vehicle. It arrives dead: getting it running 
 - Modules come from wrecks of pre-war makes, from trades, or from the workbench and welder. Mixing makes works but has trade-offs: a Halden engine in a Kestrel frame is powerful but drinks fuel and shakes loose.
 - Later, players can build a rig from scratch: weld a frame, drop in an engine, bolt on a body. That makes rig-building a trade in its own right, and a custom rig a prized thing to own or sell.
 
-### Settlement building
+### Base building
 
-Settlement construction has two complementary modes, both operating on the same persistent world and ownership rules. The full architecture and staged implementation plan are in [`docs/settlements.md`](docs/settlements.md).
+The base plot is built piece by piece from a build menu filtered by your skills.
 
-- **Build mode:** structured, snap/grid-assisted construction for foundations, floors, walls, roofs, doors, windows, roads, fences and modular building pieces. It is the accessible route to dependable buildings and larger settlement layouts.
-- **Custom mode:** free placement and rotation of individual salvaged or crafted components, with explicit bolt, weld and other connections. It supports improvised structures, machinery, furniture and player-designed engineering.
-- **One world model:** structured pieces and custom assemblies must share transforms, materials, condition, ownership, permissions and persistence. Build mode must not create a separate incompatible building system.
-- **Shared ownership:** settlements own common land and infrastructure; players, groups or businesses can hold defined rights to plots and buildings. Permission levels govern who can place, modify, use, transfer or demolish assets.
-- **Functional buildings:** structures can host stations, businesses, housing, storage and services. Utilities such as power, water and communications connect buildings into a working settlement.
-- **Materials and progression:** construction consumes gathered or traded materials. Better tools, skills, stations and community infrastructure expand what can be built.
-- **Growth:** residents and businesses should respond to housing, services, safety, jobs, utilities, reputation and available resources, not simply appear because a settlement reaches a level.
+- **Structures:** shelter, workshop walls and roofs, roller doors, yard fencing, signage (holographic once you can afford it).
+- **Stations:** the equipment your trade needs: the lift, workbench and tool wall for a garage, or a bench and server rack for electronics. Each costs materials and traded goods and unlocks jobs.
+- **Materials:** bought in town, salvaged from wrecks, or bought from other players. Scarcity during the war's end makes salvage worth having.
+- **Upgrades:** better stations make work faster and unlock advanced jobs, and the base visibly grows from a scrappy shelter to a proper business.
 
 ### Multiplayer: dropped in, then choose
 
-In a shared world, players inhabit the same persistent settlements and region. They can claim personal plots and businesses while contributing to jointly owned streets, utilities, public buildings and services.
+In a shared world every player arrives alone at a random base plot somewhere in the region, then chooses how to deal with everyone else.
 
-- **Work together:** plan districts, pool materials, build shared infrastructure, trade parts and services, sign supply deals, hire each other or form companies and settlement groups.
-- **Govern and protect:** settlement groups can define building permissions, plot access, upkeep responsibilities and shared-resource rules. Important changes must be recorded and attributable to a player.
-- **Compete:** undercut prices, race for the best salvage and contracts, poach customers and outbid at auctions. Competition should not permit arbitrary destruction of another player's work.
+- **Work together:** trade parts and services, sign supply deals, hire each other, share a base, or merge into one company.
+- **Compete:** undercut prices, race for the best salvage and contracts, poach customers, outbid at auctions. In the underground, rivals can report each other to the police or hack each other's systems.
 - **Fighting:** outside lawless zones, rivalry is economic and underground; fighting other players is opt-in (see Combat).
 
 Assumed for now: "against each other" means mostly business rivalry and underground tricks, with player fights only in lawless zones or agreed duels.
@@ -228,38 +217,6 @@ Crafting turns what you gather into the processed goods, parts and structures th
 - **Blueprints:** advanced recipes come from blueprints found in salvage zones, bought from contacts, hacked from military data drives (signals engineers), or learned at the training academy.
 - **Quality:** skill and material grade set the quality of what you make. Better parts last longer and sell for more, so a skilled crafter has a real reason to sell to other players.
 - **Repair over replace:** almost anything broken can be stripped back into parts and materials, which suits a world where new goods are scarce.
-
-## DIY building: the sandbox
-
-Building is freeform, in the spirit of Garry's Mod: any part can be attached to any other, and if it works, it works. Rigs, machines, workshops and whole settlements are made the same way, from salvaged pieces.
-
-| Tool | What it does |
-| --- | --- |
-| Salvage tool | Breaks anything down into parts and raw materials: the recycling half of the loop |
-| Grab | Lift, carry, rotate and place parts, with physics |
-| Weld | Joins two parts permanently (needs the welding skill and fuel or power) |
-| Bolt | Joins parts so they can be unbolted later; quick, weaker than a weld |
-| Axle and hinge | Makes wheels spin, doors swing and arms move |
-| Rope and winch | Ties, tows and lifts |
-| Wire | Connects power: generators to machines, batteries to motors, switches to lights |
-| Paint and badge | Colour, stencils and scavenged badges, so your creations look like yours |
-
-- **Function, not form:** the game checks what a creation can do (does it roll, does it have power, is it a working lift), not whether it looks like a standard item. A workbench can be a door on two oil drums.
-- **Snap points and free placement:** parts have snap points for quick, neat building, and free placement for anything weird.
-- **Physics with limits:** creations obey weight, balance and joint strength, so a badly braced crane tips over. Joint strength depends on skill and the tool used.
-- **Recycling loop:** anything built can be salvaged again, losing a little each time, so nothing is wasted and the world gets rebuilt from its own scrap.
-- **Blueprints:** save any creation as a blueprint to rebuild it, if you have the materials, or share it with other players.
-
-## Community creation and mods
-
-Players get the same tools the developers use, so the community can build the game outwards.
-
-- **Blueprint sharing:** share rigs, machines, buildings and tool-weapons with friends, or publish them to a creation workshop (Steam Workshop on PC, an in-game browser everywhere).
-- **Foundations:** community-made starting setups, such as a different junkland layout, a starting rig, a scenario ("get a convoy across the moor") or a challenge mode.
-- **Content mods:** new parts, items, recipes and faults added as data packs, with no coding needed, because all game content is data.
-- **World mods:** custom seeds, terrain presets and hand-made maps.
-- **Script mods (later):** a sandboxed scripting layer for new behaviours and game modes, kept safe so mods can't harm players' devices or accounts.
-- **Mods in multiplayer:** a shared world lists the mods it uses, and joining players download them automatically. Published content has reporting and moderation.
 
 ## Settlement, power and technology
 
@@ -348,16 +305,14 @@ Every settlement, player or AI, keeps a standing with everyone it deals with, fr
 - **AI settlement character:** each AI settlement has a flavour that shapes how it reacts. For example, a farming co-op values fair trade, an ex-military depot values order and keeps its word, a scavenger clan respects nerve, and dockside traders love a deal but hold grudges.
 - **The map changes:** AI settlements also ally, feud and merge with each other, so the region's politics shift even when you're not looking.
 
-## First mission: Get it running in the junkland (0.1)
+## First mission: Get it running (0.1)
 
-You start at the very bottom, alone in a **junkland**: a hollow in the moors where the war's broken machines were dumped. There's a dead rig, a bag of hand tools and mountains of scrap. The first mission is to tear things down, build your first machines with the DIY tools and get your rig running. Then you head out across the moor.
+You start at the very bottom: dropped off on an empty plot with a bag, a few hand tools and a vehicle that doesn't run. The first mission is to scavenge, build your first machines and get your own vehicle going. Only then can you go and find customers.
 
 **Where you start**
 
-- **The junkland:** heaps of wrecked rigs, burnt-out army trucks, dead generators, a toppled pylon, shipping containers and turbine blades, half sunk in heather and peat. Mist in the mornings, wind always.
-- **Your dead rig** sits in the middle (in 0.1 a box-van rig on an old Brennan chassis; later, the rig you pick in character creation).
-- **Almost nobody around:** the only person nearby is Mags, who lives in a caravan at the edge of the hollow. Further off across the moor is the tiny hamlet of Graft. Hob Tor, a gritstone outcrop, watches over the hollow, a beck runs through it with a ford, and a track climbs out to the old moor road.
-- **Kit:** a bag, 1 fuel can, 1 food crate, basic hand tools (wheel brace, socket set, multimeter) and the **salvage tool**, which breaks anything down. Everything else is found, recycled or made.
+- An empty fenced yard on the edge of Graft with a lean-to shelter, a field of wrecks behind it, and your dead vehicle in the middle (in 0.1 a box-van rig welded onto an old Brennan chassis; later, the rig you pick in character creation).
+- Kit: a bag, 1 fuel can, 1 food crate and basic hand tools (wheel brace, socket set, multimeter). Everything else is found or made.
 
 **What's wrong with your vehicle** (the four repair faults, on your own van)
 
@@ -370,18 +325,17 @@ You start at the very bottom, alone in a **junkland**: a hollow in the moors whe
 
 **Steps**
 
-1. **Inspect your rig.** Inspect mode fills the job notebook with what's wrong: your rig is your first "customer".
-2. **Salvage the junkland.** Break wrecks down into parts and raw materials (scrap, wire, timber, rubber) and siphon fuel. Everything has weight, so it takes several trips.
-3. **Build with the DIY tools.** Weld and bolt salvaged pieces into a workbench, a trolley jack and a generator frame, or anything else you can think of. The game checks that a thing works, not how it looks.
-4. **Fix or rebuild the rig.** Swap in a wheel, pads and an exhaust from the wrecks and charge the battery on your generator, or weld on something better entirely.
-5. **Make a tow rope** at the workbench.
-6. **First drive:** out of the junkland and up onto the moor road.
-7. **Trade with Mags at her caravan: spare scrap for fuel. She mentions a lorry cab stranded on the old moor** road.
-8. **Find Tomasz,** tow him back to the junkland and fit a battery: your first customer, found by you.
+1. **Inspect your van.** Inspect mode fills the job notebook with what's wrong: the van is your first "customer".
+2. **Scavenge the wreck field.** Strip parts, collect scrap and timber, siphon fuel. Everything has weight, so it takes several trips with your hands and a barrow.
+3. **Build your first machines.** A workbench from scrap and timber (needed to clean and rebuild parts), a trolley jack, and a salvaged generator to charge the battery.
+4. **Fix the van.** Use the full hands-on repair: inspect, hold to undo, fit, torque.
+5. **Make a tow rope** from salvaged straps at the workbench.
+6. **First drive.** Start it up and take a test drive round the yard. If something was missed, it shows.
+7. **Drive into Graft.** Trade scrap you don't need at the market for fuel. Nell at the café mentions a car stranded on the A-road: your first real customer, found by you.
 
-**Done when:** the rig runs, you've built at least three things with the DIY tools, and you've completed one job you found yourself.
+**Done when:** the van runs and you've completed one customer job you found yourself. This teaches scavenging, crafting, inspecting, repairing, driving and trading in one short, self-contained story.
 
-In 0.2 you turn your corner of the junkland into a workshop, built freeform from what you salvage, and find more customers on the moor roads and in Graft.
+The garage itself comes next: in 0.2 you build up your workshop from those first machines and start finding customers properly.
 
 ## The garage loop (0.2)
 
@@ -420,7 +374,7 @@ These are starting values for the first build, meant to be changed after playtes
 | Small favour | about 20 V | Logged in the favour ledger |
 | Big favour | about 60 V | Not offered in 0.1 jobs, only in story moments |
 
-**Starting kit:** a bag, 1 fuel can, 1 food crate and basic hand tools (wheel brace, socket set, multimeter) and the salvage tool. Your rig doesn't run yet; everything else is scavenged or made. The job values below apply from your first customer onwards.
+**Starting kit:** a bag, 1 fuel can, 1 food crate and basic hand tools (wheel brace, socket set, multimeter). Your vehicle doesn't run yet; everything else is scavenged or made. The job values below apply from your first customer onwards.
 
 **The four 0.1 jobs**
 
@@ -453,24 +407,25 @@ Everything the first build needs, kept small on purpose. All names are invented.
 | Parts | Front brake pad set, exhaust mid-section, tyre patch kit, spare tyre, car battery |
 | Tools (owned from the start) | Wheel brace, socket set, piston tool, pad gauge, multimeter, tyre gauge, tow rope |
 | Goods | Fuel cans, charged batteries, food crates, scrap bundles |
-| Places | The junkland in a fold of the moor (your start and plot), one moor road, a gritstone tor and a beck. From 0.2, Graft across the moor: Dobson's Motor Factors (NPC parts shop); Hartley's Garage (NPC rival); the café with the job board; the wreck field behind your plot; a stretch of A-road out of Graft |
+| Places | Your empty yard with a lean-to (the garage is built in 0.2); Dobson's Motor Factors (NPC parts shop); Hartley's Garage (NPC rival); the café with the job board; the wreck field behind your plot; a stretch of A-road out of Graft |
 
 **People of Graft (0.1)**
 
-- **Mags** lives in a caravan at the edge of the hollow among her scrap and swaps. She's your trade partner and the source of gossip.
+- **Ada Dobson** runs the parts shop. She's sharp but fair, and lets people she trusts take parts now and owe her a favour.
+- **Ray Hartley** runs the rival garage. He's ex-army, slow and steady, and his rates set the ceiling.
+- **Nell** keeps the café and the job board. Her gossip is where early job leads come from.
 - **Tomasz** is a convoy driver whose broken-down lorry cab is your first tow job.
-- **Graft (from 0.2)** is a tiny hamlet across the moor with a handful of people: Ada Dobson's parts stall, Ray Hartley's garage (the NPC rival) and Nell's café with the job board.
-- **Keep it sparse:** a few people, far apart. The moor should feel empty, and every person you meet should matter.
+- **Generated customers** have names and remember how you treated them.
 
 **First 15 minutes**
 
-1. Wake in the junkland. Wind, mist, scrap everywhere, and a dead rig.
-2. Inspect the rig: four problems in the notebook.
-3. Salvage a wheel, pads, an exhaust section, scrap, wire, timber and fuel.
-4. Weld and bolt together a workbench, a jack and a generator frame; charge the battery.
-5. Fit the parts, make a tow rope, start the rig and drive up onto the moor road.
-6. Trade with Mags at her caravan: scrap for fuel, and news of a lorry cab stranded on the old moor road.
-7. Find Tomasz, try a jump start, tow him back and fit a battery. He pays in goods and owes you a small favour.
+1. Dropped off at your empty yard. The van is dead; inspect mode shows four problems.
+2. Scavenge the wreck field: a wheel, brake pads, an exhaust section, scrap, timber and siphoned fuel.
+3. Build a workbench, a trolley jack and a salvaged generator; charge the battery.
+4. Fit the parts and make a tow rope.
+5. Start the van. First drive round the yard.
+6. Drive into Graft, trade spare scrap for fuel, and hear from Nell about Tomasz's lorry cab stranded on the A-road.
+7. Find Tomasz, try a jump start, tow him in and fit a battery. He pays in goods and owes you a small favour: your first customer.
 
 ### Controls, accessibility and saving
 
@@ -711,49 +666,6 @@ The game starts with no server costs: worlds live on players' own PCs until the 
 
 One player's game hosts the world and its copy is the truth; Steam lobbies handle friends joining. When the host logs off the world pauses, and "offline progress" (NPC sales while away) is worked out when it loads again. Worlds hold roughly 4 to 16 players, so early on this is a co-op business sim rather than a true MMO.
 
-**Multiplayer-ready from day one**
-
-Make Do is built as a multiplayer game from the first line of code, even while early builds are played solo. Online play itself is switched on once the core is fun.
-
-- **No single "the player":** everything is tied to a player ID, so a world can hold one player or many.
-- **Every action is a message** (pick up a part, undo a bolt group, offer a trade) sent to the simulation, even in single-player. Later those same messages travel over the network.
-- **The simulation is the only authority:** clients only show what it says and ask it to do things, so cheating and desync problems are designed out early.
-- **Ownership on everything:** every item, rig, plot, contract and favour records whose it is.
-- **State can be saved, sent and loaded:** the whole world can be turned into data and back, which is what both saving and joining a friend's world need.
-- **An early shared-world test** comes straight after 0.2: two players in one world (two browser windows, or two devices on the same Wi-Fi), each with their own plot and rig. Full host-and-join stays at 0.8.
-
-## Platforms and synced progression
-
-Make Do runs on PC and mobile with one linked account, and your progress follows you between them. Play on your PC in the evening, then check your trades and favours on your phone the next day.
-
-**What syncs to your account**
-
-| Synced everywhere | Lives with the world |
-| --- | --- |
-| Your character: background, skills, unlocks and blueprints | Solo worlds: your own cloud save, playable from any device |
-| Your favour ledger and standing with players | Shared worlds: held by the host, joined from any device |
-| Rig designs, weapon designs and cosmetics | Settlements, land and buildings stay in the world they're built in |
-
-**Mobile play**
-
-- **The same game, adapted controls:** a virtual stick to walk and steer, tap to interact, and **press and hold** for hold-to-undo and torque, which suits touch well. Inspect mode uses drag to orbit and pinch to zoom.
-- **Readable on a small screen:** UI that scales and rearranges, with bigger tap targets and fewer panels open at once.
-- **Lighter graphics settings:** fewer props, shorter view distance and a lower frame rate cap, which the flat Clear Line style handles well.
-- **Short-session friendly:** quick trades, checking leads, crafting queues and the favour ledger work well in five minutes on a bus.
-
-**How it's delivered**
-
-- The web build plays in a phone browser first. Later it's wrapped as an app for the iOS and Android stores, alongside the Steam version on PC.
-- Accounts and cloud saves need a small online service. That's a modest running cost, much lower than game servers, and it can start on a free tier.
-- **Cross-play:** players on PC and mobile can share a world.
-
-**Rules for building now, so mobile and sync slot in later**
-
-- All input goes through one input layer (keyboard, controller and touch), never straight from keys to actions.
-- UI is responsive from the start: it works at phone width and in portrait or landscape.
-- Saves are split into a player profile and world saves, each with stable IDs, so they can move to the cloud without a rewrite.
-- Nothing in the simulation depends on the platform.
-
 ## Tech plan
 
 The game is a web-built 3D game, developed in Claude Code with the player as director and Claude as developer, the same way as LearnForge.
@@ -770,16 +682,16 @@ The game is a web-built 3D game, developed in Claude Code with the player as dir
 
 Each milestone ends with something playable; the next one only starts once the last is fun.
 
-1. **0.1 Get it running.** Wake alone in a junkland on the moors with a dead rig. Natural moor terrain (hills, heather, a tor, a beck), almost no NPCs. Salvage anything with the salvage tool, build a workbench, jack and generator with the DIY tools (grab, weld, bolt), fix or rebuild the rig, make a tow rope, trade with Mags at her caravan, drive out to the old moor road and find your first customer (Tomasz's tow job). Walking, driving, towing, a simple trade screen and a save. Placeholder art.
-2. **0.2 The garage loop.** Build your workshop freeform with the DIY tools from salvaged and traded materials. Graft, a tiny hamlet across the moor, appears with a handful of NPCs. Find customers yourself (the job board, stranded cars, being flagged down); diagnose, quote, fit and test drive the four faults on customers' cars; the favour ledger; skill and reputation. Ends with a first shared-world test: two players in one world on the same Wi-Fi, each with their own plot and rig.
-3. **0.3 Scavenging and crafting.** Resources with weight and carrying limits, more scavenging sites, the first hazards (weather, unstable ruins, night), tools as melee weapons and the first scavenger gangs, forge recipes and the first vehicle mods (roof rack, tow rig, bull bar). Save your creations as blueprints and share them.
+1. **0.1 Get it running.** Dropped onto an empty yard in Graft with a dead van. Inspect it, scavenge the wreck field, build a workbench, trolley jack and generator, fix the van with hands-on repair, make a tow rope, drive into town and find your first customer (Tomasz's tow job). Walking, driving, towing, a simple trade screen and a save. Placeholder art.
+2. **0.2 The garage loop.** Build your workshop (lift, tool wall, parts shelf) from scavenged and traded materials. Find customers yourself (the job board, stranded cars, being flagged down); diagnose, quote, fit and test drive the four faults on customers' cars; the favour ledger; skill and reputation.
+3. **0.3 Scavenging and crafting.** Resources with weight and carrying limits, more scavenging sites, the first hazards (weather, unstable ruins, night), tools as melee weapons and the first scavenger gangs, forge recipes and the first vehicle mods (roof rack, tow rig, bull bar).
 4. **0.4 Character and settlement.** Character creation with backgrounds, skill points and a starting vehicle (a dead one, to get running in the first mission); a build menu filtered by skills; structures and stations; generator cabling; the first NPC settlers; part-time work.
 5. **0.5 Economy and the workshop.** Running costs (upkeep, fuel, wages), a rival NPC garage and reputation. Ordering parts by phone. The scanner, lathe, welder and the next three faults.
 6. **0.6 Scrapyard, recovery and car flipping.** Strip wrecks at scale, a flatbed recovery truck, rebuilding and making parts, and buying, restoring and selling cars.
 7. **0.7 World seeds.** Generate the region from a seed: terrain, towns and villages, roads, farms and barns, salvage zones, war-damaged and restricted areas, and base plots to be dropped onto.
 8. **0.8 Host and join.** Friends are dropped onto random plots in the same world, then choose to team up or compete.
 9. **0.9 The underground.** Police and registration papers, the shady dealer, heat, impounds, underground reputation and the shady side of hacking.
-10. **Later:** community mod support and a creation workshop, linked accounts and cloud saves, the mobile app and cross-play, settlements growing up to towns, wind and solar grids, the full tech eras, tech mods for tool-weapons, vehicle combat, settlement raids, convoys and more businesses.
+10. **Later:** settlements growing up to towns, wind and solar grids, the full tech eras, tech mods for tool-weapons, vehicle combat, settlement raids, convoys and more businesses.
 
 ## Open questions
 
@@ -796,22 +708,3 @@ Each milestone ends with something playable; the next one only starts once the l
 - [Car Mechanic Simulator 2026, Steam store page](https://store.steampowered.com/app/2692660)
 - [Motor Town: Behind the Wheel, Steam store page](https://store.steampowered.com/app/1369670)
 - Other games in the comparison table (My Summer Car, Jalopy, Mon Bazou, junkyard games) are described from general knowledge, not looked up.
-
-
-## Community invention and shared creations
-
-MakeDo should be expandable through player creativity. Players can assemble vehicles, machinery, buildings, tools and unusual inventions from supported components, then save and share them as blueprints. A blueprint shares a design, not a free finished object: the player still needs the materials, parts, skills and facilities to build it.
-
-Blueprints can be private, shared with a group or settlement, or public. Players can create attributed variations of other designs. A future creation assistant may turn a plain-language idea into an editable blueprint using existing components; genuinely new component types or mechanics require a controlled content-pack and validation process, never arbitrary executable code in a shared server.
-
-Do not penalise normal progression merely for using a community blueprint. Balance should come from the simulation (weight, power, traction, braking, durability, fuel, maintenance and cost). Shared worlds validate builds and consequential actions server-side; private and creative worlds can offer broader experimentation. Creative-world resources or altered state must not bypass the rules of a normal shared economy.
-
-The detailed design, blueprint permissions, world types, assisted invention and multiplayer safeguards are in [Community invention and shared creations](docs/community-invention.md).
-
-**Driving is a core gameplay pillar**, not just transport between activities. Vehicles enable exploration, salvage, recovery, hauling, deliveries, business and access to remote areas. Their weight, power, gearing, traction, suspension, condition and cargo should materially affect how they drive and what work they can perform.
-
- 
-## Economy rule: no money
-
-MakeDo has no money or currency. There are no cash balances, coins, prices, banks, wages, rent, taxes, scrip or monetary wealth progression. All exchange is direct and contextual: items and resources, services and skills, favours and obligations, status and reputation. See `docs/living-world-systems.md` for the full exchange model. Remove any older references to money, prices, monetary balances or fixed barter conversions; those are superseded by this rule.
-
