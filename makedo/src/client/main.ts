@@ -400,6 +400,11 @@ async function start() {
       ${k('handbrake')} handbrake &nbsp; mouse to look back<br>Towing: get out, stand at the back of the van, ${k('tow')} hooks up the rope
     </div>
     <div class="prompt panel hidden"></div>
+    <section class="station-panel panel hidden" aria-live="polite">
+      <strong class="station-panel-title">WORKSTATION</strong>
+      <div class="station-panel-status"></div>
+      <div class="station-panel-actions"></div>
+    </section>
     <div class="dash panel hidden">
       <div class="speed"><span class="mph"></span><span class="unit">mph</span></div>
       <div class="fuel"><span class="fuel-label">Fuel</span><div class="fuel-bar"><div class="fuel-fill"></div></div><span class="fuel-text"></span></div>
@@ -563,6 +568,11 @@ async function start() {
   const elWalkHelp = q('.walk-help');
   const elDriveHelp = q('.drive-help');
   const elPrompt = q('.prompt');
+  const stationPanel = q('.station-panel');
+  const stationPanelTitle = q('.station-panel-title');
+  const stationPanelStatus = q('.station-panel-status');
+  const stationPanelActions = q('.station-panel-actions');
+  let lastStationPanel = '';
   const elDash = q('.dash');
   const elMph = q('.mph');
   const elFuelFill = q('.fuel-fill');
@@ -1960,6 +1970,41 @@ async function start() {
       lastJobSignature=jobSignature;
     }else if(!job)lastJobSignature='';
     const hints = sim.hints();
+    const stationHints = hints.filter((hint) => ['interact', 'inspect', 'circuitSource', 'circuitTarget', 'circuitConnect'].includes(hint.control));
+    const stationContext = stationHints.length > 0 && !conversation && !driving;
+    const stationTitle = stationHints.some((hint) => hint.text.toLowerCase().includes('generator')) ? 'GENERATOR'
+      : stationHints.some((hint) => hint.control.startsWith('circuit')) || stationHints.some((hint) => hint.text.toLowerCase().includes('circuit')) ? 'ELECTRONICS BENCH'
+      : stationHints.some((hint) => hint.text.toLowerCase().includes('workbench')) ? 'VEHICLE WORKBENCH'
+      : stationHints.some((hint) => hint.text.toLowerCase().includes('assembly')) ? 'DEVICE ASSEMBLY'
+      : 'WORKSTATION';
+    const stationSignature = stationContext ? stationTitle + '|' + stationHints.map((hint) => hint.control + ':' + hint.text).join('|') : '';
+    stationPanel.classList.toggle('hidden', !stationContext);
+    if (stationContext && stationSignature !== lastStationPanel) {
+      stationPanelTitle.textContent = stationTitle;
+      stationPanelStatus.textContent = stationHints.find((hint) => hint.control === 'interact')?.text ?? 'Select an operation.';
+      stationPanelActions.replaceChildren();
+      const actionFor = (control: string) => {
+        if (control === 'interact') return { type: 'interact' } as const;
+        if (control === 'inspect') return { type: 'inspect' } as const;
+        if (control === 'circuitSource') return { type: 'circuitSource' } as const;
+        if (control === 'circuitTarget') return { type: 'circuitTarget' } as const;
+        if (control === 'circuitConnect') return { type: 'circuitConnect' } as const;
+        return undefined;
+      };
+      for (const hint of stationHints) {
+        const action = actionFor(hint.control);
+        if (!action) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = hint.control === 'interact' ? 'Use station' : hint.control === 'inspect' ? 'Test / inspect' :
+          hint.control === 'circuitSource' ? 'Select source' : hint.control === 'circuitTarget' ? 'Select target' : 'Connect / disconnect';
+        button.addEventListener('click', () => sim.send(action));
+        stationPanelActions.appendChild(button);
+      }
+      lastStationPanel = stationSignature;
+    } else if (!stationContext) {
+      lastStationPanel = '';
+    }
     const promptHtml = conversation ? '' : hints.map((h) => `<div><kbd>${input.label(h.control)}</kbd> ${h.text}</div>`).join('');
     if (promptHtml !== lastPrompt) {
       elPrompt.innerHTML = promptHtml;
